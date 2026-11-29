@@ -384,7 +384,6 @@ try {
   await publicPage.route(hostedPreview, (route) =>
     route.fulfill({ contentType: "text/html", body: "<title>KCP fixture</title>" }),
   );
-  await publicPage.goto(baseUrl);
   await publicPage.goto(baseUrl + "/kcp-preview#invite=" + "d".repeat(64));
   await publicPage.getByRole("checkbox").first().check();
   await publicPage.getByRole("checkbox").last().check();

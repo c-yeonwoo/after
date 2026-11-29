@@ -60,7 +60,7 @@ export function createSignupSession(client: typeof supabase, prefix: string, pre
     const { data, error } = await client.rpc("signup_session_status", { p_token: token });
     if (error) {
       if (error.code === "P0002" || error.code === "PT409") {
-        clearSignupSession();
+        if (signupToken() === token) clearSignupSession();
         return null;
       }
       // A network failure must not discard a completed carrier verification.
@@ -120,7 +120,7 @@ export function createSignupSession(client: typeof supabase, prefix: string, pre
       action: preview ? "preview-complete" : "complete",
       identityVerificationId: id,
     });
-    sessionStorage.removeItem(PENDING_KEY);
+    discardPendingIdentity(id);
     return result;
   }
 
