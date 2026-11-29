@@ -17,6 +17,9 @@ export function createSignupSession(client: typeof supabase, prefix: string, pre
 
   const signupToken = () => sessionStorage.getItem(KEY);
   const pendingSignupIdentity = () => sessionStorage.getItem(PENDING_KEY);
+  function discardPendingIdentity(id: string) {
+    if (pendingSignupIdentity() === id) sessionStorage.removeItem(PENDING_KEY);
+  }
   function clearSignupSession() {
     sessionStorage.removeItem(KEY);
     sessionStorage.removeItem(PENDING_KEY);
@@ -126,6 +129,7 @@ export function createSignupSession(client: typeof supabase, prefix: string, pre
     redeemPreview,
     signInWithVerifiedPhone,
     pendingSignupIdentity,
+    discardPendingIdentity,
     clearSignupSession,
     beginSignup,
     loadSignupSession,

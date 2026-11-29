@@ -348,6 +348,7 @@ try {
   const sessionRoute = "**/rpc/signup_session_status";
   const hostedPreview = "https://cert.kcp.co.kr/after-preview-fixture";
   const previewActions = [];
+  let expireFirstPreview = true;
   let previewToken,
     verifiedPreview = false;
   await publicPage.route(sessionRoute, (route) =>
@@ -373,6 +374,10 @@ try {
       });
     assert.equal(body.action, "preview-complete");
     assert.equal(body.identityVerificationId, receiptId);
+    if (expireFirstPreview) {
+      expireFirstPreview = false;
+      return route.fulfill({ status: 409, json: { error: "verification expired" } });
+    }
     verifiedPreview = true;
     return route.fulfill({ json: { verified: true } });
   });
@@ -386,6 +391,10 @@ try {
   await launchPreview.click();
   await publicPage.waitForURL(hostedPreview);
   await publicPage.goto(baseUrl + "/kcp-preview?identityVerificationId=" + receiptId);
+  await publicPage.getByRole("alert").filter({ hasText: "인증 시간이 지났어요" }).waitFor();
+  await launchPreview.click();
+  await publicPage.waitForURL(hostedPreview);
+  await publicPage.goto(baseUrl + "/kcp-preview?identityVerificationId=" + receiptId);
   await publicPage.getByText("본인·성인 확인을 마쳤어요").waitFor();
   await publicPage.reload();
   await publicPage.getByText("본인·성인 확인을 마쳤어요").waitFor();
@@ -393,7 +402,13 @@ try {
   await publicPage.waitForFunction(() => !window.location.hash);
   await publicPage.reload();
   await publicPage.getByText("본인·성인 확인을 마쳤어요").waitFor();
-  assert.deepEqual(previewActions, ["preview-redeem", "preview-start", "preview-complete"]);
+  assert.deepEqual(previewActions, [
+    "preview-redeem",
+    "preview-start",
+    "preview-complete",
+    "preview-start",
+    "preview-complete",
+  ]);
   await publicPage.unroute(previewRoute);
   await publicPage.unroute(sessionRoute);
   await publicPage.unroute(hostedPreview);

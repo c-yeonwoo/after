@@ -97,12 +97,31 @@ function DevicePreview() {
       }
       const id = url.searchParams.get("identityVerificationId");
       if (id || url.searchParams.has("code")) {
-        if (!id || id !== signup.pendingSignupIdentity())
-          throw Error("verification result mismatch");
+        if (!id || id !== signup.pendingSignupIdentity()) {
+          window.history.replaceState(window.history.state, "", url.pathname);
+          setError(carrierIdentityError(Error("verification result mismatch")));
+          setStep("ready");
+          return;
+        }
         if (url.searchParams.has("code")) {
+          signup.discardPendingIdentity(id);
           setError("인증이 취소됐어요. 준비되면 다시 시작해 주세요.");
         } else {
-          if (!(await signup.finishSignupIdentity(id)).verified) throw Error("not verified");
+          try {
+            if (!(await signup.finishSignupIdentity(id)).verified) throw Error("not verified");
+          } catch (e) {
+            if (
+              !(e instanceof Error) ||
+              !["verification expired", "not verified"].includes(e.message)
+            )
+              throw e;
+            if (!currentRequest()) return;
+            signup.discardPendingIdentity(id);
+            window.history.replaceState(window.history.state, "", url.pathname);
+            setError(carrierIdentityError(e));
+            setStep("ready");
+            return;
+          }
           if (!currentRequest()) return;
           setStep("done");
           window.history.replaceState(window.history.state, "", url.pathname);
@@ -122,10 +141,19 @@ function DevicePreview() {
       });
     };
     refresh();
-    window.addEventListener("hashchange", refresh);
+    // A new invitation opened during a request must start in a fresh document.
+    // The previous page cannot mutate the new invitation's session after unload.
+    const onHashChange = () => {
+      if (lock.current && window.location.hash) {
+        window.location.reload();
+        return;
+      }
+      refresh();
+    };
+    window.addEventListener("hashchange", onHashChange);
     return () => {
       ++revision;
-      window.removeEventListener("hashchange", refresh);
+      window.removeEventListener("hashchange", onHashChange);
     };
   }, []);
 
@@ -140,6 +168,7 @@ function DevicePreview() {
         const invite = sessionStorage.getItem(inviteKey);
         if (!invite || !terms || !privacy) return;
         await signup.redeemPreview(invite);
+        if (window.location.hash || sessionStorage.getItem(inviteKey) !== invite) return;
         sessionStorage.removeItem(inviteKey);
         setStep("ready");
       }
