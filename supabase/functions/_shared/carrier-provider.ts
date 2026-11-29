@@ -52,7 +52,7 @@ export async function startCarrierProvider(
     const { error } = await db
       .from("kcp_direct_registrations")
       .insert({ id, flow, app_origin: appOrigin, registration_key: registered.registrationKey });
-    if (error) throw Error("provider verification unavailable");
+    if (error) throw Error("carrier registration storage failed");
     return { identityVerificationId: id, provider: "kcp_direct", ...registered };
   } catch (error) {
     // No browser received a launch. Release this server-generated attempt's quota.

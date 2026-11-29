@@ -107,10 +107,20 @@ async function post(config: KcpConfig, path: string, body: string, rv?: string, 
       ...(rv ? { rv } : {}),
     },
     body,
+  }).catch(() => {
+    throw Error("carrier connection failed");
   });
-  if (!response.ok) throw Error("provider verification unavailable");
-  const data = await response.json();
-  if (data?.res_cd !== "0000") throw Error("provider verification unavailable");
+  if (!response.ok) throw Error("carrier HTTP " + response.status);
+  const data = await response.json().catch(() => {
+    throw Error("invalid provider response");
+  });
+  if (data?.res_cd !== "0000") {
+    const code = data?.res_cd;
+    // Never expose the provider's message or response body: they may contain merchant data.
+    if (typeof code === "string" && /^[A-Z0-9]{4}$/.test(code))
+      throw Error("carrier refusal " + code);
+    throw Error("invalid provider response");
+  }
   return data;
 }
 
@@ -121,8 +131,12 @@ export async function registerKcp(config: KcpConfig, id: string, flow: KcpFlow, 
   const { encData, rv } = await encryptKcp(
     { site_cd: config.site, ordr_idxx: id, Ret_URL: callback.href, param_opt_1: id },
     config,
-  );
+  ).catch(() => {
+    throw Error("carrier registration preparation failed");
+  });
   const data = await post(config, "/api/reg/certDataReg.do", encData, rv, fetcher);
+  if (typeof data.call_url !== "string" || !URL.canParse(data.call_url))
+    throw Error("invalid provider response");
   const callUrl = new URL(data.call_url);
   if (
     callUrl.origin !== origin(config) ||

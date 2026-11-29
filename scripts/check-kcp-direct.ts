@@ -52,6 +52,35 @@ const launch = await registerKcp(config, id, "signup", async (url, opt) => {
 });
 assert.equal(launch.callUrl, reg.call_url);
 await assert.rejects(
+  registerKcp(config, id, "signup", async () =>
+    Response.json({
+      res_cd: "A123",
+      res_msg: "synthetic private provider detail",
+    }),
+  ),
+  { message: "carrier refusal A123" },
+);
+await assert.rejects(
+  registerKcp(config, id, "signup", async () =>
+    Response.json({
+      res_cd: "unexpected private body",
+      res_msg: "synthetic private provider detail",
+    }),
+  ),
+  { message: "invalid provider response" },
+);
+await assert.rejects(
+  registerKcp(config, id, "signup", async () => new Response(null, { status: 502 })),
+  { message: "carrier HTTP 502" },
+);
+await assert.rejects(
+  registerKcp(config, id, "signup", async () => {
+    throw Error("private fetch detail");
+  }),
+  { message: "carrier connection failed" },
+);
+
+await assert.rejects(
   registerKcp(config, id, "member", async () =>
     Response.json({ ...reg, call_url: "https://example.org/" }),
   ),

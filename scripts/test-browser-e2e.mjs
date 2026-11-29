@@ -331,7 +331,7 @@ try {
   await publicPage.goto(baseUrl + "/kcp-preview");
   await publicPage.getByText("새 테스트 링크가 필요해요").waitFor();
   await publicPage.goto(baseUrl + "/kcp-preview#invite=" + "e".repeat(64));
-  const launchPreview = publicPage.getByRole("button", { name: "KCP 본인확인 열기" });
+  const launchPreview = publicPage.getByRole("button", { name: "휴대폰 본인인증하기" });
   await launchPreview.waitFor();
   assert.equal(await launchPreview.isDisabled(), true);
   assert.equal(new URL(publicPage.url()).hash, "");
@@ -391,7 +391,7 @@ try {
   await publicPage.waitForURL(hostedPreview);
   await publicPage.goto(baseUrl + "/kcp-preview?identityVerificationId=" + receiptId);
   await publicPage.getByRole("alert").filter({ hasText: "인증 시간이 지났어요" }).waitFor();
-  await launchPreview.click();
+  await publicPage.getByRole("button", { name: "인증 다시 시도" }).click();
   await publicPage.waitForURL(hostedPreview);
   await publicPage.goto(baseUrl + "/kcp-preview?identityVerificationId=" + receiptId);
   await publicPage.getByText("본인·성인 확인을 마쳤어요").waitFor();

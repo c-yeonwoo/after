@@ -168,6 +168,17 @@ Deno.serve(async (req) => {
     return json(data);
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : "";
+    if (
+      preview &&
+      body.action === "preview-start" &&
+      (/^carrier (refusal [A-Z0-9]{4}|HTTP [1-5][0-9]{2}|connection failed)$/.test(message) ||
+        message === "invalid provider response" ||
+        message === "invalid application origin" ||
+        message === "carrier registration preparation failed" ||
+        message === "carrier registration storage failed")
+    ) {
+      return json({ error: message }, 503);
+    }
     const known = [
       "adult only",
       "identity already in use",
