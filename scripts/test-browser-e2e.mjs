@@ -321,25 +321,83 @@ try {
   const publicPage = await (
     await browser.newContext({ ...koreanBrowser, viewport: { width: 390, height: 844 } })
   ).newPage();
-  const emailPreviewRoute = "**/functions/v1/signup-identity";
-  let previewEmailRequests = 0;
-  await publicPage.route(emailPreviewRoute, (route) => {
-    assert.equal(route.request().postDataJSON().action, "preview-email");
-    previewEmailRequests++;
-    return route.fulfill({
-      status: 429,
-      headers: { "Access-Control-Allow-Origin": "*" },
-      json: { error: "email unavailable" },
-    });
+  const previewRoute = "**/functions/v1/signup-identity";
+  let redemptions = 0;
+  await publicPage.route(previewRoute, (route) => {
+    assert.equal(route.request().postDataJSON().action, "preview-redeem");
+    redemptions++;
+    return route.fulfill({ status: 403, json: { error: "preview denied" } });
   });
   await publicPage.goto(baseUrl + "/kcp-preview");
-  await publicPage.getByLabel("이메일", { exact: true }).fill("preview@example.test");
-  await publicPage.getByRole("button", { name: "인증 코드 받기" }).click();
-  await publicPage.getByRole("alert").filter({ hasText: "메일 요청 횟수" }).waitFor();
-  await publicPage.getByRole("button", { name: "이미 받은 코드 입력" }).click();
-  await publicPage.getByLabel("인증 코드", { exact: true }).waitFor();
-  assert.equal(previewEmailRequests, 1, "entering an existing code must not request another");
-  await publicPage.unroute(emailPreviewRoute);
+  await publicPage.getByText("새 테스트 링크가 필요해요").waitFor();
+  await publicPage.goto(baseUrl + "/kcp-preview#invite=" + "e".repeat(64));
+  const launchPreview = publicPage.getByRole("button", { name: "KCP 본인확인 열기" });
+  await launchPreview.waitFor();
+  assert.equal(await launchPreview.isDisabled(), true);
+  assert.equal(new URL(publicPage.url()).hash, "");
+  await publicPage.reload();
+  await publicPage.getByRole("checkbox").first().check();
+  await publicPage.getByRole("checkbox").last().check();
+  assert.equal(redemptions, 0);
+  await launchPreview.click();
+  await publicPage.getByText("새 테스트 링크가 필요해요").waitFor();
+  assert.equal(redemptions, 1);
+  await publicPage.unroute(previewRoute);
+  // Synthetic hosted page and server receipt; this suite never contacts KCP.
+  const receiptId = "av" + "1".repeat(32);
+  const sessionRoute = "**/rpc/signup_session_status";
+  const hostedPreview = "https://cert.kcp.co.kr/after-preview-fixture";
+  const previewActions = [];
+  let previewToken,
+    verifiedPreview = false;
+  await publicPage.route(sessionRoute, (route) =>
+    route.fulfill({ json: { verified: verifiedPreview } }),
+  );
+  await publicPage.route(previewRoute, (route) => {
+    const body = route.request().postDataJSON();
+    previewActions.push(body.action);
+    if (body.action === "preview-redeem") {
+      previewToken = body.token;
+      assert.notEqual(body.invite, previewToken);
+      return route.fulfill({ json: { redeemed: true } });
+    }
+    assert.equal(body.token, previewToken);
+    if (body.action === "preview-start")
+      return route.fulfill({
+        json: {
+          provider: "kcp_direct",
+          identityVerificationId: receiptId,
+          callUrl: hostedPreview,
+          registrationKey: "synthetic",
+        },
+      });
+    assert.equal(body.action, "preview-complete");
+    assert.equal(body.identityVerificationId, receiptId);
+    verifiedPreview = true;
+    return route.fulfill({ json: { verified: true } });
+  });
+  await publicPage.route(hostedPreview, (route) =>
+    route.fulfill({ contentType: "text/html", body: "<title>KCP fixture</title>" }),
+  );
+  await publicPage.goto(baseUrl);
+  await publicPage.goto(baseUrl + "/kcp-preview#invite=" + "d".repeat(64));
+  await publicPage.getByRole("checkbox").first().check();
+  await publicPage.getByRole("checkbox").last().check();
+  await launchPreview.click();
+  await publicPage.waitForURL(hostedPreview);
+  await publicPage.goto(baseUrl + "/kcp-preview?identityVerificationId=" + receiptId);
+  await publicPage.getByText("본인·성인 확인을 마쳤어요").waitFor();
+  await publicPage.reload();
+  await publicPage.getByText("본인·성인 확인을 마쳤어요").waitFor();
+  await publicPage.goto(baseUrl + "/kcp-preview#invite=" + "d".repeat(64));
+  await publicPage.waitForFunction(() => !window.location.hash);
+  await publicPage.reload();
+  await publicPage.getByText("본인·성인 확인을 마쳤어요").waitFor();
+  assert.deepEqual(previewActions, ["preview-redeem", "preview-start", "preview-complete"]);
+  await publicPage.unroute(previewRoute);
+  await publicPage.unroute(sessionRoute);
+  await publicPage.unroute(hostedPreview);
+
   await publicPage.goto(baseUrl);
   await publicPage.getByRole("link", { name: "로그인" }).waitFor();
   await publicPage.getByText(/티켓을 사용하는 소개는/).waitFor();

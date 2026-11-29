@@ -11,7 +11,7 @@ export type SignupSession = {
   gender?: "male" | "female" | null;
   birth?: string | null;
 };
-export function createSignupSession(client: typeof supabase, prefix: string) {
+export function createSignupSession(client: typeof supabase, prefix: string, preview = false) {
   const KEY = prefix + "-session";
   const PENDING_KEY = prefix + "-identity";
 
@@ -22,10 +22,21 @@ export function createSignupSession(client: typeof supabase, prefix: string) {
     sessionStorage.removeItem(PENDING_KEY);
   }
 
-  async function beginSignup(invitation?: string): Promise<SignupSession> {
-    const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
+  function newToken() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
       b.toString(16).padStart(2, "0"),
     ).join("");
+  }
+
+  async function redeemPreview(invite: string) {
+    if (!preview) throw Error("preview denied");
+    // Keep the browser's independent capability across an ambiguous response.
+    if (!signupToken()) sessionStorage.setItem(KEY, newToken());
+    await invoke({ action: "preview-redeem", invite, policyVersion: POLICY_VERSION });
+  }
+
+  async function beginSignup(invitation?: string): Promise<SignupSession> {
+    const token = newToken();
     const args = {
       p_token: token,
       p_policy_version: POLICY_VERSION,
@@ -94,7 +105,7 @@ export function createSignupSession(client: typeof supabase, prefix: string) {
         sessionStorage.removeItem(PENDING_KEY);
       }
     }
-    const started = await invoke<IdentityLaunch>({ action: "start" });
+    const started = await invoke<IdentityLaunch>({ action: preview ? "preview-start" : "start" });
     sessionStorage.setItem(PENDING_KEY, started.identityVerificationId);
     await launchHostedIdentity(started, "/signup", () => sessionStorage.removeItem(PENDING_KEY));
     return finishSignupIdentity(started.identityVerificationId);
@@ -102,13 +113,17 @@ export function createSignupSession(client: typeof supabase, prefix: string) {
 
   async function finishSignupIdentity(id: string): Promise<SignupSession> {
     if (pendingSignupIdentity() !== id) throw new Error("verification expired");
-    const result = await invoke<SignupSession>({ action: "complete", identityVerificationId: id });
+    const result = await invoke<SignupSession>({
+      action: preview ? "preview-complete" : "complete",
+      identityVerificationId: id,
+    });
     sessionStorage.removeItem(PENDING_KEY);
     return result;
   }
 
   return {
     signupToken,
+    redeemPreview,
     signInWithVerifiedPhone,
     pendingSignupIdentity,
     clearSignupSession,
