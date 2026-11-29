@@ -24,10 +24,15 @@ export function carrierIdentityError(error: unknown): string {
   const refusal = /^carrier refusal ([A-Z0-9]{4})$/.exec(reason);
   if (refusal)
     return `인증기관이 요청을 받지 않았어요. 운영자에게 오류 코드 ${refusal[1]}를 알려주세요.`;
-  if (reason === "carrier connection failed" || /^carrier HTTP [1-5][0-9]{2}$/.test(reason))
+  if (reason === "carrier connection failed")
     return "인증기관에 연결하지 못했어요. 잠시 후 이 화면에서 다시 시도해 주세요.";
-  if (reason === "invalid application origin" || reason === "invalid provider response")
-    return "인증창 주소를 확인할 수 없어요. 운영자에게 알려주세요.";
+  const http = /^carrier HTTP ([1-5][0-9]{2})$/.exec(reason);
+  if (http)
+    return `인증기관에서 요청을 처리하지 못했어요. 운영자에게 응답 코드 ${http[1]}를 알려주세요.`;
+  if (reason === "invalid application origin")
+    return "테스트를 시작한 주소를 확인할 수 없어요. 애프터에서 받은 링크를 열어주세요.";
+  if (reason === "invalid provider response")
+    return "인증기관의 응답을 확인하지 못했어요. 운영자에게 알려주세요.";
   if (
     reason === "carrier registration preparation failed" ||
     reason === "carrier registration storage failed"
