@@ -34,11 +34,6 @@ export function isKcpDevicePreview(config: Config) {
   return config.direct && !config.kcp.sandbox && Deno.env.get("KCP_LIVE_ACCESS") !== "public";
 }
 
-export function isDeviceTester(email?: string) {
-  const allowed = Deno.env.get("KCP_DEVICE_TESTER_EMAIL")?.trim().toLowerCase();
-  return Boolean(allowed && email && email.trim().toLowerCase() === allowed);
-}
-
 export async function startCarrierProvider(
   db: SupabaseClient,
   config: Config,

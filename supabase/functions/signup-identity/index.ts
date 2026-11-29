@@ -3,7 +3,6 @@ import { corsHeaders } from "../_shared/cors.ts";
 import {
   carrierConfig,
   isKcpDevicePreview,
-  isDeviceTester,
   startCarrierProvider,
   finishCarrierProvider,
 } from "../_shared/carrier-provider.ts";
@@ -25,7 +24,8 @@ Deno.serve(async (req) => {
     return json({ error: "invalid request" }, 413);
   let body: {
     action?: string;
-    email?: string;
+    invite?: string;
+    policyVersion?: string;
     password?: string;
     token?: string;
     identityVerificationId?: string;
@@ -57,44 +57,45 @@ Deno.serve(async (req) => {
   if (!url || !serviceKey || (!config && body.action !== "phone-account"))
     return json({ error: "not configured" }, 503);
   const preview = config !== null && isKcpDevicePreview(config);
-  const isPreviewAction = body.action === "preview-email" || body.action === "preview-access";
+  const isPreviewAction = ["preview-redeem", "preview-start", "preview-complete"].includes(
+    body.action ?? "",
+  );
   if (isPreviewAction && !preview) return json({ error: "preview closed" }, 403);
-  if (preview && body.action === "phone-account") return json({ error: "preview closed" }, 403);
-  if (preview) {
-    const anon = Deno.env.get("SUPABASE_ANON_KEY");
-    if (!anon || !Deno.env.get("KCP_DEVICE_TESTER_EMAIL")?.trim())
-      return json({ error: "preview closed" }, 403);
-    const auth = createClient(url, anon, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    }).auth;
-    if (body.action === "preview-email") {
-      if (typeof body.email !== "string" || body.email.length > 254)
-        return json({ error: "invalid request" }, 400);
-      // Send only after an explicit user action, and only to the server allowlist.
-      if (isDeviceTester(body.email)) {
-        const { error } = await auth.signInWithOtp({ email: body.email.trim().toLowerCase() });
-        if (error) return json({ error: "email unavailable" }, error.status === 429 ? 429 : 503);
-      }
-      return json({ requested: true });
-    }
-    const bearer = req.headers.get("Authorization")?.match(/^Bearer ([^ ]+)$/i)?.[1];
-    if (!bearer || bearer === anon) return json({ error: "preview denied" }, 403);
-    const {
-      data: { user },
-      error,
-    } = await auth.getUser(bearer);
-    if (error || !user?.email_confirmed_at || !isDeviceTester(user.email))
-      return json({ error: "preview denied" }, 403);
-    if (body.action === "preview-access") return json({ allowed: true });
-  }
-  if (
-    typeof body.token !== "string" ||
-    !/^[0-9a-f]{64}$/.test(body.token) ||
-    !["start", "complete", "phone-account"].includes(body.action ?? "")
-  )
+  if (preview && !isPreviewAction) return json({ error: "preview denied" }, 403);
+  if (typeof body.token !== "string" || !/^[0-9a-f]{64}$/.test(body.token))
     return json({ error: "invalid request" }, 400);
   const db = createClient(url, serviceKey);
   try {
+    if (body.action === "preview-redeem") {
+      if (
+        typeof body.invite !== "string" ||
+        !/^[0-9a-f]{64}$/.test(body.invite) ||
+        typeof body.policyVersion !== "string" ||
+        body.policyVersion.length > 64
+      )
+        return json({ error: "preview denied" }, 403);
+      const { error } = await db.rpc("redeem_kcp_preview", {
+        p_invite_hash: await sha256(body.invite),
+        p_token: body.token,
+        p_policy_version: body.policyVersion,
+      });
+      if (error?.code === "42501") return json({ error: "preview denied" }, 403);
+      if (error) throw new Error(error.message);
+      return json({ redeemed: true });
+    }
+    if (preview) {
+      const { data, error } = await db.rpc("has_kcp_preview_session", { p_token: body.token });
+      if (error) throw Error("verification unavailable");
+      if (data !== true) return json({ error: "preview denied" }, 403);
+    }
+    const action =
+      body.action === "preview-start"
+        ? "start"
+        : body.action === "preview-complete"
+          ? "complete"
+          : body.action;
+    if (!["start", "complete", "phone-account"].includes(action ?? ""))
+      return json({ error: "invalid request" }, 400);
     if (body.action === "phone-account") {
       const password = body.password;
       if (
@@ -123,12 +124,9 @@ Deno.serve(async (req) => {
       return json({ phone });
     }
     if (!config) return json({ error: "not configured" }, 503);
-    if (body.action === "start") {
+    if (action === "start") {
       const id = `av${crypto.randomUUID().replaceAll("-", "")}`;
-      const { error } = await db.rpc(
-        preview ? "start_preview_signup_identity" : "start_signup_identity",
-        { p_token: body.token, p_id: id },
-      );
+      const { error } = await db.rpc("start_signup_identity", { p_token: body.token, p_id: id });
       if (error) throw new Error(error.message);
       return json(await startCarrierProvider(db, config, id, "signup", req.headers.get("origin")));
     }

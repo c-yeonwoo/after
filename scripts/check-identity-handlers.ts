@@ -243,76 +243,46 @@ const directEnv = {
 const previewEnv = {
   ...directEnv,
   KCP_LIVE_ACCESS: undefined,
-  KCP_DEVICE_TESTER_EMAIL: "tester@example.test",
 };
-for (const [email, confirmed, expected] of [
-  ["other@example.test", true, 403],
-  ["tester@example.test", false, 403],
-  ["Tester@example.test", true, 200],
-] as const) {
-  for (const action of ["preview-access", "start", "complete"]) {
-    const r = await invoke(
-      "signup-identity",
-      { ...signupBody, action, email: "tester@example.test" },
-      {
-        env: previewEnv,
-        email,
-        confirmed,
-        tables: owned(),
-        rpc: { signup_session_status: { verified: false } },
-      },
-    );
-    assert.equal(r.status, expected === 200 && action === "complete" ? 409 : expected);
-    if (expected === 403 || action === "preview-access") {
-      assert.equal(r.providerCalls, 0);
-      assert.equal(r.calls.length, 0);
-    }
-  }
-}
-for (const email of ["tester@example.test", "other@example.test"]) {
-  const r = await invoke(
-    "signup-identity",
-    { action: "preview-email", email },
-    { env: previewEnv, user: false },
-  );
-  assert.equal(r.status, 200);
-  assert.equal(
-    r.calls.filter((c) => c.name === "send-email").length,
-    email === "tester@example.test" ? 1 : 0,
-  );
+const invite = "3".repeat(64);
+const redeem = await invoke(
+  "signup-identity",
+  { action: "preview-redeem", token, invite, policyVersion: "test" },
+  { env: previewEnv },
+);
+assert.equal(redeem.status, 200);
+assert.equal(redeem.calls[0].name, "redeem_kcp_preview");
+assert.equal(
+  (redeem.calls[0].args as { p_invite_hash: string }).p_invite_hash,
+  new Bun.CryptoHasher("sha256").update(invite).digest("hex"),
+);
+assert.equal(redeem.providerCalls, 0);
+for (const action of ["preview-email", "preview-access", "start", "complete", "phone-account"]) {
+  const r = await invoke("signup-identity", { ...signupBody, action }, { env: previewEnv });
+  assert.equal(r.status, 403);
+  assert.equal(r.calls.length, 0);
   assert.equal(r.providerCalls, 0);
 }
-for (const name of ["carrier-identity", "signup-identity"]) {
-  const r = await invoke(
-    name,
-    { action: "start", token },
-    {
-      env: { ...previewEnv, KCP_DEVICE_TESTER_EMAIL: undefined },
-      confirmed: true,
-      email: "tester@example.test",
-    },
+for (const action of ["preview-redeem", "preview-start", "preview-complete"]) {
+  assert.equal(
+    (await invoke("signup-identity", { ...signupBody, action }, { env: directEnv })).status,
+    403,
   );
+}
+for (const action of ["preview-start", "preview-complete"]) {
+  const r = await invoke("signup-identity", { ...signupBody, action }, { env: previewEnv });
   assert.equal(r.status, 403);
   assert.equal(r.providerCalls, 0);
 }
-assert.equal(
-  (
-    await invoke(
-      "carrier-identity",
-      { action: "start" },
-      { env: previewEnv, confirmed: true, email: "tester@example.test" },
-    )
-  ).status,
-  403,
+const deviceStart = await invoke(
+  "signup-identity",
+  { action: "preview-start", token },
+  { env: previewEnv, rpc: { has_kcp_preview_session: true } },
 );
+assert.equal(deviceStart.status, 200);
+assert.equal(deviceStart.providerCalls, 1);
 assert.equal(
-  (
-    await invoke(
-      "signup-identity",
-      { action: "preview-email", email: "tester@example.test" },
-      { env: directEnv },
-    )
-  ).status,
+  (await invoke("carrier-identity", { action: "start" }, { env: previewEnv })).status,
   403,
 );
 for (const isSignup of [true, false]) {
