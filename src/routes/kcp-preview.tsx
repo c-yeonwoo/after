@@ -201,7 +201,7 @@ function DevicePreview() {
           : step === "closed"
             ? "만료되었거나 이미 사용한 링크예요. 처음 인증한 탭이 있다면 그곳에서 이어가세요."
             : step === "done"
-              ? "KCP 서버에서 인증 결과를 확인했어요."
+              ? "애프터에 인증 결과가 반영됐어요."
               : undefined
       }
       footer={
@@ -211,7 +211,11 @@ function DevicePreview() {
             disabled={busy || (step === "consent" && !(terms && privacy))}
             onClick={() => void start()}
           >
-            {busy ? "확인 중…" : "KCP 본인확인 열기"}
+            {busy
+              ? "인증창 여는 중…"
+              : step === "ready" && error
+                ? "인증 다시 시도"
+                : "휴대폰 본인인증하기"}
           </Button>
         ) : step === "retry" ? (
           <Button className="w-full" onClick={() => window.location.reload()}>

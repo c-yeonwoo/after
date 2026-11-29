@@ -281,6 +281,20 @@ const deviceStart = await invoke(
 );
 assert.equal(deviceStart.status, 200);
 assert.equal(deviceStart.providerCalls, 1);
+for (const [env, reason, expected] of [
+  [previewEnv, "carrier refusal A123", "carrier refusal A123"],
+  [previewEnv, "carrier refusal A123 synthetic private detail", "verification unavailable"],
+  [directEnv, "carrier refusal A123", "verification unavailable"],
+] as const) {
+  const result = await invoke(
+    "signup-identity",
+    { action: env === previewEnv ? "preview-start" : "start", token },
+    { env, rpc: { has_kcp_preview_session: true }, providerError: reason },
+  );
+  assert.equal(result.status, 503);
+  assert.equal(result.body.error, expected);
+}
+
 assert.equal(
   (await invoke("carrier-identity", { action: "start" }, { env: previewEnv })).status,
   403,

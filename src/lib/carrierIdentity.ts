@@ -21,6 +21,18 @@ async function invoke<T>(body: Record<string, string>): Promise<T> {
 
 export function carrierIdentityError(error: unknown): string {
   const reason = error instanceof Error ? error.message : "";
+  const refusal = /^carrier refusal ([A-Z0-9]{4})$/.exec(reason);
+  if (refusal)
+    return `인증기관이 요청을 받지 않았어요. 운영자에게 오류 코드 ${refusal[1]}를 알려주세요.`;
+  if (reason === "carrier connection failed" || /^carrier HTTP [1-5][0-9]{2}$/.test(reason))
+    return "인증기관에 연결하지 못했어요. 잠시 후 이 화면에서 다시 시도해 주세요.";
+  if (reason === "invalid application origin" || reason === "invalid provider response")
+    return "인증창 주소를 확인할 수 없어요. 운영자에게 알려주세요.";
+  if (
+    reason === "carrier registration preparation failed" ||
+    reason === "carrier registration storage failed"
+  )
+    return "애프터가 인증 요청을 준비하지 못했어요. 운영자에게 알려주세요.";
   if (reason.includes("adult only")) return "만 19세 이상만 이용할 수 있어요.";
   if (reason.includes("identity gender mismatch"))
     return "가입 정보와 본인확인 정보가 달라요. 고객센터에서 확인해 드릴게요.";
