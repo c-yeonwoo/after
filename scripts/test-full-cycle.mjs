@@ -162,8 +162,7 @@ async function waitForHome(page) {
 }
 
 async function finishFeedback(page) {
-  // Memory-enabled local labs intentionally retain the submitted receipt so a
-  // member can choose to save a preference. The beta OFF path goes straight home.
+  // Completed reviews keep a private receipt; no-show reports return home.
   await Promise.race([
     page.waitForURL("**/home"),
     page.getByText("후기를 남겨주셨어요. 고마워요.", { exact: true }).waitFor(),
@@ -1557,6 +1556,7 @@ try {
   await check("first survey submission finishes once and retry deep-link is calm", async () => {
     await m1.page.goto(`${base}/feedback?meetingId=${success.id}`);
     await m1.page.getByRole("button", { name: "또 만나고 싶어요", exact: true }).click();
+    await m1.page.getByRole("button", { name: "어느 정도요", exact: true }).click();
     await m1.page.getByRole("button", { name: "대화가 편했어요", exact: true }).click();
     const comment = m1.page.locator("#fb");
     await comment.fill("둘이서 나눈 대화가 편했어요.");
@@ -1603,6 +1603,13 @@ try {
     await success.female.page.getByRole("button", { name: "후기 남기기", exact: true }).click();
     await finishFeedback(success.female.page);
     assert.equal(sql(`select count(*) from feedbacks where meeting_id='${success.id}'`), "2");
+    assert.equal(sql(`select count(*) from second_dates where meeting_id='${success.id}'`), "0");
+    assert.equal(
+      sql(
+        `select count(*) from notifications where meeting_id='${success.id}' and kind='second_date_update'`,
+      ),
+      "0",
+    );
     assert.equal(
       sql(`select cardinality(completed_by) from meetings where id='${success.id}'`),
       "2",

@@ -26,6 +26,7 @@ export type NotificationKind =
   | "prefs_submitted"
   | "meeting_confirmed"
   | "meeting_released"
+  | "second_date_update"
   | "feedback_due";
 
 export type NotificationCopy = { title: string; body: string; path: string };
@@ -122,6 +123,12 @@ export function notificationCopy(
         title: "이번 약속이 취소됐어요",
         body: "참석 확인 기한이 지나 약속을 정리했어요. 미응답이 반복되면 운영팀이 확인해요.",
         path: "/home",
+      };
+    case "second_date_update":
+      return {
+        title: "두 번째 약속 소식",
+        body: "매니저가 정리한 일정을 확인해 주세요.",
+        path: m ? `/feedback?meetingId=${m}` : "/home",
       };
     case "feedback_followup":
       return {

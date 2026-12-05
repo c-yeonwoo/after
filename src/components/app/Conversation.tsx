@@ -17,6 +17,7 @@ import {
   type Message,
   type MsgChannel,
 } from "@/lib/api";
+import { useSecondDatePlan } from "@/lib/secondDate";
 import { useMe } from "@/lib/me";
 import { useAssistantFlags } from "@/lib/useAssistantFlags";
 import { cn } from "@/lib/utils";
@@ -129,6 +130,8 @@ export function Conversation({
     now !== null &&
     Date.parse(meeting.scheduled_at) <= now,
   );
+  const followup = useSecondDatePlan(meeting.id, me?.id, feedbackDue).data;
+  const hasFollowup = feedbackDue && followup && !followup.closed;
   const rows = useMemo(() => buildRows(messages, me?.id), [messages, me?.id]);
   const lastMessageId = messages.at(-1)?.id;
   useEffect(() => {
@@ -248,9 +251,13 @@ export function Conversation({
                 </span>
               </div>
               <p className="mt-0.5 break-keep text-sm leading-snug">
-                {feedbackDue
-                  ? "만남 후기는 상대에게 보이지 않아요."
-                  : "만날 땐 어느 입구인지도 정해 두세요."}
+                {hasFollowup
+                  ? followup.confirmed
+                    ? "두 분이 확인한 두 번째 약속이 있어요."
+                    : "두 번째 약속을 조율하고 있어요."
+                  : feedbackDue
+                    ? "만남 후기는 상대에게 보이지 않아요."
+                    : "만날 땐 어느 입구인지도 정해 두세요."}
               </p>
             </div>
             {feedbackDue || canAskManager ? (
@@ -261,7 +268,7 @@ export function Conversation({
                     to="/feedback"
                     search={{ meetingId: meeting.id }}
                   >
-                    만남 후기
+                    {hasFollowup ? "두 번째 약속 보기" : "만남 후기"}
                     <ChevronRight aria-hidden="true" className="size-4" />
                   </Link>
                 ) : null}
