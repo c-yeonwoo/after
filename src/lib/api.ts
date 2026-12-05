@@ -1619,17 +1619,18 @@ export async function submitFeedback(
   result?: string,
   body?: string,
   preference?: "walk" | "coffee" | "meal" | "activity",
+  reasonFit?: "yes" | "partly" | "no" | "unsure",
+  arrange = false,
 ) {
-  const args = {
+  const { error } = await supabase.rpc("submit_date_review", {
     p_meeting_id: meetingId,
     p_met: met,
     p_result: result ?? (met ? "again" : "noshow"),
+    p_arrange: met && result === "again" && arrange,
     p_body: body,
-  };
-  const { error } =
-    preference && met
-      ? await supabase.rpc("submit_feedback_with_preference", { ...args, p_preference: preference })
-      : await supabase.rpc("submit_meeting_feedback", args);
+    p_preference: preference,
+    p_reason_fit: reasonFit,
+  });
   if (error) {
     if (error.message.includes("feedback already submitted"))
       throw new Error("이미 후기를 남기셨어요. 홈에서 확인해 주세요.");

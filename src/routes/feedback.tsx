@@ -4,6 +4,7 @@ import { Check, Circle, Flag, LockKeyhole } from "lucide-react";
 import { toast } from "sonner";
 
 import { AppScreen } from "@/components/app/AppScreen";
+import { SecondDate } from "@/components/app/SecondDate";
 import { Chip } from "@/components/onboarding/Chip";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,7 +38,7 @@ export const Route = createFileRoute("/feedback")({
 const RESULTS = [
   { id: "again", label: "또 만나고 싶어요" },
   { id: "friend", label: "좋았지만 인연은 아니에요" },
-  { id: "no", label: "잘 맞지 않았어요" },
+  { id: "undecided", label: "아직 잘 모르겠어요" },
 ];
 
 const NOTES = [
@@ -47,6 +48,13 @@ const NOTES = [
   "프로필과 달랐어요",
   "불편한 순간이 있었어요",
 ];
+
+const REASON_FIT = [
+  ["yes", "그랬어요"],
+  ["partly", "어느 정도요"],
+  ["no", "달랐어요"],
+  ["unsure", "잘 모르겠어요"],
+] as const;
 
 const NEXT_MEETING = [
   ["walk", "함께 산책"],
@@ -66,6 +74,7 @@ function MeetingFeedback({ meetingId }: { meetingId?: string }) {
   const flags = useMemberLiveQuery("assistant-capabilities", me?.id, getAssistantFlags);
   const navigate = useNavigate();
   const [result, setResult] = useState("");
+  const [reasonFit, setReasonFit] = useState<(typeof REASON_FIT)[number][0]>();
   const [notes, setNotes] = useState<string[]>([]);
   const [preference, setPreference] = useState<(typeof NEXT_MEETING)[number][0]>();
   const [text, setText] = useState("");
@@ -144,6 +153,7 @@ function MeetingFeedback({ meetingId }: { meetingId?: string }) {
                     ? "예정된 만남이 지난 뒤 후기를 남길 수 있어요. 취소된 약속에는 후기를 받지 않아요."
                     : "만남 정보를 불러오지 못했어요."}
           </p>
+          {gate === "submitted" && me?.id && <SecondDate meetingId={meetingId} userId={me.id} />}
           {gate === "error" ? (
             <Button variant="outline" className="mt-4" onClick={() => setRetry((v) => v + 1)}>
               다시 확인하기
@@ -187,10 +197,18 @@ function MeetingFeedback({ meetingId }: { meetingId?: string }) {
         [noShow ? "" : notes.join(" · "), (noShow ? reportText : text).trim()]
           .filter(Boolean)
           .join("\n") || undefined;
-      await submitFeedback(meetingId, !noShow, result, body, noShow ? undefined : preference);
+      await submitFeedback(
+        meetingId,
+        !noShow,
+        result,
+        body,
+        noShow ? undefined : preference,
+        noShow ? undefined : reasonFit,
+        result === "again",
+      );
       if (noShow) toast.success("신고를 접수했어요. 상대에게 사실 확인을 요청했어요.");
       else toast.success("후기를 남겼어요.");
-      if (!noShow && flags.data?.memory && !flags.isError && !flags.isPaused) setGate("submitted");
+      if (!noShow) setGate("submitted");
       else void navigate({ to: "/home" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "저장에 실패했습니다.");
@@ -225,11 +243,15 @@ function MeetingFeedback({ meetingId }: { meetingId?: string }) {
       <form id="meeting-feedback" onSubmit={submit} className="space-y-6">
         <section aria-labelledby="meeting-impression">
           <h2 id="meeting-impression" className="text-xl font-medium tracking-tight">
-            만남은 어땠나요?
+            이분과 한 번 더 만나고 싶나요?
           </h2>
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-            <LockKeyhole aria-hidden="true" className="size-3.5" />
-            후기는 상대에게 보이지 않아요.
+          <p className="mt-1 flex items-start gap-1.5 text-sm leading-snug text-muted-foreground">
+            <LockKeyhole aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+            <span>
+              둘 다 원하면 매니저가 약속을 제안해요.
+              <br />
+              한쪽만 원하면 그 마음은 전하지 않아요.
+            </span>
           </p>
           <div
             role="group"
@@ -277,6 +299,23 @@ function MeetingFeedback({ meetingId }: { meetingId?: string }) {
         ) : null}
         {result && !noShow ? (
           <>
+            <fieldset className="min-w-0">
+              <legend className="font-medium">매니저가 소개한 이유, 만나 보니 맞았나요?</legend>
+              <p className="mt-1 text-sm text-muted-foreground">
+                선택 사항이에요. 이 답과 후기 내용은 상대에게 보이지 않아요.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {REASON_FIT.map(([value, label]) => (
+                  <Chip
+                    key={value}
+                    selected={reasonFit === value}
+                    onClick={() => setReasonFit(reasonFit === value ? undefined : value)}
+                  >
+                    {label}
+                  </Chip>
+                ))}
+              </div>
+            </fieldset>
             <fieldset className="min-w-0">
               <legend className="font-medium">기억에 남은 점</legend>
               <p className="mt-1 text-sm text-muted-foreground">여러 개 골라도 좋아요.</p>

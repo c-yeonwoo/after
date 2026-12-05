@@ -874,6 +874,32 @@ export type Database = {
           },
         ]
       }
+      date_review_choices: {
+        Row: {
+          arrange: boolean
+          feedback_id: string
+          reason_fit: string | null
+        }
+        Insert: {
+          arrange: boolean
+          feedback_id: string
+          reason_fit?: string | null
+        }
+        Update: {
+          arrange?: boolean
+          feedback_id?: string
+          reason_fit?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "date_review_choices_feedback_id_fkey"
+            columns: ["feedback_id"]
+            isOneToOne: true
+            referencedRelation: "feedbacks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feedbacks: {
         Row: {
           author_id: string
@@ -2758,6 +2784,47 @@ export type Database = {
           },
         ]
       }
+      second_dates: {
+        Row: {
+          closed_at: string | null
+          confirmed_at: string | null
+          female_ok: boolean
+          male_ok: boolean
+          meeting_id: string
+          place: string | null
+          proposed_at: string
+          revision: number
+        }
+        Insert: {
+          closed_at?: string | null
+          confirmed_at?: string | null
+          female_ok?: boolean
+          male_ok?: boolean
+          meeting_id: string
+          place?: string | null
+          proposed_at: string
+          revision?: number
+        }
+        Update: {
+          closed_at?: string | null
+          confirmed_at?: string | null
+          female_ok?: boolean
+          male_ok?: boolean
+          meeting_id?: string
+          place?: string | null
+          proposed_at?: string
+          revision?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "second_dates_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: true
+            referencedRelation: "meetings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tickets: {
         Row: {
           expires_at: string
@@ -3298,6 +3365,9 @@ export type Database = {
       admin_set_mfa_requirement: { Args: { p_required: boolean; p_expected_required: boolean; p_recovery_confirmed: boolean; p_request_id: string }; Returns: boolean }
       my_meeting_checkin: { Args: { p_meeting_id: string }; Returns: Json }
       confirm_meeting_attendance: { Args: { p_meeting_id: string }; Returns: Json }
+      submit_date_review: { Args: { p_meeting_id: string; p_met: boolean; p_result: string; p_arrange: boolean; p_reason_fit?: string; p_preference?: string; p_body?: string }; Returns: string }
+      my_second_date: { Args: { p_meeting_id: string }; Returns: Json }
+      respond_second_date: { Args: { p_meeting_id: string; p_revision: number; p_action: string; p_when?: string; p_place?: string }; Returns: undefined }
       submit_feedback_with_preference: { Args: { p_meeting_id: string; p_met: boolean; p_result: string; p_preference: string; p_body?: string }; Returns: string }
       submit_meeting_feedback: { Args: { p_meeting_id: string; p_met: boolean; p_result: string; p_body?: string }; Returns: string }
       admin_member_detail: { Args: { p_user: string }; Returns: Json }
@@ -5278,6 +5348,7 @@ export type Database = {
         | "meeting_requested"
         | "prefs_submitted"
         | "meeting_confirmed"
+        | "second_date_update"
         | "feedback_due"
         | "notification_email_verify"
         | "intro_delivered"
@@ -5440,6 +5511,7 @@ export const Constants = {
         "prefs_submitted",
         "meeting_confirmed",
         "feedback_due",
+        "second_date_update",
         "notification_email_verify",
         "intro_delivered",
         "candidates_refilled",
