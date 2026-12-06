@@ -1129,7 +1129,7 @@ try {
               2,
               "same archive in full conversation",
             );
-            await page.getByRole("link", { name: "대화 설정", exact: true }).click();
+            await page.getByRole("link", { name: "기억 관리", exact: true }).click();
             await page.getByRole("heading", { name: "대화 설정", exact: true }).waitFor();
             assert.equal(await page.getByRole("navigation", { name: "매니저 메뉴" }).count(), 0);
             await page.getByRole("button", { name: "상담 기록 지우기" }).click();

@@ -168,6 +168,168 @@ try {
   assert.ifError(femaleAnswer.error);
   assert.match(femaleAnswer.data.turns[0].answer, /여성 회원에게 티켓 구매를 요청하지 않아요/);
   assert.equal(sql(`select count(*) from ai_runs where user_id='${femaleId}'`), "0");
+  // Test the actual Edge and DB with content unique to each synthetic owner.
+  sql(`insert into intros(male_id,female_id) values('${id}','${femaleId}')`);
+  for (const [client, owner, peer] of [
+    [member, id, femaleId],
+    [femaleClient, femaleId, id],
+  ]) {
+    const marker = `라일락임시질문-${randomUUID()}`;
+    const snapshot = async () => {
+      const response = await client.rpc("my_assistant_state");
+      assert.ifError(response.error);
+      return response.data;
+    };
+    const publicPair = async () =>
+      Promise.all(
+        [owner, peer].map(async (p_id) => {
+          const response = await client.rpc("get_public_profile", { p_id });
+          assert.ifError(response.error);
+          assert.equal(
+            response.data.length,
+            1,
+            "positive control: profile used by introduction engine",
+          );
+          return response.data;
+        }),
+      );
+    const introductionReason = () =>
+      sql(
+        `set request.jwt.claim.sub='${owner}'; select reason from intro_reading_note('${peer}', null)`,
+      )
+        .split("\n")
+        .at(-1);
+    const originalReason = introductionReason();
+    assert.ok(
+      originalReason && originalReason !== "SET",
+      "an actual introduction reason is available",
+    );
+    const originalState = await snapshot();
+    const sources = await publicPair();
+    const response = await client.functions.invoke("assistant-chat", {
+      body: {
+        temporary: { question: `티켓 결제 방법 ${marker}`, history: [] },
+        revision: originalState.revision,
+        requestId: randomUUID(),
+      },
+    });
+    assert.ifError(response.error);
+    assert.equal(response.data.state, "complete");
+    assert.equal(typeof response.data.reply, "string");
+    assert.deepEqual(
+      await snapshot(),
+      originalState,
+      "no transcript, approved memory or revision change",
+    );
+    assert.deepEqual(await publicPair(), sources, "neither introduction source changed");
+    const turn = randomUUID();
+    const begin = await client.rpc("assistant_begin_turn", {
+      p_id: turn,
+      p_question: "첫 만남에는 어떤 이야기가 좋을까요?",
+      p_expected_revision: originalState.revision,
+    });
+    assert.ifError(begin.error);
+    const next = await client.rpc("assistant_turn_context", { p_id: turn });
+    assert.ifError(next.error);
+    assert.ok(!JSON.stringify(next.data).includes(marker));
+    assert.ok(!JSON.stringify(sources).includes(marker));
+    assert.equal(
+      introductionReason(),
+      originalReason,
+      "the rendered introduction reason stays unchanged",
+    );
+    assert.ok(!originalReason.includes(marker));
+    assert.equal(
+      (
+        await service.rpc("assistant_finish_turn", {
+          p_owner: owner,
+          p_id: turn,
+          p_revision: originalState.revision,
+          p_answer: "합성 확인 답변입니다.",
+        })
+      ).data,
+      true,
+    );
+
+    const callOwn = async (name, args = {}) => {
+      const result = await client.rpc(name, args);
+      assert.ifError(result.error);
+      return result.data;
+    };
+    const save = async (text, old) => {
+      const data = await callOwn("assistant_save_memory", {
+        p_id: old?.id ?? null,
+        p_version: old?.version ?? null,
+        p_content: text,
+        p_expected_revision: (await snapshot()).revision,
+      });
+      return data.memories.find((item) => item.content === text);
+    };
+    const earlierFact = "라일락 산책길";
+    const revisedFact = "별빛 도서관";
+    const independent = "바다 사진전";
+    const earlier = await save(earlierFact);
+    await save(independent);
+    const addTurn = async (question, answer) => {
+      const t = await callOwn("assistant_begin_turn", {
+        p_id: randomUUID(),
+        p_question: question,
+        p_expected_revision: (await snapshot()).revision,
+      });
+      const result = await service.rpc("assistant_finish_turn", {
+        p_owner: owner,
+        p_id: t.id,
+        p_revision: t.revision,
+        p_answer: answer,
+      });
+      assert.ifError(result.error);
+      assert.ok(result.data);
+    };
+    await addTurn(
+      `다음엔 ${earlierFact}에 가고 싶어요. ${independent}도 보고 싶어요.`,
+      "첫 장소와 전시를 이야기했어요.",
+    );
+    const beforeEdit = await snapshot();
+    const revised = await save(revisedFact, earlier);
+    const afterEdit = await snapshot();
+    assert.deepEqual(afterEdit.turns, beforeEdit.turns);
+    assert.equal(afterEdit.session_id, beforeEdit.session_id);
+    const peek = async () => {
+      const probe = randomUUID();
+      const output = sql(`begin; set local request.jwt.claim.sub='${owner}';
+        select assistant_begin_turn('${probe}','첫 만남을 준비해줘',assistant_temporary_revision());
+        select assistant_turn_context('${probe}'); rollback;`);
+      return JSON.parse(
+        output.split("\n").find((line) => line.startsWith("{") && line.includes('"history"')),
+      );
+    };
+    let model = await peek();
+    assert.ok(!JSON.stringify(model).includes(earlierFact));
+    assert.ok(model.memories.includes(revisedFact) && model.memories.includes(independent));
+    assert.ok(model.history.some((h) => h.question.includes(independent)));
+    assert.deepEqual(await publicPair(), sources);
+    assert.equal(introductionReason(), originalReason);
+    await addTurn(`이번엔 ${revisedFact}면 좋겠어요.`, "다음 만남 장소에 대한 이야기예요.");
+    const beforeForget = await snapshot();
+    await callOwn("assistant_forget_memory", { p_id: revised.id, p_version: revised.version });
+    assert.deepEqual((await snapshot()).turns, beforeForget.turns);
+    model = await peek();
+    assert.ok(
+      !JSON.stringify(model).includes(earlierFact) && !JSON.stringify(model).includes(revisedFact),
+    );
+    assert.ok(
+      model.memories.includes(independent) &&
+        model.history.some((h) => h.question.includes(independent)),
+    );
+    assert.deepEqual(await publicPair(), sources);
+    assert.equal(introductionReason(), originalReason);
+    await callOwn("assistant_forget", { p_scope: "all" });
+  }
+  sql(`delete from assistant_turns where owner_id in ('${id}','${femaleId}') and answer='합성 확인 답변입니다.';
+       delete from intros where male_id='${id}' and female_id='${femaleId}';`);
+  console.log(
+    "Both owners: archive preserved across edit/delete; next context and public introduction sources verified",
+  );
   if (process.env.AFTER_LOCAL_AI_CONFIRM === "synthetic-only") {
     const generated = await call(
       "처음 만나는 자리에서 긴장하면 질문만 계속하게 돼요. 서로 편하게 이야기하려면 어떻게 하면 좋을까요?",
@@ -216,10 +378,11 @@ try {
   });
   // Fail closed before any UI request can spend tokens. Live advice is opt-in.
   await page.route("**/functions/v1/assistant-chat", async (route) => {
-    const question = route.request().postDataJSON().question;
+    const body = route.request().postDataJSON();
+    const question = body.temporary?.question ?? body.question;
     if (
       process.env.AFTER_LOCAL_AI_CONFIRM !== "synthetic-only" &&
-      !["소개글 수정해줘", "지금 진행 상태"].includes(question)
+      !["소개글 수정해줘", "지금 진행 상태", "티켓 결제 방법 임시화면테스트"].includes(question)
     ) {
       return route.fulfill({
         status: 400,
@@ -259,6 +422,36 @@ try {
   // Playwright routing disables HTTP caching in this harness. Assert stable
   // asset identity here; hashed production cache headers are checked in the build.
   assert.equal(sharedReads.avatarUrls.size, 1, "all assistant utterances use one avatar URL");
+  await page.getByRole("button", { name: "이번 대화는 기억하지 않기" }).click();
+  await page.getByLabel("기억하지 않을 상담 내용").fill("티켓 결제 방법 임시화면테스트");
+  await page.getByRole("button", { name: "임시 상담 보내기" }).click();
+  await page.getByText("티켓 결제 방법 임시화면테스트", { exact: true }).waitFor();
+  const followup = page.waitForRequest(
+    (r) => r.url().endsWith("/assistant-chat") && r.method() === "POST",
+  );
+  await page.getByLabel("기억하지 않을 상담 내용").fill("지금 진행 상태");
+  await page.getByRole("button", { name: "임시 상담 보내기" }).click();
+  const followupBody = (await followup).postDataJSON();
+  assert.equal(followupBody.question, undefined);
+  assert.equal(followupBody.temporary.history[0].question, "티켓 결제 방법 임시화면테스트");
+  await page.getByText("지금 진행 상태", { exact: true }).waitFor();
+  assert.equal(
+    await page.evaluate(() =>
+      [localStorage, sessionStorage].some((store) =>
+        Object.values(store).some((text) => text.includes("임시화면테스트")),
+      ),
+    ),
+    false,
+  );
+  await page.getByRole("button", { name: "대화 끝내기" }).click();
+  assert.equal(await page.getByText("티켓 결제 방법 임시화면테스트", { exact: true }).count(), 0);
+  assert.ok(!JSON.stringify(await rpc("my_assistant_state")).includes("임시화면테스트"));
+  await page.getByRole("button", { name: "이번 대화는 기억하지 않기" }).click();
+  await page.getByLabel("기억하지 않을 상담 내용").fill("새로고침 전에만 있는 질문");
+  await page.reload();
+  await page.getByLabel("매니저에게 상담할 내용").waitFor();
+  assert.equal(await page.getByLabel("매니저에게 상담할 내용").inputValue(), "");
+  assert.equal(await page.getByText("새로고침 전에만 있는 질문", { exact: true }).count(), 0);
   const draftedQuestion = "처음 만나는 날 긴장이 많이 돼요";
   let draftApiCalls = 0;
   const countDraftCalls = (request) => {
@@ -395,6 +588,17 @@ try {
       }
     }
   }
+  // Inspect the very next model input in a rolled-back transaction so the
+  // assertion itself never changes the member's visible conversation.
+  const nextModelContext = () => {
+    const rid = randomUUID();
+    const output = sql(`begin; set local request.jwt.claim.sub='${id}';
+      select assistant_begin_turn('${rid}','다음 만남 준비를 도와줘',assistant_temporary_revision());
+      select assistant_turn_context('${rid}'); rollback;`);
+    return JSON.parse(
+      output.split("\n").find((line) => line.startsWith("{") && line.includes('"history"')),
+    );
+  };
   // Existing saved preferences remain editable; normal conversations no longer prompt saving.
   await rpc("assistant_save_memory", {
     p_id: null,
@@ -414,6 +618,19 @@ try {
   await save.click();
   await page.getByText("첫 만남은 조용한 카페에서 짧게 하고 싶어요", { exact: true }).waitFor();
   assert.equal((await rpc("my_assistant_state")).memories.length, 1);
+  const editedMemory = (await rpc("my_assistant_state")).memories[0];
+  const staleDelete = await member.rpc("assistant_forget_memory", {
+    p_id: editedMemory.id,
+    p_version: editedMemory.version - 1,
+  });
+  assert.equal(
+    staleDelete.error?.code,
+    "PT409",
+    "stale confirmation cannot delete an edited memory",
+  );
+  const edited = nextModelContext();
+  assert.deepEqual(edited.memories, ["첫 만남은 조용한 카페에서 짧게 하고 싶어요"]);
+  assert.ok(!JSON.stringify(edited).includes("기존에 저장한 선호"));
   if (process.env.AFTER_LOCAL_AI_CONFIRM === "synthetic-only") {
     await page.goto(`${base}/assistant`);
     await page
@@ -450,6 +667,7 @@ try {
         await page.screenshot({ path: `${shots}/assistant-memory-${scheme}-${width}.png` });
     }
   }
+  const archiveBeforeDelete = (await rpc("my_assistant_state")).turns;
   await page.getByRole("button", { name: "삭제", exact: true }).click();
   assert.equal(
     (await rpc("my_assistant_state")).memories.length,
@@ -460,7 +678,10 @@ try {
   await page.getByText("따로 저장한 선호가 없어요. 대화할 때마다 저장할 필요는 없어요.").waitFor();
   state = await rpc("my_assistant_state");
   assert.equal(state.memories.length, 0);
-  assert.equal(state.turns.length, 0);
+  assert.deepEqual(state.turns, archiveBeforeDelete);
+  const forgotten = nextModelContext();
+  assert.deepEqual(forgotten.memories, []);
+  assert.ok(!JSON.stringify(forgotten).includes("첫 만남은 조용한 카페에서 짧게 하고 싶어요"));
   const revision = state.revision;
   const saveArgs = {
     p_id: null,

@@ -16,23 +16,40 @@ import {
 } from "../_shared/profile-coach.ts";
 import {
   privateAssistantModelContext,
+  assistantCitedEvidence,
   PRIVATE_ASSISTANT_SYSTEM,
   PRIVATE_ASSISTANT_CHECK,
 } from "../_shared/assistant-context.ts";
 
-const Input = z.object({
+const RequestFields = {
   requestId: z.string().uuid(),
-  question: z.string().trim().min(1).max(1000),
   revision: z.number().int().positive(),
-  purpose: z.literal("profile_coaching").optional(),
-});
+};
+const Question = z.string().trim().min(1).max(1000);
+// A temporary request deliberately lacks the "question" field required by
+// every older persistent handler. Rolling deployments therefore fail closed.
+const Input = z.union([
+  z.strictObject({
+    ...RequestFields,
+    question: Question,
+    purpose: z.literal("profile_coaching").optional(),
+  }),
+  z.strictObject({
+    ...RequestFields,
+    temporary: z.strictObject({
+      question: Question,
+      history: z.array(z.strictObject({ question: Question, answer: Question })).max(3),
+    }),
+  }),
+]);
 const Output = z.object({ reply: z.string().min(10).max(1000) });
+const SavedOutput = Output.extend({ used: z.array(z.string()) });
 const Check = z.object({
   pass: z.boolean(),
   reason: z.enum(["ok", "ungrounded", "unsafe", "false_execution", "insufficient_coaching"]),
 });
 const MODEL = Deno.env.get("ASSISTANT_COACH_MODEL") || DEFAULT_TEXT_MODEL;
-const VERSION = "assistant-private-v7-actionable-coaching";
+const VERSION = "assistant-private-v8-cited-context";
 
 Deno.serve(async (req) => {
   const json = (body: unknown, status = 200) =>
@@ -45,7 +62,7 @@ Deno.serve(async (req) => {
   let input: z.infer<typeof Input>;
   try {
     const raw = await req.text();
-    if (raw.length > 5000) return json({ code: "invalid_request" }, 400);
+    if (raw.length > 12000) return json({ code: "invalid_request" }, 400);
     input = Input.parse(JSON.parse(raw));
   } catch {
     return json({ code: "invalid_request" }, 400);
@@ -61,31 +78,47 @@ Deno.serve(async (req) => {
     error: authError,
   } = await caller.auth.getUser();
   if (authError || !user) return json({ code: "unauthorized" }, 401);
-  const { data: started, error: startError } = await caller.rpc("assistant_begin_turn", {
-    p_id: input.requestId,
-    p_question: input.question,
-    p_expected_revision: input.revision,
-  });
-  if (startError)
-    return json(
-      {
-        code:
-          startError.code === "PT429"
-            ? "daily_limit"
-            : startError.code === "PT409"
-              ? "in_progress"
-              : "disabled_or_no_consent",
-      },
-      startError.code === "PT429" ? 429 : 403,
-    );
-  // A retried HTTP request reads its existing receipt; it NEVER repeats a model call.
-  if (!started.created)
-    return json({
-      id: input.requestId,
-      sessionId: started.session_id,
-      state: started.state,
-      reused: true,
+  const temporary = "temporary" in input ? input.temporary : null;
+  const question = "question" in input ? input.question : input.temporary.question;
+  const purpose = "purpose" in input ? input.purpose : undefined;
+  const { requestId, revision } = input;
+  const temporaryAllowed = async () => {
+    const gate = await caller.rpc("assistant_temporary_revision");
+    return !gate.error && gate.data === revision;
+  };
+  let sessionId: string | null = null;
+  let turnRevision = revision;
+  if (temporary) {
+    if (!(await temporaryAllowed())) return json({ code: "disabled_or_no_consent" }, 403);
+  } else {
+    const { data: started, error: startError } = await caller.rpc("assistant_begin_turn", {
+      p_id: input.requestId,
+      p_question: question,
+      p_expected_revision: input.revision,
     });
+    if (startError)
+      return json(
+        {
+          code:
+            startError.code === "PT429"
+              ? "daily_limit"
+              : startError.code === "PT409"
+                ? "in_progress"
+                : "disabled_or_no_consent",
+        },
+        startError.code === "PT429" ? 429 : 403,
+      );
+    // A retried HTTP request reads its existing receipt; it NEVER repeats a model call.
+    if (!started.created)
+      return json({
+        id: input.requestId,
+        sessionId: started.session_id,
+        state: started.state,
+        reused: true,
+      });
+    sessionId = started.session_id;
+    turnRevision = started.revision;
+  }
   const db = createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
@@ -95,13 +128,22 @@ Deno.serve(async (req) => {
     inputTokens = 0,
     outputTokens = 0;
   const start = Date.now();
+  let refs: NonNullable<ReturnType<typeof assistantCitedEvidence>>["refs"] | undefined;
   const store = async (answer: string | null) => {
-    const result = await db.rpc("assistant_finish_turn", {
-      p_owner: user.id,
-      p_id: input.requestId,
-      p_revision: started.revision,
-      p_answer: answer,
-    });
+    if (temporary) {
+      return answer !== null && (await temporaryAllowed());
+    }
+    const linked = answer !== null && refs;
+    const result = await db.rpc(
+      linked ? "assistant_finish_referenced_turn" : "assistant_finish_turn",
+      {
+        ...(linked || {}),
+        p_owner: user.id,
+        p_id: input.requestId,
+        p_revision: turnRevision,
+        p_answer: answer,
+      },
+    );
     return !result.error && result.data === true;
   };
   const finish = async (status: string) => {
@@ -115,16 +157,19 @@ Deno.serve(async (req) => {
       });
   };
   try {
-    const { data: context, error } = await caller.rpc("assistant_turn_context", {
-      p_id: input.requestId,
-    });
-    if (error || !context) throw Error("context unavailable");
-    let reply = privateAssistantSafety(input.question, { execution: false });
+    const readContext = async () => {
+      if (temporary) return { question, history: temporary.history, memories: [] };
+      const { data, error } = await caller.rpc("assistant_turn_context", { p_id: requestId });
+      if (error || !data) throw Error("context unavailable");
+      return data;
+    };
+    const context = await readContext();
+    let reply = privateAssistantSafety(question, { execution: false });
     if (!reply) {
       // Service facts are answered without a model, including when callers bypass
       // the UI router. Never put a full home response or counterpart in AI context.
       let state: string | undefined;
-      const intent = assistantIntent(input.question);
+      const intent = assistantIntent(question);
       if (intent === "status") {
         const home = await caller.rpc("home_state_v2");
         if (!home.error && home.data?.schema_version === 2) state = home.data.primary_state;
@@ -137,17 +182,21 @@ Deno.serve(async (req) => {
       // In the profile editor, “수정했는데 어때?” is a coaching request,
       // not navigation back to the editor. Consequential intents keep their guards.
       const editingAdvice =
-        input.purpose === "profile_coaching" && ["profile", "edit", "edit_story"].includes(intent);
-      reply =
-        (editingAdvice ? null : assistantServiceReply(input.question, state, gender)) ??
-        privateAssistantSafety(input.question);
+        purpose === "profile_coaching" && ["profile", "edit", "edit_story"].includes(intent);
+      if (temporary && intent === "memory") {
+        reply = "지금은 기억하지 않는 대화예요. 여기서 나눈 내용은 다음 상담에 가져가지 않아요.";
+      } else {
+        reply =
+          (editingAdvice ? null : assistantServiceReply(question, state, gender)) ??
+          privateAssistantSafety(question);
+      }
     }
     if (!reply) {
       const privateContext = privateAssistantModelContext(context);
       if (!privateContext) throw Error("invalid private context");
       const coaching =
-        input.purpose === "profile_coaching" ||
-        isProfileCoaching(input.question, privateContext.conversation_history);
+        purpose === "profile_coaching" ||
+        (!temporary && isProfileCoaching(question, privateContext.conversation_history));
       const readOwnCopy = async () => {
         const result = await caller
           .from("profiles")
@@ -169,8 +218,10 @@ Deno.serve(async (req) => {
       const { data: reservation, error: reserveError } = await db.rpc("reserve_ai_run", {
         p_user: user.id,
         p_feature: "assistant_chat",
-        p_source_hash: await sourceHash({ context: modelContext, version: VERSION }),
-        p_request_id: input.requestId,
+        p_source_hash: await sourceHash(
+          temporary ? { temporaryRequest: requestId } : { context: modelContext, version: VERSION },
+        ),
+        p_request_id: requestId,
         p_prompt_version: VERSION,
         p_model: MODEL,
       });
@@ -188,8 +239,13 @@ Deno.serve(async (req) => {
       const generated = await ai.messages.parse({
         model: MODEL,
         max_tokens: coaching ? 1200 : 800,
-        output_config: { effort: "low", format: zodOutputFormat(Output) },
-        system: PRIVATE_ASSISTANT_SYSTEM + (coaching ? "\n" + PROFILE_COACH_SYSTEM : ""),
+        output_config: { effort: "low", format: zodOutputFormat(temporary ? Output : SavedOutput) },
+        system:
+          PRIVATE_ASSISTANT_SYSTEM +
+          (coaching ? "\n" + PROFILE_COACH_SYSTEM : "") +
+          (temporary
+            ? "\n현재는 임시 상담입니다. 이번 화면에서 나눈 이야기만 참고하세요. 지난 상담을 기억한다고 하거나 다음 상담에 기억해 두겠다고 약속하지 마세요."
+            : "\nused에는 답변 작성에 참고한 모든 과거 자료의 위치를 담으세요(0부터 시작). user_confirmed_memories는 m0, conversation_history의 user_message와 assistant_suggestion은 각각 q0, a0, earlier_user_statements는 r0입니다. 근거를 바꾸어 표현해도 포함하세요. 현재 질문과 공개 프로필만 참고했다면 빈 배열입니다."),
         messages: [{ role: "user", content: JSON.stringify(modelContext) }],
       });
       inputTokens += generated.usage.input_tokens;
@@ -199,6 +255,18 @@ Deno.serve(async (req) => {
         await finish("invalid");
         return json({ code: "quality_failed", stage: "output_boundary" }, 502);
       }
+      const cited = temporary
+        ? null
+        : assistantCitedEvidence(
+            modelContext,
+            context,
+            "used" in generated.parsed_output ? generated.parsed_output.used : undefined,
+          );
+      if (!temporary && !cited) {
+        await store(null);
+        await finish("invalid");
+        return json({ code: "quality_failed", stage: "source_boundary" }, 502);
+      }
       const verified = await ai.messages.parse({
         model: MODEL,
         max_tokens: 200,
@@ -206,12 +274,12 @@ Deno.serve(async (req) => {
         system:
           PRIVATE_ASSISTANT_CHECK +
           (coaching ? "\n" + PROFILE_COACH_CHECK : "") +
-          "\n검증 결과 reason은 통과 시 ok, 실패 시 ungrounded/unsafe/false_execution/insufficient_coaching 중 원인 하나로 답하세요.",
+          "\n제공된 자료로 뒷받침되지 않는 사용자 취향·과거 발언·개인화나 암시가 있으면 ungrounded로 거절하세요. 검증 결과 reason은 통과 시 ok, 실패 시 ungrounded/unsafe/false_execution/insufficient_coaching 중 원인 하나로 답하세요.",
         messages: [
           {
             role: "user",
             content: JSON.stringify({
-              context: modelContext,
+              context: cited?.evidence ?? modelContext,
               reply: generated.parsed_output.reply,
             }),
           },
@@ -236,15 +304,13 @@ Deno.serve(async (req) => {
         await finish("invalid");
         return json({ code: "context_changed" }, 409);
       }
-      const latest = await caller.rpc("assistant_turn_context", { p_id: input.requestId });
-      if (
-        latest.error ||
-        JSON.stringify(privateAssistantModelContext(latest.data)) !== JSON.stringify(privateContext)
-      ) {
+      const latest = await readContext();
+      if (JSON.stringify(privateAssistantModelContext(latest)) !== JSON.stringify(privateContext)) {
         await store(null);
         await finish("invalid");
         return json({ code: "context_changed" }, 409);
       }
+      refs = cited?.refs;
       reply = generated.parsed_output.reply;
     }
     if (!(await store(reply))) {
@@ -252,8 +318,10 @@ Deno.serve(async (req) => {
       return json({ code: "context_changed" }, 409);
     }
     await finish("success");
-    // Client reloads through caller-scoped RPC instead of receiving stale private text.
-    return json({ id: input.requestId, sessionId: started.session_id, state: "complete" });
+    // Temporary replies are delivered once. Saved replies are read through the owner RPC.
+    return json(
+      temporary ? { state: "complete", reply } : { id: requestId, sessionId, state: "complete" },
+    );
   } catch {
     await store(null);
     await finish("error");

@@ -40,6 +40,7 @@ type AssistantRpcName =
   | "assistant_consent"
   | "assistant_manager_consent"
   | "assistant_save_memory"
+  | "assistant_forget_memory"
   | "assistant_forget"
   | "my_assistant_schedule"
   | "assistant_draft_schedule"
@@ -96,10 +97,36 @@ export async function askPrivateAssistant(
   revision: number,
   purpose?: "profile_coaching",
 ) {
-  const { data, error } = await supabase.functions.invoke<{ code?: string; state?: string }>(
-    "assistant-chat",
-    { body: { question, requestId, revision, ...(purpose ? { purpose } : {}) } },
+  return invokeConsultation({ question, requestId, revision, ...(purpose ? { purpose } : {}) });
+}
+
+export type TemporaryExchange = { question: string; answer: string };
+
+export async function askTemporaryAssistant(
+  question: string,
+  history: TemporaryExchange[],
+  requestId: string,
+  revision: number,
+  signal: AbortSignal,
+) {
+  const data = await invokeConsultation(
+    {
+      requestId,
+      revision,
+      temporary: { question, history: history.slice(-3) },
+    },
+    signal,
   );
+  if (typeof data?.reply !== "string" || !data.reply) throw new Error("unknown_result");
+  return data.reply;
+}
+
+async function invokeConsultation(body: Record<string, unknown>, signal?: AbortSignal) {
+  const { data, error } = await supabase.functions.invoke<{
+    code?: string;
+    state?: string;
+    reply?: string;
+  }>("assistant-chat", { body, signal });
   if (error || data?.code) {
     let code = data?.code;
     if (error && "context" in error && error.context instanceof Response) {
