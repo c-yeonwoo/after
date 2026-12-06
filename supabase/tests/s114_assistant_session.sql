@@ -46,7 +46,7 @@ select isnt(my_assistant_state()->>'session_id',(select session_id::text from se
 select assistant_begin_turn('a1140000-0000-0000-0001-000000000003','기억을 바꾸기 전 질문',(my_assistant_state()->>'revision')::bigint);
 insert into session_probe select 'before-edit',session_id,revision from assistant_preferences where owner_id=auth.uid();
 select assistant_save_memory((select id from assistant_memories where owner_id=auth.uid()),'평일 저녁이 편해요',1,null,(my_assistant_state()->>'revision')::bigint);
-select isnt(my_assistant_state()->>'session_id',(select session_id::text from session_probe where label='before-edit'),'memory correction clears derived transcript and rotates session');
+select is(my_assistant_state()->>'session_id',(select session_id::text from session_probe where label='before-edit'),'memory correction preserves archive identity');
 select ok(not assistant_finish_turn(auth.uid(),'a1140000-0000-0000-0001-000000000003',(select revision from session_probe where label='before-edit'),'수정 전 정보로 만든 답변'),'memory edit fences late result');
 select assistant_begin_turn('a1140000-0000-0000-0001-000000000004','만료 전 질문',(my_assistant_state()->>'revision')::bigint);
 insert into session_probe select 'before-expiry',session_id,revision from assistant_preferences where owner_id=auth.uid();
@@ -65,7 +65,7 @@ select is((select session_id::text from assistant_turns where id='a1140000-0000-
 insert into session_probe select 'before-turn-ttl',session_id,revision from assistant_preferences where owner_id=auth.uid();
 select expire_private_assistant();
 select is(my_assistant_state()->>'session_id',(select session_id::text from session_probe where label='before-turn-ttl'),'ordinary transcript TTL preserves stable session');
-select is(jsonb_array_length(assistant_history()->'turns'),2,'expiring one turn preserves archive including failed earlier turn');
+select is(jsonb_array_length(assistant_history()->'turns'),3,'expiry preserves unrelated archive including the turn fenced by correction');
 insert into profile_revision_drafts(id,owner_id,instruction,source_document,source_revision,source_fingerprint)
 values('a1140000-0000-0000-0002-000000000001',auth.uid(),'가상 요청','{}',now(),'synthetic');
 update profile_revision_drafts set state='approved',approved_at=now() where id='a1140000-0000-0000-0002-000000000001';

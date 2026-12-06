@@ -190,7 +190,7 @@ function SettingsPage() {
             search={{ panel: "memory" }}
             className="flex min-h-11 items-center justify-between bg-card px-4 text-sm font-medium focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
-            매니저 대화 설정
+            매니저가 기억하는 나
             <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
           </Link>
         ) : null}

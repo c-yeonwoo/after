@@ -29,9 +29,9 @@ select assistant_begin_turn('96000000-0000-0000-0000-000000000012','어떻게 �
 select is(jsonb_array_length(assistant_turn_context('96000000-0000-0000-0000-000000000012')->'memories'),1,'approved memory enters own context');
 select assistant_forget('memory',(select id from assistant_memories where owner_id=auth.uid()));
 select ok(not assistant_finish_turn('96000000-0000-0000-0000-000000000001','96000000-0000-0000-0000-000000000012',3,'삭제된 기억으로 다시 답변할 수 없어요.'),'delete fences in-flight output');
-select is(jsonb_array_length(my_assistant_state()->'turns'),0,'memory deletion also removes quoted conversation');
+select is(jsonb_array_length(my_assistant_state()->'turns'),2,'memory deletion preserves both archived turns');
 select throws_ok($$select assistant_begin_turn('96000000-0000-0000-0000-000000000012','어떻게 말을 시작할까요?',3)$$,'PT409','context changed','delayed pre-delete HTTP cannot recreate deleted turn');
-select is(jsonb_array_length(my_assistant_state()->'turns'),0,'late submission leaves history erased');
+select is(jsonb_array_length(my_assistant_state()->'turns'),2,'late submission does not modify the archive');
 select throws_ok($$select assistant_save_memory(null,'커피로 짧게 만나는 게 좋아요',null,null,2)$$,'PT409','context changed','late pre-delete memory approval rejected');
 select is(jsonb_array_length(my_assistant_state()->'memories'),0,'late memory approval cannot resurrect deleted preference');
 select assistant_save_memory(null,'조용한 카페를 선호해요',null,null,(my_assistant_state()->>'revision')::bigint);

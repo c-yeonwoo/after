@@ -1,9 +1,10 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { HomeComposer } from "./HomeComposer";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { TemporaryConsultation } from "./TemporaryConsultation";
+import { ConversationFrame } from "./ConversationFrame";
+import { revealInConversation } from "@/lib/assistantScroll";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Send, Settings2, Trash2 } from "lucide-react";
-import { AppScreen } from "@/components/app/AppScreen";
+import { ChevronRight, Send, Trash2 } from "lucide-react";
 import { AssistantMark } from "@/components/assistant/AssistantMark";
 import { ManagerMessage } from "@/components/assistant/ManagerMessage";
 import { AssistantActions } from "@/components/assistant/AssistantActions";
@@ -28,81 +29,6 @@ import {
   type AssistantPrivateState,
   type AssistantMemory,
 } from "@/lib/privateAssistant";
-
-function ConversationFrame({
-  compact,
-  embedded,
-  settingsMode,
-  footer,
-  children,
-}: {
-  compact: boolean;
-  embedded: boolean;
-  settingsMode: boolean;
-  footer?: ReactNode;
-  children: ReactNode;
-}) {
-  if (embedded)
-    return (
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div
-          data-assistant-scroll
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4"
-        >
-          {children}
-        </div>
-        {footer ? <div className="shrink-0 px-3 pb-3">{footer}</div> : null}
-      </div>
-    );
-  return compact ? (
-    <section aria-label="나와 매니저의 대화" className="assistant-dock">
-      {children}
-      {footer ? <HomeComposer>{footer}</HomeComposer> : null}
-    </section>
-  ) : (
-    <AppScreen
-      title={settingsMode ? "대화 설정" : "나와 매니저"}
-      back={settingsMode ? "/assistant" : "/home"}
-      action={
-        !settingsMode ? (
-          <Link
-            to="/assistant"
-            search={{ panel: "memory" }}
-            aria-label="대화 설정"
-            className="app-header-action pressable"
-          >
-            <Settings2 className="size-5" aria-hidden="true" />
-          </Link>
-        ) : undefined
-      }
-      hideTabs
-      keyboardAware
-      footer={footer}
-    >
-      {children}
-    </AppScreen>
-  );
-}
-
-function revealInConversation(
-  element: HTMLElement | null,
-  alignment: "end" | "center" | "nearest",
-) {
-  const main = element?.closest<HTMLElement>("[data-assistant-scroll], main");
-  if (!element || !main) return;
-  const box = element.getBoundingClientRect();
-  const viewport = main.getBoundingClientRect();
-  if (alignment === "nearest" && box.top >= viewport.top && box.bottom <= viewport.bottom) return;
-  const offset =
-    alignment === "center"
-      ? (main.clientHeight - box.height) / 2
-      : alignment === "end" || box.bottom > viewport.bottom
-        ? main.clientHeight - box.height
-        : 0;
-  // Scroll only the app body; scrollIntoView also moves outer frames and can
-  // push the persistent header offscreen on a phone.
-  main.scrollTo({ top: main.scrollTop + box.top - viewport.top - offset, behavior: "instant" });
-}
 
 export function AssistantConversation({
   owner,
@@ -178,6 +104,11 @@ export function AssistantConversation({
     ? visibleTurns.filter((turn) => !turn.kind || turn.kind === "conversation").slice(-1)
     : visibleTurns;
   const [input, setInput] = useState(initialQuestion ?? "");
+  const [temporary, setTemporary] = useState<{
+    draft: string;
+    revision: number;
+    owner: string;
+  } | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [suggestionsHidden, setSuggestionsHidden] = useState(false);
   const inputEdited = useRef(false);
@@ -221,13 +152,16 @@ export function AssistantConversation({
     revision: number;
   } | null>(null);
   const [approved, setApproved] = useState(false);
-  const [erase, setErase] = useState<"history" | "all" | "consent" | string | null>(null);
+  const [erase, setErase] = useState<
+    "history" | "consent" | Pick<AssistantMemory, "id" | "version" | "content"> | null
+  >(null);
   useEffect(() => {
+    setTemporary(null);
     // Leaving settings cancels an unconfirmed edit/delete, never the conversation draft.
     setErase(null);
     setMemory(null);
     setApproved(false);
-  }, [panel]);
+  }, [panel, owner]);
   const sending = useRef(false);
   const alive = useRef(true);
   const pendingRequest = useRef<{
@@ -313,14 +247,20 @@ export function AssistantConversation({
     } catch (cause) {
       if (alive.current) {
         const code = cause instanceof Error ? cause.message : "";
+        if (code === "changed") {
+          setErase(null);
+          setMemory(null);
+        }
         setError(
-          code === "daily_limit" || code === "limit"
-            ? "오늘 이용 한도에 도달했어요. 잠시 쉬었다 다시 찾아주세요."
-            : code === "not_configured"
-              ? "지금은 매니저 상담을 연결할 수 없어요. 입력한 내용은 그대로예요. 잠시 뒤 다시 시도해 주세요."
-              : code === "quality_failed"
-                ? "조언을 점검하는 중 표현이 맞지 않아 보여드리지 않았어요. 질문을 조금 바꿔 다시 물어봐 주세요."
-                : "요청이 완료됐는지 확인하지 못했어요. 다시 보내기 전에 ‘상태 다시 확인’을 눌러 주세요.",
+          code === "changed"
+            ? "기억이 바뀌었어요. 최신 내용을 확인하고 다시 선택해 주세요."
+            : code === "daily_limit" || code === "limit"
+              ? "오늘 이용 한도에 도달했어요. 잠시 쉬었다 다시 찾아주세요."
+              : code === "not_configured"
+                ? "지금은 매니저 상담을 연결할 수 없어요. 입력한 내용은 그대로예요. 잠시 뒤 다시 시도해 주세요."
+                : code === "quality_failed"
+                  ? "조언을 점검하는 중 표현이 맞지 않아 보여드리지 않았어요. 질문을 조금 바꿔 다시 물어봐 주세요."
+                  : "요청이 완료됐는지 확인하지 못했어요. 다시 보내기 전에 ‘상태 다시 확인’을 눌러 주세요.",
         );
         await live.refetch();
       }
@@ -415,6 +355,21 @@ export function AssistantConversation({
       if (alive.current) setLoadingEarlier(false);
     }
   };
+  if (panel === "chat" && temporary?.owner === owner) {
+    return (
+      <TemporaryConsultation
+        key={owner}
+        compact={compact}
+        embedded={embedded}
+        initialQuestion={temporary.draft}
+        revision={temporary.revision}
+        available={Boolean(
+          data?.consented && data.flags.chat && data.revision === temporary.revision,
+        )}
+        onEnd={() => setTemporary(null)}
+      />
+    );
+  }
   return (
     <ConversationFrame
       compact={compact}
@@ -423,6 +378,18 @@ export function AssistantConversation({
       footer={
         panel === "chat" && data?.consented && data.flags.chat && !memory && !erase ? (
           <div className="assistant-input-area">
+            <button
+              type="button"
+              className="min-h-11 text-xs font-medium text-muted-foreground"
+              disabled={busy}
+              onClick={() => {
+                setTemporary({ draft: input, revision: data.revision, owner });
+                inputEdited.current = true;
+                setInput("");
+              }}
+            >
+              이번 대화는 기억하지 않기
+            </button>
             {assistantIntent(input) === "coach_profile" ? (
               <p className="mb-2 text-xs leading-relaxed text-muted-foreground">
                 보내면 현재 공개 프로필을 AI와 함께 읽어요. 수정은 따로 확인해요.
@@ -720,10 +687,9 @@ export function AssistantConversation({
             </>
           ) : (
             <>
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                프로필과 관련 대화를 참고해 답해요. 대화는 초기화 전까지 이어지고 상대에게 공개되지
-                않아요. 예전에 따로 저장한 선호는 아래에서 관리할 수 있으며, 저장일부터 90일 뒤
-                지워져요.
+              <h2 className="text-lg font-semibold">매니저가 기억하는 나</h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                내가 기억해 달라고 한 내용이에요. 90일 동안 내 상담에서만 참고해요.
               </p>
               {!data.memories.length ? (
                 <p className="mt-6 text-sm">
@@ -755,7 +721,7 @@ export function AssistantConversation({
                         >
                           수정
                         </Button>
-                        <Button variant="ghost" disabled={busy} onClick={() => setErase(item.id)}>
+                        <Button variant="ghost" disabled={busy} onClick={() => setErase(item)}>
                           삭제
                         </Button>
                       </div>
@@ -763,9 +729,24 @@ export function AssistantConversation({
                   ))}
                 </ul>
               )}
+              {data.flags.memory && !memory ? (
+                <Button
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => {
+                    setMemory({ text: "", revision: data.revision });
+                    setApproved(false);
+                  }}
+                >
+                  기억 추가
+                </Button>
+              ) : null}
+              <p className="mt-6 text-sm text-muted-foreground">
+                일반 상담에서는 이전 대화도 참고해요.
+              </p>
               <Button
                 variant="ghost"
-                className="mt-5"
+                className="mt-2"
                 disabled={busy || !data.turns.length}
                 onClick={() => setErase("history")}
               >
@@ -784,7 +765,9 @@ export function AssistantConversation({
           )}
           {memory ? (
             <section className="mt-6 rounded-surface bg-muted p-4" aria-label="기억 저장 확인">
-              <h2 className="text-lg font-bold">저장한 선호 수정</h2>
+              <h2 className="text-lg font-bold">
+                {memory.existing ? "저장한 선호 수정" : "기억 추가"}
+              </h2>
               <label className="mt-3 block">
                 <span className="sr-only">기억할 선호</span>
                 <Input
@@ -806,7 +789,9 @@ export function AssistantConversation({
                 />
                 <span>
                   이 내용을 비공개 상담에 활용하도록 90일간 기억해 주세요.
-                  {memory.existing ? " 수정하면 이전 상담 기록도 정리돼요." : ""}
+                  {memory.existing
+                    ? " 대화 기록은 그대로 두고, 다음 상담부터 바꾼 내용을 참고해요."
+                    : ""}
                 </span>
               </label>
               <div className="mt-4 flex gap-2">
@@ -831,7 +816,7 @@ export function AssistantConversation({
                     )
                   }
                 >
-                  수정 저장
+                  {memory.existing ? "수정 저장" : "기억 저장"}
                 </Button>
                 {memory.revision !== data.revision ? (
                   <p role="alert" className="mt-2 text-sm">
@@ -852,14 +837,19 @@ export function AssistantConversation({
               className="mt-6 rounded-surface bg-muted p-4"
               role="alert"
             >
-              <h2 className="text-lg font-bold">기록을 지울까요?</h2>
+              <h2 className="text-lg font-bold">
+                {typeof erase === "object" ? "이 기억을 지울까요?" : "기록을 지울까요?"}
+              </h2>
+              {typeof erase === "object" ? (
+                <p className="mt-2 break-words text-sm">{erase.content}</p>
+              ) : null}
               <p className="mt-2 text-sm leading-relaxed">
                 {erase === "history"
                   ? "상담 기록을 모두 지워요. 따로 승인한 기억은 남아요."
                   : erase === "consent"
                     ? "동의를 철회하고 상담과 기억을 모두 지워요."
-                    : "이 기억과 이를 인용했을 수 있는 상담 기록을 모두 지워요. 다른 승인 기억은 남아요."}{" "}
-                지운 기록은 되돌릴 수 없어요.
+                    : "매니저가 이 기억을 더 이상 참고하지 않아요. 대화 기록과 다른 기억은 그대로 남아요."}{" "}
+                {typeof erase === "object" ? null : "지운 기록은 되돌릴 수 없어요."}
               </p>
               <div className="mt-4 flex gap-2">
                 <Button
@@ -871,10 +861,12 @@ export function AssistantConversation({
                       () =>
                         erase === "consent"
                           ? assistantRpc("assistant_consent", { p_agree: false })
-                          : assistantRpc("assistant_forget", {
-                              p_scope: erase === "history" ? "history" : "memory",
-                              p_memory_id: erase === "history" ? null : erase,
-                            }),
+                          : erase === "history"
+                            ? assistantRpc("assistant_forget", { p_scope: "history" })
+                            : assistantRpc("assistant_forget_memory", {
+                                p_id: erase.id,
+                                p_version: erase.version,
+                              }),
                       "기록을 지우고 있어요…",
                     )
                   }
