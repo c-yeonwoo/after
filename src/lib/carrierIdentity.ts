@@ -19,8 +19,18 @@ async function invoke<T>(body: Record<string, string>): Promise<T> {
   return data as T;
 }
 
+export function isRegisteredIdentity(error: unknown): boolean {
+  return error instanceof Error && /phone in use|identity already in use/.test(error.message);
+}
+
+export function carrierReturnError(code: string): Error {
+  return Error(code === "USER_CANCEL" ? "verification cancelled" : "not verified");
+}
+
 export function carrierIdentityError(error: unknown): string {
   const reason = error instanceof Error ? error.message : "";
+  if (reason === "enrollment unavailable")
+    return "휴대폰 가입을 아직 열 수 없어요. 기존 계정은 그대로 두고, 운영자에게 알려주세요.";
   const refusal = /^carrier refusal ([A-Z0-9]{4})$/.exec(reason);
   if (refusal)
     return `인증기관이 요청을 받지 않았어요. 운영자에게 오류 코드 ${refusal[1]}를 알려주세요.`;
@@ -41,8 +51,8 @@ export function carrierIdentityError(error: unknown): string {
   if (reason.includes("adult only")) return "만 19세 이상만 이용할 수 있어요.";
   if (reason.includes("identity gender mismatch"))
     return "가입 정보와 본인확인 정보가 달라요. 고객센터에서 확인해 드릴게요.";
-  if (reason.includes("phone in use") || reason.includes("identity already in use"))
-    return "이미 다른 계정에서 확인된 신원입니다. 고객센터로 문의해 주세요.";
+  if (isRegisteredIdentity(error)) return "이전에 가입한 계정이 있어요.";
+  if (reason === "verification cancelled") return "인증을 취소했어요. 준비되면 다시 시작해 주세요.";
   if (reason.includes("daily limit"))
     return "오늘 인증 시도 횟수를 넘었어요. 내일 다시 시도해 주세요.";
   if (reason.includes("verification expired") || reason.includes("verification attempt expired"))

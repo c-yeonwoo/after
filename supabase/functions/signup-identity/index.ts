@@ -15,6 +15,22 @@ function json(body: unknown, status = 200) {
   });
 }
 
+async function phoneSignupReady(url: string): Promise<boolean> {
+  const key = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!key) return false;
+  try {
+    const response = await fetch(new URL("/auth/v1/settings", url), {
+      headers: { apikey: key },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return false;
+    const settings = await response.json();
+    return settings.external?.phone === true && settings.phone_autoconfirm === false;
+  } catch {
+    return false;
+  }
+}
+
 // The caller has no account yet. A random signup capability and its prior
 // server-side consent record authorize only this one registration attempt.
 Deno.serve(async (req) => {
@@ -57,9 +73,13 @@ Deno.serve(async (req) => {
   if (!url || !serviceKey || (!config && body.action !== "phone-account"))
     return json({ error: "not configured" }, 503);
   const preview = config !== null && isKcpDevicePreview(config);
-  const isPreviewAction = ["preview-redeem", "preview-start", "preview-complete"].includes(
-    body.action ?? "",
-  );
+  const isPreviewAction = [
+    "preview-redeem",
+    "preview-start",
+    "preview-complete",
+    "preview-phone-account",
+    "preview-check",
+  ].includes(body.action ?? "");
   if (isPreviewAction && !preview) return json({ error: "preview closed" }, 403);
   if (preview && !isPreviewAction) return json({ error: "preview denied" }, 403);
   if (typeof body.token !== "string" || !/^[0-9a-f]{64}$/.test(body.token))
@@ -81,22 +101,37 @@ Deno.serve(async (req) => {
       });
       if (error?.code === "42501") return json({ error: "preview denied" }, 403);
       if (error) throw new Error(error.message);
-      return json({ redeemed: true });
+      const purpose = await db.rpc("kcp_signup_invited", { p_token: body.token });
+      if (purpose.error) throw new Error("verification unavailable");
+      if (purpose.data === true && !(await phoneSignupReady(url)))
+        return json({ error: "enrollment unavailable" }, 503);
+      return json({ redeemed: true, signup: purpose.data === true });
     }
     if (preview) {
       const { data, error } = await db.rpc("has_kcp_preview_session", { p_token: body.token });
       if (error) throw Error("verification unavailable");
       if (data !== true) return json({ error: "preview denied" }, 403);
+      if (["preview-start", "preview-phone-account", "preview-check"].includes(body.action ?? "")) {
+        const pilot = await db.rpc("kcp_signup_invited", { p_token: body.token });
+        if (pilot.error) throw Error("verification unavailable");
+        if (body.action !== "preview-start" && pilot.data !== true)
+          return json({ error: "preview denied" }, 403);
+        if (pilot.data === true && !(await phoneSignupReady(url)))
+          return json({ error: "enrollment unavailable" }, 503);
+        if (body.action === "preview-check") return json({ ready: true });
+      }
     }
     const action =
       body.action === "preview-start"
         ? "start"
         : body.action === "preview-complete"
           ? "complete"
-          : body.action;
+          : body.action === "preview-phone-account"
+            ? "phone-account"
+            : body.action;
     if (!["start", "complete", "phone-account"].includes(action ?? ""))
       return json({ error: "invalid request" }, 400);
-    if (body.action === "phone-account") {
+    if (action === "phone-account") {
       const password = body.password;
       if (
         typeof password !== "string" ||
@@ -136,7 +171,12 @@ Deno.serve(async (req) => {
     const { data: status, error: statusError } = await db.rpc("signup_session_status", {
       p_token: body.token,
     });
-    if (statusError || !status) throw new Error("signup expired");
+    if (statusError) {
+      if (statusError.code === "P0002") throw new Error("signup expired");
+      if (statusError.code === "PT409") throw new Error("policy_version_mismatch");
+      throw new Error("verification unavailable");
+    }
+    if (!status) throw new Error("signup expired");
     const { data: attempt, error: attemptError } = await db
       .from("signup_identity_attempts")
       .select("session_id, created_at, consumed_at")
@@ -147,7 +187,7 @@ Deno.serve(async (req) => {
       .select("id, verification_id")
       .eq("token_hash", await sha256(body.token))
       .maybeSingle();
-    if (attemptError || !attempt || attempt.session_id !== ownedSession?.id) {
+    if (attemptError || !attempt || !ownedSession || attempt.session_id !== ownedSession.id) {
       throw new Error("verification expired");
     }
     // A lost successful response must not consume another paid provider lookup.
@@ -156,6 +196,26 @@ Deno.serve(async (req) => {
     if (attempt.consumed_at || Date.now() - new Date(attempt.created_at).getTime() > 15 * 60_000)
       throw new Error("verification expired");
     const verified = await finishCarrierProvider(db, config, id, "signup");
+    if (preview) {
+      const pilot = await db.rpc("kcp_signup_invited", { p_token: body.token });
+      if (pilot.error) throw Error("verification unavailable");
+      if (pilot.data === true) {
+        const allowed = await db.rpc("kcp_signup_phone_matches", {
+          p_session: ownedSession.id,
+          p_phone: verified.phone,
+        });
+        if (allowed.error) throw Error("verification unavailable");
+        if (allowed.data !== true) {
+          const invalidated = await db
+            .from("signup_identity_attempts")
+            .update({ consumed_at: new Date().toISOString() })
+            .eq("id", id)
+            .is("consumed_at", null);
+          if (invalidated.error) throw Error("verification unavailable");
+          return json({ error: "preview denied" }, 403);
+        }
+      }
+    }
     const { data, error } = await db.rpc("finish_signup_identity", {
       p_token: body.token,
       p_id: id,

@@ -45,8 +45,10 @@ import {
 const APP_BUILD = import.meta.env.VITE_APP_BUILD === "true";
 
 export const Route = createFileRoute("/login")({
-  validateSearch: (search: Record<string, unknown>): { next?: string; method?: "kakao" } => ({
-    ...(search.method === "kakao" ? { method: "kakao" as const } : {}),
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { next?: string; method?: "kakao" | "phone" } => ({
+    ...(search.method === "kakao" || search.method === "phone" ? { method: search.method } : {}),
     next: search.next === "/invite" ? "/invite" : notificationReturnPath(search.next),
   }),
   head: () => ({
@@ -243,7 +245,7 @@ function LoginPage() {
   const emailValid = /.+@.+\..+/.test(email.trim());
 
   const onCode = mode === "code";
-  const allowPhone = carrierIdentityEnabled && !onCode;
+  const allowPhone = (carrierIdentityEnabled || method === "phone") && !onCode;
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-background px-6">

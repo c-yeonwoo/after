@@ -26,6 +26,7 @@ async function invoke(
     email?: string;
     confirmed?: boolean;
     providerError?: string;
+    phoneSettings?: { external: { phone: boolean }; phone_autoconfirm: boolean };
   } = {},
 ) {
   const calls: { name: string; args: unknown }[] = [];
@@ -57,7 +58,7 @@ async function invoke(
     from: (name: string) => {
       const result = () => ({ data: options.tables?.[name]?.shift() ?? null, error: null });
       const query: Record<string, unknown> = {};
-      for (const method of ["select", "eq", "gte", "gt", "is", "insert", "delete"])
+      for (const method of ["select", "eq", "gte", "gt", "is", "insert", "delete", "update"])
         query[method] = () => query;
       query.maybeSingle = async () => result();
       query.then = (resolve: (v: unknown) => void) => resolve(result());
@@ -82,6 +83,7 @@ async function invoke(
     "kcpConfig",
     "registerKcp",
     "queryKcp",
+    "fetch",
     code,
   )(
     {
@@ -110,6 +112,7 @@ async function invoke(
       providerCalls++;
       return { gender: "female", birth: "1994-02-15", phone: "+821012345678", di: "fixture" };
     },
+    async () => Response.json(options.phoneSettings ?? {}),
   );
   const response = await handler!(
     new Request("http://local.test", {
@@ -263,7 +266,13 @@ for (const action of ["preview-email", "preview-access", "start", "complete", "p
   assert.equal(r.calls.length, 0);
   assert.equal(r.providerCalls, 0);
 }
-for (const action of ["preview-redeem", "preview-start", "preview-complete"]) {
+for (const action of [
+  "preview-redeem",
+  "preview-start",
+  "preview-complete",
+  "preview-check",
+  "preview-phone-account",
+]) {
   assert.equal(
     (await invoke("signup-identity", { ...signupBody, action }, { env: directEnv })).status,
     403,
@@ -281,6 +290,47 @@ const deviceStart = await invoke(
 );
 assert.equal(deviceStart.status, 200);
 assert.equal(deviceStart.providerCalls, 1);
+const identityOnlyProvision = await invoke(
+  "signup-identity",
+  { action: "preview-phone-account", token, password: "synthetic-only" },
+  {
+    env: previewEnv,
+    rpc: { has_kcp_preview_session: true },
+  },
+);
+assert.equal(identityOnlyProvision.status, 403);
+assert.ok(!identityOnlyProvision.calls.some((call) => call.name === "signup_account_phone"));
+const admissionUnavailable = await invoke(
+  "signup-identity",
+  { action: "preview-start", token },
+  {
+    env: previewEnv,
+    rpc: { has_kcp_preview_session: true, kcp_signup_invited: true },
+  },
+);
+assert.equal(admissionUnavailable.status, 503);
+assert.equal(admissionUnavailable.providerCalls, 0);
+const wrongInvitePhone = await invoke(
+  "signup-identity",
+  { ...signupBody, action: "preview-complete" },
+  {
+    env: previewEnv,
+    tables: {
+      ...owned(),
+      kcp_direct_registrations: [
+        { registration_key: "fixture", returned_at: new Date().toISOString() },
+      ],
+    },
+    rpc: {
+      has_kcp_preview_session: true,
+      kcp_signup_invited: true,
+      signup_session_status: { verified: false },
+      kcp_signup_phone_matches: false,
+    },
+  },
+);
+assert.equal(wrongInvitePhone.status, 403);
+assert.ok(!wrongInvitePhone.calls.some((call) => call.name === "finish_signup_identity"));
 for (const [env, reason, expected] of [
   [previewEnv, "carrier refusal A123", "carrier refusal A123"],
   [previewEnv, "carrier refusal A123 synthetic private detail", "verification unavailable"],

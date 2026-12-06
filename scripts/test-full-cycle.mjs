@@ -155,10 +155,7 @@ async function waitForHome(page) {
   // WebKit can expose the new URL before the SPA has committed the screen.
   // Wait for the home UI, not a delay or a second forced navigation.
   await page.getByRole("navigation", { name: "주요 메뉴", exact: true }).waitFor();
-  await page.locator(".home-greeting h1").waitFor();
-  // The greeting can render from MeContext before the live snapshot exists.
-  // Background-failure checks require actual previous data, not just the shell.
-  await page.locator(".home-progress h2").waitFor();
+  await page.locator('.home-greeting[aria-busy="false"] h1').waitFor();
 }
 
 async function finishFeedback(page) {
