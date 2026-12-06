@@ -1,5 +1,5 @@
 begin;
-select plan(41);
+select plan(44);
 
 insert into auth.users(id,email,email_confirmed_at,aud,role)
 values
@@ -147,9 +147,25 @@ insert into auth.users(id,phone,created_at,raw_app_meta_data) values
  ('73000000-0000-0000-0000-000000000005','821073000005',now()-interval '2 hours','{"after_phone_signup":true}');
 select public.purge_signup_sessions();
 select ok(not exists(select 1 from auth.users where id='73000000-0000-0000-0000-000000000005'),'기한 내 가입되지 않은 휴대폰 인증 계정을 정리한다');
-update public.profiles set account_state='withdrawn' where id='73000000-0000-0000-0000-000000000001';
+set local role authenticated;
+set local request.jwt.claims='{"sub":"73000000-0000-0000-0000-000000000001","role":"authenticated"}';
+select lives_ok($$select public.withdraw_account()$$,'휴대폰 가입 회원이 정식 탈퇴 경로로 탈퇴할 수 있다');
+reset role;
+set local request.jwt.claims='{}';
 select ok((select phone is null and phone_confirmed_at is null and encrypted_password is null from auth.users
  where id='73000000-0000-0000-0000-000000000001'),'탈퇴 시 새 전화 로그인 수단을 지운다');
 select is(public.deny_auth_sms('{}')->'error'->>'http_code','403','Auth가 별도 문자 인증코드를 발송하지 않는다');
+select public.begin_signup(repeat('7',64),'2026-11-29.1');
+select public.start_signup_identity(repeat('7',64),'av73000000000000000000000000000007');
+select public.finish_signup_identity(repeat('7',64),'av73000000000000000000000000000007',
+ 'female','1994-02-15','+821073000001','di73a');
+select is(public.signup_account_phone(repeat('7',64)),'+821073000001','정식 탈퇴 후 동일 번호와 DI의 새 인증을 수락한다');
+insert into auth.users(id,phone,phone_confirmed_at,aud,role,raw_app_meta_data)
+values ('73000000-0000-0000-0000-000000000007','821073000001',now(),'authenticated','authenticated','{"after_phone_signup":true}');
+set local role authenticated;
+set local request.jwt.claims='{"sub":"73000000-0000-0000-0000-000000000007","role":"authenticated"}';
+select is((public.create_signup_profile(repeat('7',64),'undecided')).id,
+ '73000000-0000-0000-0000-000000000007'::uuid,'같은 번호가 새 회원 ID의 프로필을 생성한다');
+reset role;
 select * from finish();
 rollback;

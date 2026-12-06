@@ -2,15 +2,22 @@ import { useState } from "react";
 import { AlertCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { carrierIdentityError, startCarrierIdentity } from "@/lib/carrierIdentity";
+import {
+  carrierIdentityError,
+  isRegisteredIdentity,
+  startCarrierIdentity,
+} from "@/lib/carrierIdentity";
+import { BUSINESS } from "@/lib/policy";
 import { isNative } from "@/lib/native";
 
 export function CarrierIdentityForm({
   onVerified,
   verifyIdentity = startCarrierIdentity,
+  onRegistered,
 }: {
   onVerified: (birth: string) => void | Promise<void>;
   verifyIdentity?: () => Promise<string>;
+  onRegistered?: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +29,8 @@ export function CarrierIdentityForm({
       const birth = await verifyIdentity();
       await onVerified(birth);
     } catch (cause) {
-      setError(carrierIdentityError(cause));
+      if (onRegistered && isRegisteredIdentity(cause)) onRegistered();
+      else setError(carrierIdentityError(cause));
     } finally {
       setBusy(false);
     }
@@ -31,8 +39,8 @@ export function CarrierIdentityForm({
   return (
     <div className="space-y-5">
       <p className="text-sm leading-relaxed text-muted-foreground">
-        본인 명의 휴대폰으로 성인 여부를 확인합니다. 확인한 번호와 생년월일은 상대에게 보이지
-        않아요.
+        번호와 생년월일은 상대에게 보이지 않아요. 인증 문자에는 애프터 운영사 ‘{BUSINESS.name}’가
+        표시될 수 있어요.
       </p>
       {isNative ? (
         <p className="text-sm text-muted-foreground">

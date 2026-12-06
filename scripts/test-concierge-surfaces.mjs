@@ -185,8 +185,8 @@ const allFixtures = [
     path: "/signup?consent-preview=true",
     heading: "시작하기 전에, 확인해 주세요",
   },
-  { name: "home-arrival", path: "/home", heading: "합성 지수님, 반가워요." },
-  { name: "home-history", path: "/home", heading: "합성 지수님, 반가워요.", consented: true },
+  { name: "home-arrival", path: "/home", heading: "어떤 분인지 살펴볼까요?" },
+  { name: "home-history", path: "/home", heading: "아직 새 소개가 없어요.", consented: true },
   { name: "home-liked", path: "/home", heading: "호감을 보냈어요.", consented: true },
   { name: "manager-consent", path: "/consent?manager=true", heading: "나를 알아가는 매니저" },
   { name: "meetings-pending", path: "/chats", heading: "함께할 약속" },
@@ -308,13 +308,13 @@ async function audit(page, name) {
 }
 
 async function verifyHome(page, width) {
-  await page.getByRole("heading", { level: 1, name: "합성 지수님, 반가워요." }).waitFor();
-  await page.getByRole("heading", { level: 2, name: "아직 새 소개가 없어요." }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "아직 새 소개가 없어요." }).waitFor();
+  assert.equal(await page.locator(".home-greeting img").count(), 0);
   assert.equal(await page.getByText("매니저에게만 보여요", { exact: true }).count(), 0);
   assert.equal(await page.getByRole("switch").count(), 0, "home has no introduction settings");
   assert.equal(await page.getByRole("link", { name: "만남 가능 시간" }).count(), 0);
   assert.equal(
-    await page.locator(".home-greeting .assistant-mark").count(),
+    await page.locator(".home-manager-signature").count(),
     1,
     "manager starts the home conversation",
   );
@@ -1060,7 +1060,7 @@ try {
               await page.getByRole("button", { name: "일정 정리", exact: true }).count(),
               0,
             );
-            assert.equal(await page.locator(".home-greeting .assistant-mark").count(), 1);
+            assert.equal(await page.locator(".home-manager-signature").count(), 1);
           }
           if (fixture.name === "signup-consent") {
             const optional = page.getByRole("checkbox", {
@@ -1290,13 +1290,11 @@ try {
             await verifyHome(page, width);
           }
           if (fixture.name === "home-arrival") {
+            const excerpt = page.locator(".introduction-arrival figure");
+            assert.equal(await excerpt.locator("blockquote").innerText(), otherAnswer);
             assert.equal(
-              await page
-                .locator(".introduction-arrival")
-                .getByText(otherAnswer, { exact: true })
-                .count(),
-              0,
-              "home does not repeat the interview when AI is unavailable",
+              await excerpt.locator("figcaption").innerText(),
+              "합성 도윤님의 프로필에서",
             );
           }
           if (fixture.name === "home-chat") {

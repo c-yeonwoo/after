@@ -1,10 +1,9 @@
 import { AFTER_LIKE_GUIDE } from "@/lib/brand";
 import { NotificationBell } from "@/components/app/NotificationBell";
-import { useAssistantFlags } from "@/lib/useAssistantFlags";
 import { comparePublicSignals } from "../../supabase/functions/_shared/profile-signals";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronDown, Clock, UserRound } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Clock, PenLine, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { MeetingSummary } from "@/components/app/MeetingSummary";
@@ -27,12 +26,12 @@ import {
 import { useMe } from "@/lib/me";
 import { useMemberHome } from "@/lib/useMemberHome";
 import { AssistantDock } from "@/components/assistant/AssistantDock";
-import { AssistantMark } from "@/components/assistant/AssistantMark";
 import { ProfilePreparationHome } from "@/components/assistant/ProfilePreparationHome";
 import { photoUrl } from "@/lib/photo";
 import { introductionSignals } from "@/lib/introductionSignals";
 import { useMemberIntroduction } from "@/lib/useMemberIntroduction";
-import { assistantWelcome } from "@/lib/assistantExperience";
+import { validProfileStory } from "@/lib/profileStory";
+import { formatMeetTimeParts } from "@/lib/meet";
 
 export const Route = createFileRoute("/home")({
   head: () => ({
@@ -72,7 +71,7 @@ function ManagerWaitUpdate({ wait, now }: { wait: FirstIntroWait; now: number | 
       role="region"
       aria-label="매니저 확인 소식"
     >
-      <p>{message}</p>
+      <p className="text-foreground">{message}</p>
       {reviewed && wait.reviewed_at && (
         <p className="mt-0.5 text-xs">
           최근 확인 ·{" "}
@@ -81,11 +80,10 @@ function ManagerWaitUpdate({ wait, now }: { wait: FirstIntroWait; now: number | 
       )}
       {next ? (
         <div className="home-check-time">
-          <Clock size={15} strokeWidth={1.7} aria-hidden="true" />
-          <span>
-            {overdue ? "재확인 대기 중 · 예정 시각" : "다음 확인"}{" "}
-            <time dateTime={next}>{checkDate.format(new Date(next))}</time>
+          <span className="text-xs text-muted-foreground">
+            {overdue ? "재확인 대기 중 · 예정 시각" : "다음 확인"}
           </span>
+          <time dateTime={next}>{checkDate.format(new Date(next))}</time>
         </div>
       ) : (
         <p className="mt-1">다음 확인 시각은 아직 정해지지 않았어요.</p>
@@ -160,7 +158,6 @@ function stateHeadline(
 function HomePage() {
   const { me, ready } = useMe();
   const navigate = useNavigate();
-  const capabilities = useAssistantFlags(me?.id);
   const live = useMemberHome(me?.id, ready && Boolean(me && me.onboarding_step >= 7));
   const serverState = live.data?.state ?? null;
   const currentProfile = serverState?.me ?? me;
@@ -235,15 +232,13 @@ function HomePage() {
     Boolean(serverState?.intro_progress?.has_likes);
   const headline = loadError
     ? "상태를 확인할 수 없어요."
-    : live.isError || live.isPaused
-      ? "최신 상태를 확인하지 못했어요."
-      : primaryState
-        ? primaryState === "waiting" && holding
-          ? "오늘의 만남에 집중해 보세요."
-          : waitingForRequest
-            ? "호감을 보냈어요."
-            : stateHeadline(primaryState, isMale, serverState?.first_intro_wait)
-        : "지금 상태를 확인하고 있어요.";
+    : primaryState
+      ? primaryState === "waiting" && holding
+        ? "오늘의 만남에 집중해 보세요."
+        : waitingForRequest
+          ? "호감을 보냈어요."
+          : stateHeadline(primaryState, isMale, serverState?.first_intro_wait)
+      : "지금 상태를 확인하고 있어요.";
   const hasPriorityContent = Boolean(
     loading ||
     loadError ||
@@ -254,7 +249,6 @@ function HomePage() {
     candidate ||
     (isMale && queued > 0),
   );
-  const welcome = assistantWelcome(currentProfile?.name, now);
 
   if (ready && me && me.onboarding_step < 7) return <ProfilePreparationHome profile={me} />;
 
@@ -272,19 +266,18 @@ function HomePage() {
       keyboardAware
       footer={<div id="assistant-home-composer" />}
     >
-      <section className="home-greeting assistant-home-greeting" aria-label="애프터 매니저 안내">
-        <div className="flex items-center gap-3">
-          <AssistantMark />
-          <div className="min-w-0">
-            <span className="text-xs font-medium text-muted-foreground">애프터 매니저</span>
-            <h1 className="text-xl leading-tight font-semibold tracking-[-0.025em] break-keep [overflow-wrap:anywhere]">
-              {welcome.greeting}
-            </h1>
-          </div>
-        </div>
+      <section
+        className="home-greeting assistant-home-greeting"
+        aria-label="애프터 매니저 안내"
+        aria-busy={loading}
+      >
+        <span className="home-manager-signature">
+          <PenLine size={15} aria-hidden="true" />
+          애프터 매니저
+        </span>
+        <h1>{headline}</h1>
         {!loading && !loadError ? (
           <div className="home-progress">
-            <h2 className="break-keep text-base font-semibold leading-snug">{headline}</h2>
             {!live.isError && !live.isPaused && primaryState === "waiting" ? (
               !holding &&
               !waitingForRequest &&
@@ -300,13 +293,6 @@ function HomePage() {
                         ? AFTER_LIKE_GUIDE
                         : "프로필 준비가 끝났어요. 잘 맞는 분의 소개가 준비되면 여기서 알려드릴게요."}
                   </p>
-                  {!waitingForRequest && !holding && (
-                    <p>
-                      {capabilities.data?.chat
-                        ? "궁금한 점은 편하게 물어봐 주세요."
-                        : "기다리는 동안 내 프로필과 만남 가능 시간을 확인해 주세요."}
-                    </p>
-                  )}
                 </div>
               )
             ) : null}
@@ -388,7 +374,16 @@ function HomePage() {
             <GuideNote action={<CardAction to="/requests">만남 요청 보기</CardAction>}>
               {requestCount > 1
                 ? `만나고 싶다는 요청이 ${requestCount}건 도착했어요. 각각 따로 답하실 수 있습니다.`
-                : "날짜를 확인하고 답해 주세요."}
+                : meeting?.proposed_slots?.length
+                  ? meeting.proposed_slots.map((iso) => {
+                      const { date, time } = formatMeetTimeParts(iso);
+                      return (
+                        <time key={iso} dateTime={iso} className="block text-base font-medium">
+                          {date} {time}
+                        </time>
+                      );
+                    })
+                  : "가능한 날짜를 확인하고 답해 주세요."}
             </GuideNote>
           ) : meeting ? (
             <>
@@ -616,6 +611,9 @@ function CandidatePreview({
   const managerReading = useAi
     ? (aiConnection?.text ?? portrait?.text)
     : (evidence?.reason ?? viewerReason);
+  const answer = validProfileStory(candidate.profile_story)
+    ? candidate.profile_story.sections[0]?.answer
+    : null;
   const readingEvidence =
     useAi && managerReading
       ? {
@@ -667,13 +665,16 @@ function CandidatePreview({
             ) : null}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">{candidate.job}</p>
-          {candidate.headline ? (
-            <p className="serif mt-2.5 line-clamp-3 break-keep break-words text-base leading-snug">
-              {candidate.headline}
-            </p>
-          ) : null}
         </div>
       </div>
+      {answer ? (
+        <figure className="home-profile-excerpt">
+          <figcaption>{candidate.name ?? "상대"}님의 프로필에서</figcaption>
+          <blockquote className="serif line-clamp-3">{answer}</blockquote>
+        </figure>
+      ) : candidate.headline ? (
+        <p className="serif mt-3 line-clamp-3 text-base leading-snug">{candidate.headline}</p>
+      ) : null}
       {styles.common.length || signals.interests.length || signals.topics.length ? (
         <div
           className="introduction-signals mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs"

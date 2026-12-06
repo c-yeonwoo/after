@@ -1,6 +1,7 @@
 import { launchHostedIdentity, type IdentityLaunch } from "./hostedIdentity";
 import { supabase } from "@/lib/supabase";
 import { POLICY_VERSION } from "@/lib/policy";
+import { isRegisteredIdentity } from "./carrierIdentity";
 
 export type SignupSession = {
   policyVersion: string;
@@ -14,15 +15,19 @@ export type SignupSession = {
 export function createSignupSession(client: typeof supabase, prefix: string, preview = false) {
   const KEY = prefix + "-session";
   const PENDING_KEY = prefix + "-identity";
+  const DUPLICATE_KEY = prefix + "-duplicate";
 
   const signupToken = () => sessionStorage.getItem(KEY);
   const pendingSignupIdentity = () => sessionStorage.getItem(PENDING_KEY);
+  const hasRegisteredIdentity = () =>
+    Boolean(signupToken()) && sessionStorage.getItem(DUPLICATE_KEY) === "1";
   function discardPendingIdentity(id: string) {
     if (pendingSignupIdentity() === id) sessionStorage.removeItem(PENDING_KEY);
   }
   function clearSignupSession() {
     sessionStorage.removeItem(KEY);
     sessionStorage.removeItem(PENDING_KEY);
+    sessionStorage.removeItem(DUPLICATE_KEY);
   }
 
   function newToken() {
@@ -35,7 +40,11 @@ export function createSignupSession(client: typeof supabase, prefix: string, pre
     if (!preview) throw Error("preview denied");
     // Keep the browser's independent capability across an ambiguous response.
     if (!signupToken()) sessionStorage.setItem(KEY, newToken());
-    await invoke({ action: "preview-redeem", invite, policyVersion: POLICY_VERSION });
+    return invoke<{ redeemed: boolean; signup?: boolean }>({
+      action: "preview-redeem",
+      invite,
+      policyVersion: POLICY_VERSION,
+    });
   }
 
   async function beginSignup(invitation?: string): Promise<SignupSession> {
@@ -51,6 +60,7 @@ export function createSignupSession(client: typeof supabase, prefix: string, pre
     if (error) throw error;
     sessionStorage.setItem(KEY, token);
     sessionStorage.removeItem(PENDING_KEY);
+    sessionStorage.removeItem(DUPLICATE_KEY);
     return data as unknown as SignupSession;
   }
 
@@ -90,14 +100,33 @@ export function createSignupSession(client: typeof supabase, prefix: string, pre
   }
 
   async function signInWithVerifiedPhone(password: string) {
-    const { phone } = await invoke<{ phone: string }>({ action: "phone-account", password });
-    const { error } = await client.auth.signInWithPassword({ phone, password });
+    const { phone } = await invoke<{ phone: string }>({
+      action: preview ? "preview-phone-account" : "phone-account",
+      password,
+    });
+    const { data, error } = await client.auth.signInWithPassword({ phone, password });
     if (error) throw error;
+    return data.session;
+  }
+
+  async function claimInvitedSignup(password: string) {
+    const token = signupToken();
+    if (!preview || !token) throw Error("preview denied");
+    const session = await signInWithVerifiedPhone(password);
+    const { data, error } = await client.rpc("create_signup_profile", {
+      p_token: token,
+      p_hub_id: "undecided",
+    });
+    if (error) throw error;
+    if (!data || data.id !== session.user.id || !data.identity_verified_at)
+      throw Error("signup unavailable");
+    return session;
   }
 
   async function startSignupIdentity(): Promise<SignupSession> {
     const current = await loadSignupSession();
     if (current?.verified) return current;
+    if (hasRegisteredIdentity()) throw new Error("identity already in use");
     const pending = pendingSignupIdentity();
     if (pending) {
       try {
@@ -116,19 +145,30 @@ export function createSignupSession(client: typeof supabase, prefix: string, pre
 
   async function finishSignupIdentity(id: string): Promise<SignupSession> {
     if (pendingSignupIdentity() !== id) throw new Error("verification expired");
-    const result = await invoke<SignupSession>({
-      action: preview ? "preview-complete" : "complete",
-      identityVerificationId: id,
-    });
-    discardPendingIdentity(id);
-    return result;
+    try {
+      const result = await invoke<SignupSession>({
+        action: preview ? "preview-complete" : "complete",
+        identityVerificationId: id,
+      });
+      discardPendingIdentity(id);
+      return result;
+    } catch (error) {
+      if (isRegisteredIdentity(error) && pendingSignupIdentity() === id) {
+        sessionStorage.setItem(DUPLICATE_KEY, "1");
+        discardPendingIdentity(id);
+      }
+      throw error;
+    }
   }
 
   return {
     signupToken,
     redeemPreview,
+    claimInvitedSignup,
+    checkInvitedSignup: () => invoke({ action: "preview-check" }),
     signInWithVerifiedPhone,
     pendingSignupIdentity,
+    hasRegisteredIdentity,
     discardPendingIdentity,
     clearSignupSession,
     beginSignup,
@@ -142,6 +182,8 @@ export const {
   signupToken,
   signInWithVerifiedPhone,
   pendingSignupIdentity,
+  discardPendingIdentity,
+  hasRegisteredIdentity,
   clearSignupSession,
   beginSignup,
   loadSignupSession,

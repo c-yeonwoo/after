@@ -2,7 +2,16 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { carrierIdentityError } from "@/lib/carrierIdentity";
+import {
+  carrierIdentityError,
+  carrierReturnError,
+  isRegisteredIdentity,
+} from "@/lib/carrierIdentity";
+import { BUSINESS } from "@/lib/policy";
+import { PASSWORD_MIN_LENGTH } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
+import { Input } from "@/components/ui/input";
+import { RegisteredIdentity } from "@/components/onboarding/RegisteredIdentity";
 import type { Database } from "@/lib/database.types";
 import { createSignupSession } from "@/lib/signupSession";
 import { StepShell } from "@/components/onboarding/StepShell";
@@ -21,6 +30,7 @@ export const Route = createFileRoute("/kcp-preview")({
 const prefix = "after-kcp-invite";
 const inviteKey = prefix + "-link";
 const fingerprintKey = prefix + "-fingerprint";
+const purposeKey = prefix + "-purpose";
 function createDevice() {
   const client = createClient<Database>(
     import.meta.env.VITE_SUPABASE_URL,
@@ -38,7 +48,7 @@ function createDevice() {
 }
 let deviceSession: ReturnType<typeof createDevice> | undefined;
 const device = () => (deviceSession ??= createDevice());
-type Step = "loading" | "closed" | "consent" | "ready" | "done" | "retry";
+type Step = "loading" | "closed" | "consent" | "ready" | "done" | "retry" | "duplicate" | "account";
 const titles: Record<Step, string> = {
   loading: "테스트를 확인하고 있어요",
   closed: "새 테스트 링크가 필요해요",
@@ -46,6 +56,8 @@ const titles: Record<Step, string> = {
   ready: "내 휴대폰으로 본인확인",
   done: "본인·성인 확인을 마쳤어요",
   retry: "인증 결과를 확인해 주세요",
+  duplicate: "이전에 가입한 계정이 있어요",
+  account: "로그인 비밀번호를 정해 주세요",
 };
 
 function DevicePreview() {
@@ -55,6 +67,8 @@ function DevicePreview() {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const lock = useRef(false);
+  const [pilot, setPilot] = useState(false);
+  const [password, setPassword] = useState("");
   useEffect(() => {
     let revision = 0;
     const restore = async (request: number) => {
@@ -62,7 +76,8 @@ function DevicePreview() {
       const signup = device();
       const url = new URL(window.location.href);
       if (url.hash) {
-        const incoming = new URLSearchParams(url.hash.slice(1)).get("invite");
+        const params = new URLSearchParams(url.hash.slice(1));
+        const incoming = params.get("signup") ?? params.get("invite");
         if (incoming && /^[0-9a-f]{64}$/.test(incoming)) {
           const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(incoming));
           if (!currentRequest()) return;
@@ -73,6 +88,8 @@ function DevicePreview() {
             signup.clearSignupSession();
             sessionStorage.setItem(fingerprintKey, fingerprint);
             sessionStorage.setItem(inviteKey, incoming);
+            sessionStorage.setItem(purposeKey, params.has("signup") ? "signup" : "identity");
+            setPassword("");
             setTerms(false);
             setPrivacy(false);
             setError("");
@@ -80,6 +97,8 @@ function DevicePreview() {
         }
         window.history.replaceState(window.history.state, "", url.pathname + url.search);
       }
+      const enrolling = sessionStorage.getItem(purposeKey) === "signup";
+      setPilot(enrolling);
       if (sessionStorage.getItem(inviteKey)) {
         setStep("consent");
         return;
@@ -92,10 +111,19 @@ function DevicePreview() {
       }
       if (current.verified) {
         window.history.replaceState(window.history.state, "", url.pathname);
-        setStep("done");
+        setStep(enrolling ? "account" : "done");
+        return;
+      }
+      if (signup.hasRegisteredIdentity()) {
+        window.history.replaceState(window.history.state, "", url.pathname);
+        setStep("duplicate");
         return;
       }
       const id = url.searchParams.get("identityVerificationId");
+      if (enrolling && !id && !url.searchParams.has("code")) {
+        await signup.checkInvitedSignup();
+        if (!currentRequest()) return;
+      }
       if (id || url.searchParams.has("code")) {
         if (!id || id !== signup.pendingSignupIdentity()) {
           window.history.replaceState(window.history.state, "", url.pathname);
@@ -105,14 +133,16 @@ function DevicePreview() {
         }
         if (url.searchParams.has("code")) {
           signup.discardPendingIdentity(id);
-          setError("인증이 취소됐어요. 준비되면 다시 시작해 주세요.");
+          setError(carrierIdentityError(carrierReturnError(url.searchParams.get("code") ?? "")));
         } else {
           try {
             if (!(await signup.finishSignupIdentity(id)).verified) throw Error("not verified");
           } catch (e) {
             if (
               !(e instanceof Error) ||
-              !["verification expired", "not verified"].includes(e.message)
+              !["verification expired", "verification attempt expired", "not verified"].includes(
+                e.message,
+              )
             )
               throw e;
             if (!currentRequest()) return;
@@ -123,7 +153,7 @@ function DevicePreview() {
             return;
           }
           if (!currentRequest()) return;
-          setStep("done");
+          setStep(enrolling ? "account" : "done");
           window.history.replaceState(window.history.state, "", url.pathname);
           return;
         }
@@ -135,8 +165,17 @@ function DevicePreview() {
       const request = ++revision;
       void restore(request).catch((e: unknown) => {
         if (request === revision) {
-          setStep("retry");
-          setError(carrierIdentityError(e));
+          if (isRegisteredIdentity(e)) {
+            window.history.replaceState(window.history.state, "", window.location.pathname);
+            setStep("duplicate");
+          } else if (e instanceof Error && e.message === "preview denied") {
+            device().clearSignupSession();
+            window.history.replaceState(window.history.state, "", window.location.pathname);
+            setStep("closed");
+          } else {
+            setStep("retry");
+            setError(carrierIdentityError(e));
+          }
         }
       });
     };
@@ -167,14 +206,26 @@ function DevicePreview() {
       if (step === "consent") {
         const invite = sessionStorage.getItem(inviteKey);
         if (!invite || !terms || !privacy) return;
-        await signup.redeemPreview(invite);
+        const result = await signup.redeemPreview(invite);
         if (window.location.hash || sessionStorage.getItem(inviteKey) !== invite) return;
         sessionStorage.removeItem(inviteKey);
+        if ((result.signup === true) !== pilot) throw Error("preview denied");
         setStep("ready");
+        // The owner can confirm admission before withdrawing or opening a paid carrier transaction.
+        if (pilot) return;
       }
       if (!(await signup.startSignupIdentity()).verified) throw Error("not verified");
-      setStep("done");
+      setStep(pilot ? "account" : "done");
     } catch (e) {
+      if (isRegisteredIdentity(e)) {
+        setStep("duplicate");
+        return;
+      }
+      if (e instanceof Error && e.message === "enrollment unavailable") {
+        setStep("retry");
+        setError(carrierIdentityError(e));
+        return;
+      }
       if (e instanceof Error && e.message === "preview denied") {
         sessionStorage.removeItem(inviteKey);
         device().clearSignupSession();
@@ -188,21 +239,111 @@ function DevicePreview() {
       setBusy(false);
     }
   }
+  async function join() {
+    if (lock.current || step !== "account") return;
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const existing = await supabase.auth.getSession();
+      if (existing.error) throw existing.error;
+      if (existing.data.session) {
+        setError("이 브라우저에 로그인된 계정이 있어요. 다른 탭에서 로그아웃한 뒤 이어가세요.");
+        return;
+      }
+      const session = await device().claimInvitedSignup(password);
+      setPassword("");
+      const saved = await supabase.auth.setSession({
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
+      });
+      if (saved.error) {
+        setError("계정은 만들어졌어요. 휴대폰 번호와 방금 정한 비밀번호로 로그인해 주세요.");
+        return;
+      }
+      device().clearSignupSession();
+      window.location.replace("/home");
+    } catch (cause) {
+      if (isRegisteredIdentity(cause)) setStep("duplicate");
+      else if (cause instanceof Error && cause.message === "enrollment unavailable")
+        setError(carrierIdentityError(cause));
+      else
+        setError(
+          "가입을 마쳤는지 확인할 수 없어요. 같은 비밀번호로 다시 시도하거나 로그인해 주세요.",
+        );
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  if (step === "duplicate")
+    return <RegisteredIdentity preview onExit={() => device().clearSignupSession()} />;
+  if (step === "account")
+    return (
+      <StepShell
+        step={2}
+        total={2}
+        eyebrow="비공개 가입"
+        title={titles.account}
+        assistant={false}
+        description="휴대폰 본인확인을 마쳤어요. 가입 후에는 인증한 번호와 비밀번호로 로그인해요."
+      >
+        <form
+          className="grid gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void join();
+          }}
+        >
+          <label className="text-sm font-medium" htmlFor="invite-password">
+            비밀번호 · {PASSWORD_MIN_LENGTH}자 이상
+          </label>
+          <Input
+            id="invite-password"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={PASSWORD_MIN_LENGTH}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <Button size="lg" disabled={busy || password.length < PASSWORD_MIN_LENGTH}>
+            {busy ? "가입 확인 중…" : "가입 완료하기"}
+          </Button>
+          {error && (
+            <Button asChild variant="ghost">
+              <Link to="/login" search={{ method: "phone" }}>
+                휴대폰으로 로그인
+              </Link>
+            </Button>
+          )}
+        </form>
+      </StepShell>
+    );
   return (
     <StepShell
       step={step === "done" ? 2 : 1}
       total={2}
-      eyebrow="휴대폰 실기기 테스트"
-      title={titles[step]}
+      eyebrow={pilot ? "비공개 가입" : "휴대폰 실기기 테스트"}
+      title={pilot && step === "ready" ? "가입 링크를 확인했어요" : titles[step]}
       assistant={false}
       description={
         step === "consent"
-          ? "본인 명의 휴대폰으로 인증해 주세요. 결과는 테스트 세션에만 저장돼요."
-          : step === "closed"
-            ? "만료되었거나 이미 사용한 링크예요. 처음 인증한 탭이 있다면 그곳에서 이어가세요."
-            : step === "done"
-              ? "애프터에 인증 결과가 반영됐어요."
-              : undefined
+          ? pilot
+            ? "초대받은 번호로 본인확인 후 애프터 계정을 만들어요."
+            : "본인 명의 휴대폰으로 인증해 주세요. 결과는 테스트 세션에만 저장돼요."
+          : pilot && step === "ready"
+            ? "기존 계정에서 탈퇴를 마친 뒤, 이 탭에서 본인 명의 휴대폰으로 인증해 주세요."
+            : step === "closed"
+              ? "만료되었거나 이미 사용한 링크예요. 처음 인증한 탭이 있다면 그곳에서 이어가세요."
+              : step === "done"
+                ? "애프터가 인증 결과를 확인했어요. 이번 테스트는 여기까지예요."
+                : undefined
       }
       footer={
         step === "consent" || step === "ready" ? (
@@ -213,9 +354,11 @@ function DevicePreview() {
           >
             {busy
               ? "인증창 여는 중…"
-              : step === "ready" && error
-                ? "인증 다시 시도"
-                : "휴대폰 본인인증하기"}
+              : pilot && step === "consent"
+                ? "동의하고 가입 링크 확인"
+                : step === "ready" && error
+                  ? "인증 다시 시도"
+                  : "휴대폰 본인인증하기"}
           </Button>
         ) : step === "retry" ? (
           <Button className="w-full" onClick={() => window.location.reload()}>
@@ -228,6 +371,11 @@ function DevicePreview() {
         ) : null
       }
     >
+      {(step === "ready" || step === "consent") && (
+        <p className="mb-5 text-sm text-muted-foreground">
+          인증 문자에는 애프터 운영사 ‘{BUSINESS.name}’가 표시될 수 있어요.
+        </p>
+      )}
       {step === "consent" && (
         <div className="space-y-4">
           <label className="flex items-center gap-3">

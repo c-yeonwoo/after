@@ -28,10 +28,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/lib/supabase";
 import { BRAND } from "@/lib/brand";
-import { carrierIdentityEnabled, carrierIdentityError } from "@/lib/carrierIdentity";
+import {
+  carrierIdentityEnabled,
+  carrierIdentityError,
+  carrierReturnError,
+  isRegisteredIdentity,
+} from "@/lib/carrierIdentity";
+import { RegisteredIdentity } from "@/components/onboarding/RegisteredIdentity";
 import {
   beginSignup,
   clearSignupSession,
+  discardPendingIdentity,
+  hasRegisteredIdentity,
   finishSignupIdentity,
   loadSignupSession,
   pendingSignupIdentity,
@@ -148,6 +156,7 @@ function Onboarding() {
   const [signupSession, setSignupSession] = useState<SignupSession | null>(null);
   const wave = fromInvite || signupSession?.invited;
   const [signupResumeRequired, setSignupResumeRequired] = useState(false);
+  const [registered, setRegistered] = useState(false);
   const [signupRestoreError, setSignupRestoreError] = useState(false);
   const [signupReady, setSignupReady] = useState(false);
   const signupRestored = useRef(false);
@@ -201,12 +210,18 @@ function Onboarding() {
         }
         if (id || code) {
           window.history.replaceState(null, "", "/signup");
-          if (code || !id || pendingSignupIdentity() !== id) throw new Error("not verified");
+          if (id && pendingSignupIdentity() !== id) throw new Error("verification result mismatch");
+          if (code) {
+            if (id) discardPendingIdentity(id);
+            throw carrierReturnError(code);
+          }
+          if (!id) throw new Error("not verified");
           session = await finishSignupIdentity(id);
         } else {
           session = await loadSignupSession();
         }
       } catch (error) {
+        if (isRegisteredIdentity(error)) setRegistered(true);
         setAuthError(carrierIdentityError(error));
         try {
           session = await loadSignupSession();
@@ -215,6 +230,7 @@ function Onboarding() {
         }
       }
       if (session) {
+        setRegistered(!session.verified && hasRegisteredIdentity());
         setSignupSession(session);
         setTermsAgreed(true);
         setPrivacyAgreed(true);
@@ -336,6 +352,7 @@ function Onboarding() {
 
   function restartSignup() {
     clearSignupSession();
+    setRegistered(false);
     setSignupSession(null);
     setSignupResumeRequired(false);
     setTermsAgreed(false);
@@ -495,6 +512,8 @@ function Onboarding() {
       </StepShell>
     );
   }
+
+  if (!me && registered) return <RegisteredIdentity onExit={clearSignupSession} />;
 
   if (!me && signupResumeRequired) {
     return (
@@ -726,6 +745,7 @@ function Onboarding() {
           </div>
         ) : carrierIdentityEnabled ? (
           <CarrierIdentityForm
+            onRegistered={me ? undefined : () => setRegistered(true)}
             verifyIdentity={
               !me
                 ? async () => {

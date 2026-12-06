@@ -15,6 +15,7 @@ import { checkPaymentScreens } from "./lib/payment-screen-checks.mjs";
 import { checkAdminScreens } from "./lib/admin-screen-checks.mjs";
 import { checkAdminReviewScreens } from "./lib/admin-review-screen-checks.mjs";
 import { checkAssistantScreens } from "./lib/assistant-screen-checks.mjs";
+import { checkRegisteredIdentity } from "./lib/identity-return-checks.mjs";
 
 // This test creates and removes only its own synthetic accounts. It refuses a
 // remote Supabase URL so a release job can never seed production by accident.
@@ -410,6 +411,7 @@ try {
   ]);
   await publicPage.unroute(previewRoute);
   await publicPage.unroute(sessionRoute);
+  await checkRegisteredIdentity(publicPage, baseUrl, true);
   await publicPage.unroute(hostedPreview);
 
   await publicPage.goto(baseUrl);
@@ -1016,6 +1018,12 @@ try {
     },
   );
   await waitForServer(carrierBase);
+  const duplicateContext = await browser.newContext(koreanBrowser);
+  try {
+    await checkRegisteredIdentity(await duplicateContext.newPage(), carrierBase, false);
+  } finally {
+    await duplicateContext.close();
+  }
   const carrierPage = await (
     await browser.newContext({ ...koreanBrowser, viewport: { width: 390, height: 844 } })
   ).newPage();
