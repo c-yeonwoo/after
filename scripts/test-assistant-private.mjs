@@ -409,12 +409,16 @@ try {
     ["홈", "소개"],
   );
   await page.getByRole("link", { name: "상점", exact: true }).waitFor();
-  await page.locator('.assistant-mark img[data-assistant-avatar="female"]').waitFor();
+  const greeting = page.getByRole("region", { name: "애프터 매니저 안내" });
+  await greeting.getByText("애프터 매니저", { exact: true }).waitFor();
+  assert.equal(await greeting.locator("img").count(), 0);
   await page.getByLabel("매니저에게 상담할 내용").waitFor();
   assert.equal(sharedReads.flags, 1, "one capability observer, not nested duplicate readers");
   assert.equal(sharedReads.payments, 1);
   await page.getByRole("link", { name: "전체 대화" }).click();
   await page.getByRole("heading", { name: "나와 매니저", exact: true }).waitFor();
+  await page.getByRole("button", { name: "내 상태", exact: true }).click();
+  await page.getByRole("status").locator('img[data-assistant-avatar="female"]').waitFor();
   await page.goBack();
   await page.getByRole("link", { name: "전체 대화" }).waitFor();
   assert.equal(sharedReads.flags, 1, "returning home reuses the fresh capability snapshot");

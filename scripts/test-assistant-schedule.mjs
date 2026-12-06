@@ -104,9 +104,9 @@ try {
       .getByRole("navigation", { name: "주요 메뉴" })
       .getByRole("link", { name: "홈", exact: true })
       .waitFor();
-    await page
-      .locator(`.assistant-mark img[src$="${member.gender === "female" ? "male" : "female"}.webp"]`)
-      .waitFor();
+    const greeting = page.getByRole("region", { name: "애프터 매니저 안내" });
+    await greeting.getByText("애프터 매니저", { exact: true }).waitFor();
+    assert.equal(await greeting.locator("img").count(), 0);
     assert.equal(
       await page.getByRole("navigation", { name: "주요 메뉴" }).getByRole("link").count(),
       2,
@@ -116,6 +116,8 @@ try {
       member.gender === "male" ? 1 : 0,
     );
     await page.goto(`${base}/assistant-schedule`);
+    const avatar = member.gender === "female" ? "male" : "female";
+    await page.locator(`.assistant-status img[data-assistant-avatar="${avatar}"]`).waitFor();
   }
   await login(members[1]);
   const shots = process.env.AFTER_E2E_SCREENSHOT_DIR;
