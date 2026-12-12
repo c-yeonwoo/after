@@ -223,28 +223,26 @@ export function Conversation({
           <section
             aria-label="약속 정보와 참석 확인"
             tabIndex={0}
-            className="max-h-[38%] min-h-0 overflow-y-auto overscroll-contain rounded-surface bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+            className="chat-itinerary max-h-[38%] min-h-0 overflow-y-auto overscroll-contain rounded-surface bg-muted focus-visible:outline-2 focus-visible:outline-ring"
           >
             {meeting.scheduled_at ? (
-              <div className="px-4 py-3">
-                <MeetingSummary scheduledAt={meeting.scheduled_at} placeName={meeting.place_name} />
-              </div>
+              <MeetingSummary scheduledAt={meeting.scheduled_at} placeName={meeting.place_name} />
             ) : null}
-            <div className="px-4 pb-3 empty:hidden">
+            <div className="chat-checkin empty:hidden">
               <MeetingCheckin key={meeting.scheduled_at} meetingId={meeting.id} embedded />
-              <MeetingChange meeting={meeting} onChange={onMeetingChange} />
             </div>
+            <MeetingChange meeting={meeting} onChange={onMeetingChange} />
           </section>
         ) : null}
         {channelOpen ? (
           <aside
             aria-label="나만 보는 매니저 안내"
-            className="chat-manager-note mt-2 flex shrink-0 items-center gap-2.5 rounded-control px-3 py-2"
+            className="chat-manager-note flex shrink-0 items-center gap-2.5 px-1 py-2.5"
           >
             <AssistantMark className="chat-manager-avatar" />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2">
-                <span className="text-sm font-medium">내 매니저</span>
+                <span className="text-xs font-semibold">내 매니저</span>
                 <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                   <Lock aria-hidden="true" className="size-3" />
                   나만 보기
@@ -308,9 +306,7 @@ export function Conversation({
                 className={cn(
                   "pressable min-h-11 flex-1 rounded-control px-3.5 text-sm font-medium",
                   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                  channel === c.id
-                    ? "bg-selection text-selection-foreground"
-                    : "text-muted-foreground",
+                  channel === c.id ? "bg-foreground text-background" : "text-muted-foreground",
                 )}
               >
                 {c.label}

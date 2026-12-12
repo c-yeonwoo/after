@@ -1952,16 +1952,40 @@ try {
   });
   assert.equal(await photoDialog.getByRole("button", { name: "이전 사진" }).isDisabled(), true);
   await checkPage(femalePage, "profile photo viewer mobile");
+  const swipePhoto = (dx, dy = 0, fingers = 1) =>
+    photoDialog.getByRole("img").evaluate(
+      (image, gesture) => {
+        const from = { clientX: 120, clientY: 100 };
+        const to = { clientX: from.clientX + gesture.dx, clientY: from.clientY + gesture.dy };
+        const dispatch = (type, touches, changedTouches) =>
+          image.dispatchEvent(
+            Object.assign(new Event(type, { bubbles: true }), { touches, changedTouches }),
+          );
+        dispatch("touchstart", Array(gesture.fingers).fill(from), [from]);
+        dispatch("touchend", [], [to]);
+      },
+      { dx, dy, fingers },
+    );
+  await swipePhoto(-100, 0, 2);
+  await swipePhoto(-20, 85);
+  await photoDialog.getByRole("img", { name: /사진 1 확대/ }).waitFor();
+  await swipePhoto(-90);
+  await photoDialog.getByRole("img", { name: /사진 2 확대/ }).waitFor();
+  await swipePhoto(90);
+  await photoDialog.getByRole("img", { name: /사진 1 확대/ }).waitFor();
   await photoDialog.getByRole("button", { name: "다음 사진" }).click();
   await photoDialog.getByRole("img", { name: /사진 2 확대/ }).waitFor();
   await photoDialog.getByRole("button", { name: "더 크게 보기" }).click();
   await photoDialog.getByLabel("확대한 사진 스크롤 영역").waitFor();
+  await swipePhoto(-90);
+  await photoDialog.getByRole("img", { name: /사진 2 확대/ }).waitFor();
   await photoDialog.getByRole("button", { name: "원래 크기로" }).click();
   await femalePage.keyboard.press("ArrowRight");
   await photoDialog.getByRole("img", { name: /사진 3 확대/ }).waitFor();
   assert.equal(await photoDialog.getByRole("button", { name: "다음 사진" }).isDisabled(), true);
   await femalePage.keyboard.press("Escape");
   await photoDialog.waitFor({ state: "hidden" });
+  await femalePage.waitForFunction(() => document.activeElement?.matches(".profile-photo-tile"));
   assert.equal(
     await photoOpener.evaluate((button) => button === document.activeElement),
     true,

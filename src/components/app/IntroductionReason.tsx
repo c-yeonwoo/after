@@ -57,11 +57,11 @@ export function IntroductionReason({
   const [error, setError] = useState("");
   const reason = introReasonCopy(original, evidence && { ...evidence, discounted }, pair);
   const label = portrait ? "매니저가 본 이분" : "매니저의 소개 이유";
-  const collapsed = Boolean(detailsOnly && evidence && me);
+  const collapsed = Boolean(evidence && me && (detailsOnly || evidence.source === "selection"));
   const words = collapsed ? (
     <span className="flex items-center gap-2 text-sm font-medium">
       <NotebookPen className="size-4 text-muted-foreground" aria-hidden="true" />
-      소개 이유 자세히
+      {evidence?.source === "selection" ? "다음 소개 취향 설정" : "소개 이유 자세히"}
       <ChevronRight className="ml-auto size-4 text-muted-foreground" aria-hidden="true" />
     </span>
   ) : (
@@ -71,7 +71,8 @@ export function IntroductionReason({
         {label}
         {evidence && me && (
           <span className="ml-auto inline-flex items-center gap-0.5 font-medium">
-            소개 이유 자세히 <ChevronRight className="size-3.5" aria-hidden="true" />
+            <span className="sr-only">소개 이유 </span>자세히
+            <ChevronRight className="size-3.5" aria-hidden="true" />
           </span>
         )}
       </span>
@@ -136,6 +137,7 @@ export function IntroductionReason({
   return (
     <aside
       className={embedded ? "border-t border-border pt-4" : "intro-manager-note"}
+      data-compact={collapsed || undefined}
       aria-label={portrait ? label : "소개 이유"}
     >
       {evidence && me ? (
@@ -175,33 +177,35 @@ export function IntroductionReason({
                 {evidence.source === "curated"
                   ? "매니저가 남긴 소개 이유"
                   : evidence.source === "selection"
-                    ? "이번 소개"
+                    ? "다음 소개 취향"
                     : "소개에서 눈여겨본 점"}
               </SheetTitle>
               <SheetDescription className="mt-2 break-keep text-base leading-relaxed text-foreground [overflow-wrap:anywhere]">
-                {reason}
+                {evidence.source === "selection" ? evidence.label : reason}
               </SheetDescription>
-              <div className="reason-source">
-                <p className="text-xs font-medium text-muted-foreground">{evidence.label}</p>
-                {evidence.quote && (
-                  <blockquote className="mt-1.5 break-keep text-base leading-snug [overflow-wrap:anywhere]">
-                    <span>“{evidence.quote}”</span>
-                  </blockquote>
-                )}
-                {evidence.source === "shared" && evidence.quote && (
-                  <button
-                    type="button"
-                    disabled={saving}
-                    aria-pressed={discounted}
-                    className="mt-0.5 inline-flex min-h-11 items-center gap-1 rounded-sm text-sm text-muted-foreground focus-visible:outline-2"
-                    onClick={() => void changeWeight()}
-                  >
-                    {discounted ? "다시 공통점으로 고려하기" : "이 공통점은 덜 중요해요"}
-                    <ChevronRight className="size-3.5" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-              {evidence.reaction_ref && (
+              {(evidence.source !== "selection" || evidence.quote) && (
+                <div className="reason-source">
+                  <p className="text-xs font-medium text-muted-foreground">{evidence.label}</p>
+                  {evidence.quote && (
+                    <blockquote className="mt-1.5 break-keep text-base leading-snug [overflow-wrap:anywhere]">
+                      <span>“{evidence.quote}”</span>
+                    </blockquote>
+                  )}
+                  {evidence.source === "shared" && evidence.quote && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      aria-pressed={discounted}
+                      className="mt-0.5 inline-flex min-h-11 items-center gap-1 rounded-sm text-sm text-muted-foreground focus-visible:outline-2"
+                      onClick={() => void changeWeight()}
+                    >
+                      {discounted ? "다시 공통점으로 고려하기" : "이 공통점은 덜 중요해요"}
+                      <ChevronRight className="size-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              )}
+              {evidence.source !== "selection" && evidence.reaction_ref && (
                 <ReasonReaction
                   key={me.id + evidence.reaction_ref}
                   card={evidence.reaction_ref}

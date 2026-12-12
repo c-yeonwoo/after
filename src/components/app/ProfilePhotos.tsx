@@ -49,7 +49,7 @@ function PhotoTile({
           : `${name} 프로필 사진 ${index + 1} · ${failed ? "사진을 불러오지 못했어요" : "사진 불러오는 중"}`
       }
       aria-busy={!src && !failed}
-      className="relative aspect-[3/4] w-[56%] shrink-0 snap-start overflow-hidden rounded-surface bg-muted transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none active:opacity-80 disabled:cursor-default motion-reduce:transition-none"
+      className="profile-photo-tile relative aspect-[3/4] w-[56%] shrink-0 snap-start overflow-hidden rounded-surface bg-muted transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none active:opacity-80 disabled:cursor-default motion-reduce:transition-none"
     >
       {src && !failed ? (
         <>
@@ -77,14 +77,45 @@ function PhotoTile({
   );
 }
 
-function FullPhoto({ path, name, index }: { path: string; name: string; index: number }) {
+function FullPhoto({
+  path,
+  name,
+  index,
+  onStep,
+}: {
+  path: string;
+  name: string;
+  index: number;
+  onStep: (direction: -1 | 1) => void;
+}) {
   // A keyed instance prevents the previous person's/photo's signed URL flashing on navigation.
   const { src, failed, onError } = useProfilePhoto(path);
   const [zoomed, setZoomed] = useState(false);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
   return (
     <>
       <div
         className="min-h-0 flex-1 overflow-auto overscroll-contain rounded-control bg-muted"
+        style={{ touchAction: zoomed ? "auto" : "pan-y pinch-zoom" }}
+        onTouchStart={({ touches }) => {
+          swipeStart.current =
+            !zoomed && touches.length === 1 && (window.visualViewport?.scale ?? 1) <= 1
+              ? { x: touches[0].clientX, y: touches[0].clientY }
+              : null;
+        }}
+        onTouchCancel={() => {
+          swipeStart.current = null;
+        }}
+        onTouchEnd={({ changedTouches }) => {
+          const start = swipeStart.current;
+          swipeStart.current = null;
+          if (!start || !changedTouches.length || zoomed) return;
+          const dx = changedTouches[0].clientX - start.x;
+          const dy = changedTouches[0].clientY - start.y;
+          if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+            onStep(dx < 0 ? 1 : -1);
+          }
+        }}
         tabIndex={zoomed ? 0 : undefined}
         aria-label={zoomed ? "확대한 사진 스크롤 영역" : undefined}
       >
@@ -100,7 +131,7 @@ function FullPhoto({ path, name, index }: { path: string; name: string; index: n
               src={src}
               alt={`${name} 프로필 사진 ${index + 1} 확대`}
               onError={onError}
-              className="h-full w-full min-h-0 object-contain"
+              className="profile-photo-full h-full w-full min-h-0 object-contain"
             />
           </div>
         ) : (
@@ -188,7 +219,15 @@ export function ProfilePhotos({ paths, name }: { paths: string[]; name: string }
             사진을 크게 보고 이전·다음 사진으로 이동할 수 있어요.
           </DialogDescription>
           {selected !== null && paths[index] ? (
-            <FullPhoto key={paths[index]} path={paths[index]} name={name} index={index} />
+            <FullPhoto
+              key={paths[index]}
+              path={paths[index]}
+              name={name}
+              index={index}
+              onStep={(direction) =>
+                setSelected(Math.max(0, Math.min(paths.length - 1, index + direction)))
+              }
+            />
           ) : null}
           <div className="flex items-center justify-center gap-5">
             <Button
