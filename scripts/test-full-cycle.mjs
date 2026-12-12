@@ -850,6 +850,20 @@ try {
     await check(`${f.key} evaluates both men with explicit like/pass`, async () => {
       await f.page.goto(`${base}/home`);
       await waitForHome(f.page);
+      const originalViewport = f.page.viewportSize();
+      await f.page.setViewportSize({ width: 320, height: 660 });
+      try {
+        const openProfile = f.page.getByRole("link", { name: "프로필 읽어보기" });
+        await openProfile.waitFor();
+        const button = await openProfile.boundingBox();
+        const composer = await f.page.locator(".app-footer").boundingBox();
+        assert.ok(
+          button && composer && button.y >= 0 && button.y + button.height <= composer.y,
+          "the first introduction can be opened above the composer without scrolling",
+        );
+      } finally {
+        if (originalViewport) await f.page.setViewportSize(originalViewport);
+      }
       assert.equal(await f.page.getByRole("region", { name: "매니저 확인 소식" }).count(), 0);
       await f.page.getByLabel("매니저에게 물어볼 내용").fill("티켓 구매하고 싶어");
       await f.page.getByRole("button", { name: "매니저에게 질문하기" }).click();

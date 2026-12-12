@@ -668,6 +668,9 @@ function CandidatePreview({
             ) : null}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">{candidate.job}</p>
+          <Link to="/intro" className="intro-preview-action pressable mt-2 w-fit">
+            {isMale ? "프로필 이어보기" : "프로필 읽어보기"}
+          </Link>
         </div>
       </div>
       {answer ? (
@@ -713,9 +716,6 @@ function CandidatePreview({
           />
         </div>
       ) : null}
-      <Link to="/intro" className="intro-preview-action pressable mt-3">
-        {isMale ? "프로필 이어보기" : "프로필 읽어보기"}
-      </Link>
     </section>
   );
 }
