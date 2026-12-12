@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { HomeComposer } from "./HomeComposer";
 import { AssistantConversation } from "./AssistantConversation";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, MessageCircle } from "lucide-react";
 import { AssistantMark } from "./AssistantMark";
 import { ManagerMessage } from "./ManagerMessage";
 import { AssistantActions } from "./AssistantActions";
@@ -131,7 +131,10 @@ function LegacyAssistantDock({
                 setIntent(key);
               }}
             >
-              <span className="assistant-quick-chip-label">{label}</span>
+              <span className="assistant-quick-chip-label">
+                <MessageCircle aria-hidden="true" className="mr-1.5 size-3.5" />
+                {label}
+              </span>
             </button>
           ))}
       </div>

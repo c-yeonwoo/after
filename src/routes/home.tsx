@@ -442,7 +442,10 @@ function HomePage() {
             바로 열지 않고 /intro 의 확인 화면으로 보낸다 — 돈이 빠지는 행동을
             링크 한 번으로 일으키지 않는다.
           */
-            <section aria-label="도착한 소개" className="introduction-arrival space-y-3">
+            <section
+              aria-label="도착한 소개"
+              className="introduction-arrival intro-cover space-y-3"
+            >
               {serverState?.viewer_intro_reason ? (
                 <IntroductionReason
                   reason={serverState.intro_evidence?.reason ?? serverState.viewer_intro_reason}
@@ -639,7 +642,7 @@ function CandidatePreview({
     };
   }, [path]);
   return (
-    <section aria-label="도착한 소개" className="introduction-arrival">
+    <section aria-label="도착한 소개" className="introduction-arrival intro-cover">
       <div className="intro-portrait-line">
         <div className="intro-portrait">
           {src ? (

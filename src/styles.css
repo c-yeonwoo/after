@@ -40,7 +40,7 @@
 
   /*
    * 소개장(D3, 2026-10-10) — 사람의 문장을 읽히게 하는 세리프.
-   * 기존 한 줄 인용에만 남긴다. 비서·인터뷰·제목·본문·폼은 Wanted Sans다.
+   * 상대의 한 줄 인용과 직접 쓴 인터뷰 답변에 쓴다. 매니저 설명과 질문은 Wanted Sans다.
    * 세리프를 UI 전체에 깔면 "청첩장·결정사" 로 미끄러진다(진단 디자인 C 리스크).
    */
   --font-serif: "Gowun Batang", "Nanum Myeongjo", "AppleMyungjo", serif;
@@ -224,6 +224,12 @@
 
   --surface: oklch(1 0 0);
   --surface-subtle: oklch(0.9820488 0.0041096 91.4458); /* #FAF9F6 · warm white */
+  --intro-cover: oklch(0.335 0.047 347);
+  --intro-ink: oklch(0.981 0.006 28);
+  --intro-caption: oklch(0.887 0.022 8);
+  --intro-action: oklch(0.909 0.042 13);
+  --intro-action-ink: oklch(0.28 0.043 347);
+  --reading-paper: oklch(0.933 0.013 61);
   --scrim: oklch(0.18 0.015 169 / 48%);
   --success: oklch(0.45766 0.08285 169.76); /* #166650 */
   --warning: oklch(0.508 0.089 80); /* #805F21 */
@@ -249,7 +255,7 @@
   --selection: var(--brand-50);
   --selection-foreground: oklch(0.46351 0.02203 306.31); /* #5C5663 */
 
-  --bubble-mine: oklch(0.958 0.014 15);
+  --bubble-mine: oklch(0.905 0.036 15);
   --bubble-mine-foreground: var(--selection-foreground);
   --secondary: var(--surface-subtle);
   --secondary-foreground: var(--ink);
@@ -293,6 +299,8 @@
 
   --surface: oklch(0.26406 0.008 264.43);
   --surface-subtle: oklch(0.32011 0.00982 260.71);
+  --intro-cover: oklch(0.398 0.052 347);
+  --reading-paper: oklch(0.34 0.018 39);
 
   --shadow-frame: 0 0 60px -20px oklch(0 0 0 / 60%);
   --shadow-card: none;
@@ -331,7 +339,7 @@
   --input: oklch(0.64 0.011 267);
   --ring: var(--primary-strong);
 
-  --bubble-mine: oklch(0.32 0.012 350);
+  --bubble-mine: oklch(0.387 0.044 350);
   --bubble-mine-foreground: var(--selection-foreground);
   --brand-signature: var(--brand-600);
   --brand-blush: var(--brand-signature);
@@ -428,6 +436,17 @@
   margin-top: 1.5rem;
   padding: 0.5rem 0 0.25rem;
 }
+main:has(> .home-greeting):has(> .assistant-dock) {
+  display: flex;
+  flex-direction: column;
+}
+main:has(> .home-greeting):has(> .assistant-dock) > * {
+  flex-shrink: 0;
+}
+.home-greeting ~ .assistant-dock {
+  margin-block-start: auto;
+  padding-block-start: 1rem;
+}
 .introduction-arrival {
   padding: clamp(0.875rem, 4vw, 1.25rem);
   background: var(--surface-subtle);
@@ -439,6 +458,24 @@
 .dark .introduction-arrival {
   background: var(--card);
   box-shadow: var(--shadow-elevated);
+}
+.introduction-arrival.intro-cover {
+  --foreground: var(--intro-ink);
+  --muted-foreground: var(--intro-caption);
+  --muted: color-mix(in oklab, var(--intro-cover) 82%, var(--intro-ink));
+  --border: color-mix(in oklab, var(--intro-cover) 72%, var(--intro-ink));
+  --ring: var(--intro-ink);
+  color: var(--intro-ink);
+  background: var(--intro-cover);
+  box-shadow: none;
+}
+.intro-cover .intro-preview-action {
+  color: var(--intro-action-ink);
+  background: var(--intro-action);
+}
+.intro-cover :focus-visible {
+  outline: 2px solid var(--intro-ink);
+  outline-offset: 2px;
 }
 .intro-portrait-line {
   display: grid;
@@ -504,6 +541,19 @@
   border-radius: 0;
   border-block-start: 1px solid var(--border);
   background: transparent;
+}
+.introduction-arrival > .intro-manager-note:first-child,
+.introduction-arrival .intro-manager-note[data-compact] {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+.peer-profile .intro-manager-note[data-compact] {
+  padding-block: 0;
+}
+.peer-profile .intro-manager-note,
+.chat-itinerary {
+  --muted-foreground: var(--primary-strong);
+  background-color: var(--reading-paper);
 }
 .reading-scrim {
   background: var(--scrim);
@@ -607,12 +657,45 @@
   padding: 0;
   background: transparent;
 }
+.peer-profile .profile-photo-tile {
+  width: 78%;
+  aspect-ratio: 1;
+}
+.peer-profile .profile-photo-tile:only-child {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+}
+.peer-profile .profile-photo-tile img {
+  object-position: center 35%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .profile-photo-tile img {
+    transition: transform var(--motion-feedback) var(--ease-out);
+  }
+  .profile-photo-tile:active img {
+    transform: scale(1.025);
+  }
+  .profile-photo-full {
+    animation: after-photo-focus var(--motion-feedback) ease-out;
+  }
+}
+@keyframes after-photo-focus {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 1;
+  }
+}
 .peer-profile .profile-question {
   color: var(--muted-foreground);
-  font-weight: 600;
+  font-weight: 500;
 }
 .peer-profile .profile-answer {
-  margin-top: 0.25rem;
+  margin-top: 0.375rem;
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  line-height: 1.58;
 }
 .profile-stories .profile-interview + .profile-interview {
   padding-top: 0.25rem;
@@ -1165,7 +1248,6 @@
 
 /* The date under consideration reads as one surface; venue fields stay on the page. */
 .meeting-date-surface,
-.chat-manager-note,
 .manager-reading,
 .settings-intro-section {
   background-color: color-mix(in oklab, var(--surface-subtle) 76%, var(--brand-taupe));
@@ -1173,7 +1255,6 @@
 }
 
 .dark .meeting-date-surface,
-.dark .chat-manager-note,
 .dark .manager-reading,
 .dark .settings-intro-section {
   background-color: color-mix(in oklab, var(--surface-subtle) 88%, var(--brand-taupe));
@@ -1210,6 +1291,33 @@
 
 .chat-context {
   display: contents;
+}
+.chat-itinerary {
+  padding: 0.75rem 0.875rem;
+}
+.chat-itinerary dl {
+  display: grid;
+  gap: 0.25rem;
+}
+.chat-itinerary dl > div {
+  margin: 0;
+}
+.chat-itinerary .chat-checkin:not(:empty) {
+  margin-block-start: 0.75rem;
+}
+@container conversation (min-width: 21rem) {
+  .chat-itinerary:has(> .chat-checkin:empty) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+  }
+  .chat-itinerary > section {
+    flex: 1 1 10rem;
+  }
+  .chat-itinerary > .chat-checkin:empty + div {
+    margin-block-start: 0;
+  }
 }
 
 /* The native keyboard reduces the app frame without resizing the CSS viewport. */

@@ -20,7 +20,13 @@ colors:
   muted-foreground: "oklch(0.5387 0.01446 271.14)"
   border: "oklch(0.91211 0.00461 258.33)"
   input: "oklch(0.58946 0.01122 267.3)"
-  bubble-mine: "oklch(0.935 0.032 15)"
+  intro-cover: "oklch(0.335 0.047 347)"
+  intro-ink: "oklch(0.981 0.006 28)"
+  intro-caption: "oklch(0.887 0.022 8)"
+  intro-action: "oklch(0.909 0.042 13)"
+  intro-action-ink: "oklch(0.28 0.043 347)"
+  reading-paper: "oklch(0.933 0.013 61)"
+  bubble-mine: "oklch(0.905 0.036 15)"
   bubble-mine-foreground: "oklch(0.46351 0.02203 306.31)"
   destructive: "oklch(0.493 0.1674 359)"
   destructive-foreground: "oklch(1 0 0)"
@@ -44,7 +50,9 @@ colors:
   dark-muted-foreground: "oklch(0.7981 0.01038 267.34)"
   dark-border: "oklch(0.4 0.01 265)"
   dark-input: "oklch(0.64 0.011 267)"
-  dark-bubble-mine: "oklch(0.29764 0.01585 312.95)"
+  dark-intro-cover: "oklch(0.398 0.052 347)"
+  dark-reading-paper: "oklch(0.34 0.018 39)"
+  dark-bubble-mine: "oklch(0.387 0.044 350)"
   dark-bubble-mine-foreground: "oklch(0.92068 0.01606 310.1)"
   dark-destructive: "oklch(0.80379 0.12131 0.43)"
   dark-destructive-foreground: "oklch(0.19595 0.00621 271.09)"
@@ -274,7 +282,7 @@ The official font's Unicode-range WOFF2 subsets are self-hosted with `font-displ
 - **Label / Micro label:** navigation, status, captions, and chips. Both existing micro scale names resolve to 12px; their line heights differ.
 - **Profile title / Introduction:** the established profile-specific size and weight variations.
 - **Wordmark / Display wordmark:** existing text utilities; they do not construct the approved logo. The logo is custom SVG geometry, independent of UI typography.
-- **Quote:** the existing `Gowun Batang`, `Nanum Myeongjo`, `AppleMyungjo`, serif stack and tighter tracking, reserved for the existing short quotation. Do not extend it to assistant UI.
+- **Quote:** peer-authored quotations and interview answers use the existing `Gowun Batang`, `Nanum Myeongjo`, `AppleMyungjo`, serif stack. Manager commentary and interview questions use the sans family.
 
 The global tracking is the body token. The shared headline utility uses 700 weight, 1.25 line height, and -0.02em tracking; the explicit home headline uses its own documented headline role. Button defaults use supporting-size semibold text; the large button's 15px role is retained. Existing typography values are recorded to distinguish these intentional variants from accidental drift.
 

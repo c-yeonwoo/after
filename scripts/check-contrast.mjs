@@ -115,6 +115,15 @@ function audit(themeName, block) {
   const primaryFg = toS(parseOklch(tokenRaw("primary-foreground")));
   const bg = toS(parseOklch(tokenRaw("background")));
   const card = toS(parseOklch(tokenRaw("card")));
+  const cover = toS(parseOklch(tokenRaw("intro-cover")));
+  const paper = toS(parseOklch(tokenRaw("reading-paper")));
+  const action = toS(parseOklch(tokenRaw("intro-action")));
+  chk("새 소개 본문 / 표지", cr(toS(parseOklch(tokenRaw("intro-ink"))), cover), 4.5);
+  chk("새 소개 보조 글자 / 표지", cr(toS(parseOklch(tokenRaw("intro-caption"))), cover), 4.5);
+  chk("새 소개 행동 글자 / 버튼", cr(toS(parseOklch(tokenRaw("intro-action-ink"))), action), 4.5);
+  chk("새 소개 버튼 / 표지", cr(action, cover), 3);
+  chk("매니저 보조 글자 / 메모", cr(strong, paper), 4.5);
+  console.log(`새 소개 표지 / 홈 배경 면 대비: ${cr(cover, bg).toFixed(2)}:1`);
 
   console.log(`--primary          ${hex(primary)}`);
   console.log(`--primary-strong   ${hex(strong)}`);
