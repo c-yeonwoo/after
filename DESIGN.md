@@ -128,8 +128,9 @@ typography:
     fontWeight: 400
     letterSpacing: "-0.02em"
   quote:
-    fontFamily: '"Gowun Batang", "Nanum Myeongjo", "AppleMyungjo", serif'
-    letterSpacing: "-0.025em"
+    fontFamily: '"Wanted Sans Variable", ui-sans-serif, system-ui, sans-serif'
+    fontSize: "1rem"
+    lineHeight: 1.55
 rounded:
   control: "0.75rem"
   field: "0.75rem"
@@ -282,11 +283,11 @@ The official font's Unicode-range WOFF2 subsets are self-hosted with `font-displ
 - **Label / Micro label:** navigation, status, captions, and chips. Both existing micro scale names resolve to 12px; their line heights differ.
 - **Profile title / Introduction:** the established profile-specific size and weight variations.
 - **Wordmark / Display wordmark:** existing text utilities; they do not construct the approved logo. The logo is custom SVG geometry, independent of UI typography.
-- **Quote:** peer-authored quotations and interview answers use the existing `Gowun Batang`, `Nanum Myeongjo`, `AppleMyungjo`, serif stack. Manager commentary and interview questions use the sans family.
+- **Quote:** quotations, manager explanations, interview answers and chat messages use the same 16px body style with 1.55 line height. Authorship is identified by the name, quotation marks, or note surface.
 
 The global tracking is the body token. The shared headline utility uses 700 weight, 1.25 line height, and -0.02em tracking; the explicit home headline uses its own documented headline role. Button defaults use supporting-size semibold text; the large button's 15px role is retained. Existing typography values are recorded to distinguish these intentional variants from accidental drift.
 
-**The UI Family Rule.** Use Wanted Sans for assistant titles, questions, answers, controls, and numerals; retain the established serif quotation exception.
+**The UI Family Rule.** Use self-hosted Wanted Sans for all UI copy, including profile quotations and numerals.
 
 ## Layout
 
@@ -380,7 +381,7 @@ Questions are compact neutral-ink prompts at supporting size, 700 weight, and ke
 - Do preserve the supplied detailed adult assistant artwork and the member-to-assistant gender mapping.
 - Do preserve visible keyboard focus, 44px control targets, and reduced-motion behavior.
 - Do keep the stable app chrome, safe areas, and keyboard-aware body scrolling.
-- Do reuse self-hosted Wanted Sans and retain the existing short serif quotation exception.
+- Do use the same body type for members and their manager.
 - Do derive status titles and appointment facts from real state and retain existing capability gates.
 
 ### Don't
@@ -396,11 +397,7 @@ Questions are compact neutral-ink prompts at supporting size, 700 weight, and ke
 
 The home uses a white base and a warm neutral assistant surface, with pink limited to
 brand details, light user messages, and short evidence highlights. The introduction
-preview is a compact image-and-copy composition: a 4:5 thumbnail scales from 88 to 112px wide, beside a 20px name,
-16px personal quotation and 14px job line. A warm surface holds the introduction,
-with the manager’s reason set directly on it. Its evidence sheet uses the theme
-scrim, scrollable reading space and a fixed action above the bottom safe area. Its single main action uses foreground ink over the
-page background color (inverted in dark mode), without the pink outline treatment.
+preview pairs a 4:5 thumbnail with the name, job and profile action on a deep plum surface. Show one reading cue: a grounded manager reason if available, otherwise a short member quotation. The evidence sheet holds the full explanation and preference controls.
 The active bottom tab uses a neutral selected segment. Preserve all photo permissions;
 a man’s unopened paid teaser still does not reveal a name or photo.
 
@@ -422,8 +419,7 @@ compatibility or inferred relationship success. Missing data never becomes a zer
 The approved interview appears once under “직접 들려준 이야기”. A separate neutral
 manager note contains a brief synthesis, grounded connections, and genuine differences
 to explore. Internal evidence quotes never appear as repeated lists, underlines or
-native details/summary controls. The note uses a 16px heading, 15px body with 1.6
-leading and compact supporting labels. Profile facts use a quiet grouped surface;
+native details/summary controls. Show the first observation immediately. Additional analysis is available on request. Use 16px body text with 1.55 leading. Profile facts use a quiet grouped surface;
 remove thin dividing rules. Failed generation offers an explicit retry rather than
 reciting the interview. Existing source, consent, payment and appointment gates remain.
 

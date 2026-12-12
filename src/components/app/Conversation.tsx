@@ -241,14 +241,11 @@ export function Conversation({
           >
             <AssistantMark className="chat-manager-avatar" />
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-x-2">
-                <span className="text-xs font-semibold">내 매니저</span>
-                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  <Lock aria-hidden="true" className="size-3" />
-                  나만 보기
-                </span>
-              </div>
-              <p className="mt-0.5 break-keep text-sm leading-snug">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                <Lock aria-hidden="true" className="size-3" />
+                나만 보는 매니저
+              </span>
+              <p className="reading-body mt-0.5">
                 {hasFollowup
                   ? followup.confirmed
                     ? "두 분이 확인한 두 번째 약속이 있어요."
@@ -369,7 +366,7 @@ export function Conversation({
             ) : (
               <div key={row.key}>
                 {!row.mine && row.firstOfGroup ? (
-                  <p className="mb-1 text-xs font-medium text-foreground">{counterpartName}</p>
+                  <span className="sr-only">{counterpartName}</span>
                 ) : null}
                 <div
                   className={cn(
@@ -391,7 +388,7 @@ export function Conversation({
                     data-selectable
                     data-sent={row.msg.id === sentMessageId.current ? "true" : undefined}
                     className={cn(
-                      "chat-message min-w-0 max-w-[76%] px-3.5 py-2.5 text-base leading-snug whitespace-pre-wrap [overflow-wrap:anywhere]",
+                      "chat-message min-w-0 max-w-[76%] px-3.5 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]",
                       row.mine
                         ? "rounded-2xl bg-bubble-mine text-bubble-mine-foreground"
                         : "rounded-2xl bg-muted text-foreground",

@@ -103,41 +103,43 @@ function LegacyAssistantDock({
           </div>
         </div>
       ) : null}
-      <div className="assistant-quick-actions" role="group" aria-label="빠른 도움">
-        {(
-          [
-            ["profile", "내 프로필"],
-            ["prepare", "대화 팁"],
-            ["schedule", "일정 정리"],
-          ] as const
-        )
-          .filter(
-            ([key]) =>
-              (key !== "schedule" || hasMeeting === true) &&
-              (key !== "prepare" || (state === "meeting_confirmed" && flags.data?.introduction)),
+      {state !== "intro_available" && state !== "intro_delivered" ? (
+        <div className="assistant-quick-actions" role="group" aria-label="빠른 도움">
+          {(
+            [
+              ["profile", "내 프로필"],
+              ["prepare", "대화 팁"],
+              ["schedule", "일정 정리"],
+            ] as const
           )
-          .map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              className="assistant-quick-chip pressable"
-              aria-pressed={intent === key}
-              onFocus={(event) =>
-                event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })
-              }
-              onClick={() => {
-                setSafety(null);
-                setLastQuestion(null);
-                setIntent(key);
-              }}
-            >
-              <span className="assistant-quick-chip-label">
-                <MessageCircle aria-hidden="true" className="mr-1.5 size-3.5" />
-                {label}
-              </span>
-            </button>
-          ))}
-      </div>
+            .filter(
+              ([key]) =>
+                (key !== "schedule" || hasMeeting === true) &&
+                (key !== "prepare" || (state === "meeting_confirmed" && flags.data?.introduction)),
+            )
+            .map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                className="assistant-quick-chip pressable"
+                aria-pressed={intent === key}
+                onFocus={(event) =>
+                  event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })
+                }
+                onClick={() => {
+                  setSafety(null);
+                  setLastQuestion(null);
+                  setIntent(key);
+                }}
+              >
+                <span className="assistant-quick-chip-label">
+                  <MessageCircle aria-hidden="true" className="mr-1.5 size-3.5" />
+                  {label}
+                </span>
+              </button>
+            ))}
+        </div>
+      ) : null}
       {safety || reply ? (
         <div ref={replyRef}>
           <ManagerMessage text={safety ?? reply?.text ?? ""} className="mt-4" role="status">

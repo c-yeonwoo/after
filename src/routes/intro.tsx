@@ -698,7 +698,7 @@ function TeaserCard({
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <h2 className="serif break-keep text-xl leading-snug [overflow-wrap:anywhere]">
+        <h2 className="break-keep text-base leading-relaxed [overflow-wrap:anywhere]">
           {teaser.headline ? `“${teaser.headline}”` : "도착한 소개"}
         </h2>
         {meta && <p className="text-sm text-muted-foreground">{meta}</p>}
@@ -721,9 +721,7 @@ function TeaserCard({
           detailsOnly
         />
       ) : null}
-      <p className="text-xs text-muted-foreground">
-        열면 이름·사진·소개글을 볼 수 있어요. 실제로 만날 날짜는 요청한 뒤 서로 정해요.
-      </p>
+      <p className="text-xs text-muted-foreground">열면 이름·사진·소개글을 볼 수 있어요.</p>
     </div>
   );
 }
