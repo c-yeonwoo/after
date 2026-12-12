@@ -76,15 +76,7 @@ export function IntroductionReason({
           </span>
         )}
       </span>
-      <span
-        className={
-          preview && !evidence?.peer_excerpt
-            ? "mt-1.5 line-clamp-3 break-keep text-sm leading-relaxed"
-            : preview
-              ? "mt-1.5 block break-keep text-sm leading-relaxed"
-              : "mt-2 block break-keep text-base leading-relaxed"
-        }
-      >
+      <span className={preview ? "reading-body mt-1.5 line-clamp-2" : "reading-body mt-2 block"}>
         {reason}
       </span>
     </>

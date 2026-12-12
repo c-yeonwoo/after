@@ -96,8 +96,7 @@ export function ProfileDetail({
     { k: "MBTI", v: p.mbti },
     { k: "흡연", v: p.smoking },
     { k: "음주", v: p.drinking },
-  ].map((f) => ({ ...f, v: f.v?.trim() || null }));
-  const hasAnyFact = facts.some((f) => f.v);
+  ].flatMap(({ k, v }) => (v?.trim() ? [{ k, v: v.trim() }] : []));
   const styleComparison = comparePublicSignals(viewer?.publicSignals, p.publicSignals);
 
   const signalRows = publicSignalRows(p.publicSignals);
@@ -151,10 +150,7 @@ export function ProfileDetail({
         </h2>
         {p.headline ? (
           <blockquote className="mt-2">
-            <p
-              data-selectable
-              className="break-keep break-words text-pretty text-[1.1875rem] leading-[1.5] font-medium text-foreground"
-            >
+            <p data-selectable className="reading-body text-pretty text-foreground">
               {p.headline}
             </p>
           </blockquote>
@@ -163,18 +159,13 @@ export function ProfileDetail({
 
       <ProfilePhotos key={p.photos.join("|")} paths={p.photos} name={p.name} />
 
-      {hasAnyFact ? (
+      {facts.length > 0 ? (
         <dl className="profile-facts grid grid-cols-2 min-[360px]:grid-cols-3 gap-x-3 gap-y-4">
           {facts.map((f) => (
             <div key={f.k}>
               <dt className="text-xs text-muted-foreground">{f.k}</dt>
-              <dd
-                className={cn(
-                  "mt-1 break-keep break-words text-sm leading-snug font-medium",
-                  f.v ? "text-foreground" : "text-muted-foreground",
-                )}
-              >
-                {f.v ?? "—"}
+              <dd className="mt-1 break-keep break-words text-sm leading-snug font-medium">
+                {f.v}
               </dd>
             </div>
           ))}

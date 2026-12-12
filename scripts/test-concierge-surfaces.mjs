@@ -265,7 +265,6 @@ const summary = {
   screenshots: [],
   results: [],
   blockedRequests: [],
-  mockedFontRequests: [],
   backendRequests: [],
   browserErrors: [],
   assistantChecks: [],
@@ -274,7 +273,6 @@ const summary = {
     "Synthetic profile-photo placeholders; no real member data.",
     "Chromium viewport emulation only; no physical iPhone or native keyboard QA.",
     "No AI quality, server authorization, persistence, real payment, or notification verification.",
-    "External Google Fonts CSS is mocked empty; self-hosted Wanted Sans loads normally.",
   ],
 };
 await mkdir(output, { recursive: true });
@@ -404,6 +402,14 @@ async function verifyProfile(page, own) {
     })
     .waitFor();
   assert.equal(await page.getByText(privateSentinel, { exact: false }).count(), 0);
+  const answerType = await page
+    .locator(".profile-answer")
+    .first()
+    .evaluate((el) => {
+      const { fontFamily, fontSize } = getComputedStyle(el);
+      return { sameFamily: fontFamily === getComputedStyle(document.body).fontFamily, fontSize };
+    });
+  assert.deepEqual(answerType, { sameFamily: true, fontSize: "16px" });
   if (own) {
     const coaching = page.getByRole("complementary", { name: "내 프로필 표현 점검" });
     await coaching.getByRole("heading", { name: "내 소개글 점검" }).waitFor();
@@ -722,6 +728,7 @@ try {
               });
             return fulfill(currentDraft ? { data: currentDraft, revision } : null);
           }
+          if (path.endsWith("/rpc/unread_notification_count")) return fulfill(0);
           if (path.endsWith("/rpc/public_payment_mode")) return fulfill(false);
           if (path.endsWith("/rpc/home_state_v2"))
             return fulfill({
@@ -871,10 +878,6 @@ try {
             reason: "Unmocked backend request blocked",
           });
           return route.abort();
-        }
-        if (url.origin === "https://fonts.googleapis.com" && path === "/css2") {
-          summary.mockedFontRequests.push({ fixture: current.name, path });
-          return route.fulfill({ status: 200, contentType: "text/css", body: "" });
         }
         const allowedPage = [
           "/home",
@@ -1044,7 +1047,9 @@ try {
           }
           if (fixture.name === "home-arrival") {
             await page.locator(".introduction-arrival").waitFor();
-            await page.getByText("함께 고른 답", { exact: false }).waitFor();
+            assert.equal(await page.getByText("함께 고른 답", { exact: false }).count(), 0);
+            assert.equal(await page.getByRole("group", { name: "빠른 도움" }).count(), 0);
+            await page.getByLabel("매니저에게 질문하기").waitFor();
             assert.equal(
               await page
                 .locator(".introduction-arrival")
@@ -1236,7 +1241,12 @@ try {
             await page.getByText("공통 선택", { exact: true }).waitFor();
             assert.equal(await page.getByText("함께 맞춰볼 점", { exact: true }).count(), 2);
             assert.equal(await page.getByRole("button", { name: "매니저와 함께 읽기" }).count(), 0);
-            await page.locator(".manager-reading-text").first().waitFor();
+            const reading = page.locator(".manager-reading");
+            await reading.locator(".manager-reading-text").first().waitFor();
+            assert.equal(await reading.locator(".manager-reading-text:visible").count(), 1);
+            await reading.getByRole("button", { name: "매니저 해설 더 보기" }).click();
+            assert.ok((await reading.locator(".manager-reading-text:visible").count()) > 1);
+            await reading.getByRole("button", { name: "해설 접기" }).click();
             assert.equal(
               summary.backendRequests
                 .slice(backendStart)
@@ -1291,7 +1301,8 @@ try {
           }
           if (fixture.name === "home-arrival") {
             const excerpt = page.locator(".introduction-arrival figure");
-            assert.equal(await excerpt.locator("blockquote").innerText(), otherAnswer);
+            assert.equal(await excerpt.locator("blockquote").innerText(), `“${other.headline}”`);
+            assert.equal(await page.getByText(otherAnswer, { exact: true }).count(), 0);
             assert.equal(
               await excerpt.locator("figcaption").innerText(),
               "합성 도윤님의 프로필에서",

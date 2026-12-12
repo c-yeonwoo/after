@@ -1,4 +1,5 @@
-import { useId, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMe } from "@/lib/me";
 import { useAssistantFlags } from "@/lib/useAssistantFlags";
@@ -85,7 +86,11 @@ function MemberManagerIntroduction({
   signature?: ReactNode;
 }) {
   const id = useId();
+  const [expanded, setExpanded] = useState(false);
   const { context, brief, visible } = useMemberIntroduction(targetId);
+  const hasMore =
+    visible &&
+    (visible.portrait.length > 1 || visible.connections.length > 0 || visible.questions.length > 0);
   const failure = brief.error instanceof Error ? brief.error.message : "";
   const canRetry = ![
     "daily_limit",
@@ -105,37 +110,55 @@ function MemberManagerIntroduction({
         </h3>
       </div>
       {visible ? (
-        <div className="mt-3 space-y-4" aria-live="polite">
-          <div className="space-y-2.5">
-            {visible.portrait.map((item) => (
-              <p key={item.text} className="manager-reading-text">
-                {item.text}
-              </p>
-            ))}
-          </div>
-          {visible.connections.length ? (
-            <section>
-              <h4 className="manager-reading-label">함께하면 좋을 점</h4>
-              <div className="mt-1.5 space-y-2.5">
-                {visible.connections.map((item) => (
+        <div className="mt-2" aria-live="polite">
+          <p className="manager-reading-text">{visible.portrait[0].text}</p>
+          {hasMore ? (
+            <>
+              <button
+                type="button"
+                aria-expanded={expanded}
+                aria-controls={id + "-details"}
+                onClick={() => setExpanded(!expanded)}
+                className="inline-flex min-h-11 items-center gap-1 text-sm font-medium"
+              >
+                {expanded ? "해설 접기" : "매니저 해설 더 보기"}
+                <ChevronDown
+                  aria-hidden="true"
+                  className={expanded ? "size-4 rotate-180" : "size-4"}
+                />
+              </button>
+              <div id={id + "-details"} hidden={!expanded} className="space-y-3">
+                {visible.portrait.slice(1).map((item) => (
                   <p key={item.text} className="manager-reading-text">
                     {item.text}
                   </p>
                 ))}
+                {visible.connections.length ? (
+                  <section>
+                    <h4 className="manager-reading-label">함께하면 좋을 점</h4>
+                    <div className="mt-1.5 space-y-2.5">
+                      {visible.connections.map((item) => (
+                        <p key={item.text} className="manager-reading-text">
+                          {item.text}
+                        </p>
+                      ))}
+                    </div>
+                  </section>
+                ) : null}
+                {visible.questions.length ? (
+                  <section>
+                    <h4 className="manager-reading-label">천천히 알아볼 점</h4>
+                    <div className="mt-1.5 space-y-2.5">
+                      {visible.questions.map((item) => (
+                        <p key={item.text} className="manager-reading-text">
+                          {item.text}
+                        </p>
+                      ))}
+                    </div>
+                  </section>
+                ) : null}
               </div>
-            </section>
-          ) : null}
-          {visible.questions.length ? (
-            <section>
-              <h4 className="manager-reading-label">천천히 알아볼 점</h4>
-              <div className="mt-1.5 space-y-2.5">
-                {visible.questions.map((item) => (
-                  <p key={item.text} className="manager-reading-text">
-                    {item.text}
-                  </p>
-                ))}
-              </div>
-            </section>
+            </>
           ) : null}
         </div>
       ) : brief.isError ? (

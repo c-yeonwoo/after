@@ -780,7 +780,7 @@
       },
       "quote": {
         "displayName": "Short quotation",
-        "purpose": "Existing serif quotation only; not an assistant UI font."
+        "purpose": "Member quotations share the manager and chat body style."
       }
     },
     "shadows": [
@@ -1061,7 +1061,7 @@
       },
       {
         "name": "The UI Family Rule",
-        "body": "Use Wanted Sans for assistant titles, questions, answers, controls, and numerals; retain the established serif quotation exception.",
+        "body": "Use self-hosted Wanted Sans for all UI copy, including profile quotations and numerals.",
         "section": "typography"
       },
       {
@@ -1075,7 +1075,7 @@
       "Do preserve the supplied detailed adult assistant artwork and the member-to-assistant gender mapping.",
       "Do preserve visible keyboard focus, 44px control targets, and reduced-motion behavior.",
       "Do keep the stable app chrome, safe areas, and keyboard-aware body scrolling.",
-      "Do reuse self-hosted Wanted Sans and retain the existing short serif quotation exception.",
+      "Do use the same body type for members and their manager.",
       "Do derive status titles and appointment facts from real state and retain existing capability gates."
     ],
     "donts": [

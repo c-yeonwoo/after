@@ -239,7 +239,7 @@ function SampleIntro() {
         지원 <span className="font-sans text-base font-medium text-muted-foreground">31</span>
       </p>
       <p className="mt-0.5 text-sm text-muted-foreground">회계</p>
-      <blockquote className="serif mt-4 break-keep text-pretty text-lg leading-snug text-foreground">
+      <blockquote className="reading-body mt-4 break-keep text-pretty text-foreground">
         “처음 보는 날엔 가볍게 저녁을 먹으면서 이야기하는 게 편해요.”
       </blockquote>
       <div className="mt-5 rounded-control bg-surface-subtle p-4">

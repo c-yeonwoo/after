@@ -453,9 +453,7 @@ function HomePage() {
                   priority={serverState.intro_priority}
                   preview
                 />
-              ) : (
-                <p className="text-base font-medium">한 분의 소개가 기다리고 있어요.</p>
-              )}
+              ) : null}
               {introTickets > 0 || introPaymentsEnabled === false ? (
                 <Link to="/intro" className="intro-preview-action pressable">
                   소개 미리보기
@@ -617,6 +615,9 @@ function CandidatePreview({
   const answer = validProfileStory(candidate.profile_story)
     ? candidate.profile_story.sections[0]?.answer
     : null;
+  const previewQuote = candidate.headline?.trim() || answer;
+  const showMemberPreview = !managerReading || (!useAi && evidence?.source === "selection");
+  const shared = styles.common[0]?.values[0] ?? signals.interests[0] ?? signals.topics[0];
   const readingEvidence =
     useAi && managerReading
       ? {
@@ -673,36 +674,13 @@ function CandidatePreview({
           </Link>
         </div>
       </div>
-      {answer ? (
+      {showMemberPreview && previewQuote ? (
         <figure className="home-profile-excerpt">
-          <figcaption>{candidate.name ?? "상대"}님의 프로필에서</figcaption>
-          <blockquote className="serif line-clamp-3">{answer}</blockquote>
+          <figcaption className="sr-only">{candidate.name ?? "상대"}님의 프로필에서</figcaption>
+          <blockquote className="reading-body line-clamp-2">“{previewQuote}”</blockquote>
         </figure>
-      ) : candidate.headline ? (
-        <p className="serif mt-3 line-clamp-3 text-base leading-snug">{candidate.headline}</p>
-      ) : null}
-      {styles.common.length || signals.interests.length || signals.topics.length ? (
-        <div
-          className="introduction-signals mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs"
-          aria-label="공개 프로필의 접점"
-        >
-          {styles.common.length ? (
-            <span>
-              함께 고른 답{" "}
-              <strong>{styles.common.reduce((n, item) => n + item.values.length, 0)}개</strong>
-            </span>
-          ) : null}
-          {signals.interests.length ? (
-            <span>
-              공통 관심사 <strong>{signals.interests.length}개</strong>
-            </span>
-          ) : null}
-          {signals.topics.length ? (
-            <span>
-              공통 대화 주제 <strong>{signals.topics.length}개</strong>
-            </span>
-          ) : null}
-        </div>
+      ) : showMemberPreview && shared ? (
+        <p className="mt-3 text-sm text-muted-foreground">두 분 모두 고른 취향 · {shared}</p>
       ) : null}
       {managerReading ? (
         <div className="mt-3">
