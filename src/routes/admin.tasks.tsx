@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { hubLabel } from "@/components/admin/labels";
 import { FirstIntroWaitlist } from "@/components/app/FirstIntroWaitlist";
 import { Button } from "@/components/ui/button";
 
@@ -503,7 +504,8 @@ function TasksTab() {
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {STATUS_LABEL[item.status] ?? item.status} · {item.hub_id ?? "권역 없음"}
+                      {STATUS_LABEL[item.status] ?? item.status} ·{" "}
+                      {item.hub_id ? hubLabel(item.hub_id) : "권역 없음"}
                     </p>
                     {item.next_check_at ? (
                       <p className="mt-1 text-xs text-muted-foreground">

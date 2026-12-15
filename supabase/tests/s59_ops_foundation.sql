@@ -46,7 +46,7 @@ select throws_ok(
 );
 
 set local request.jwt.claims =
-  '{"sub":"59000000-0000-0000-0000-000000000001","role":"authenticated"}';
+  '{"aal":"aal2","sub":"59000000-0000-0000-0000-000000000001","role":"authenticated"}';
 select throws_ok(
   $$ select admin_support_page('open', null, null, 51) $$,
   '22023', null, '운영 페이지 크기는 50건을 넘을 수 없다'

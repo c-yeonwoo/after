@@ -128,11 +128,11 @@ const pendingMeeting = {
   closed_at: null,
   cancelled_at: null,
 };
-const longManagerAnswer =
-  "첫 만남이 걱정될 수 있어요. 오늘은 준비할 것을 세 가지로 나눠서 생각해 보세요. " +
-  "먼저 서로 공개한 일상에서 궁금한 소재를 하나 골라 보세요. 최근 본 영화나 쉬는 날의 취미처럼 가볍게 이어갈 수 있는 이야기면 충분해요. " +
-  "대화를 이어갈 때는 내 이야기와 질문을 번갈아 건네 보세요. 상대의 답을 끝까지 듣고 조금 더 궁금한 점을 물으면 급하게 주제를 바꾸지 않아도 돼요. " +
-  "만나기 전에는 약속 시간과 장소를 한 번 확인해 주세요. 첫 대화를 완벽하게 준비하기보다 서로를 알아가는 시간을 편안하게 가져보면 좋겠어요.";
+const scheduleAnswer =
+  "약속 상세에서 시간 변경을 요청할 수 있어요. 아직 약속 시간은 바뀌지 않았어요. " +
+  "먼저 약속 상세에서 지금 정해진 날짜와 시간을 확인해 주세요. 바꾸고 싶은 시간이 있다면 상대도 고르기 편하게 가능한 시간을 두세 개 생각해 두세요. " +
+  "시간을 제안할 때는 변경이 필요한 이유를 짧게 말해도 좋아요. 예를 들면 ‘그날 일이 조금 늦게 끝날 것 같아요. 저녁 여덟 시나 다음 날은 어떠세요?’라고 물어볼 수 있어요. " +
+  "상대의 답이 오면 두 분이 정한 시간을 다시 확인해 주세요. 변경이 확정되기 전까지는 기존 약속을 기준으로 준비해 주세요.";
 const assistantHistory = [
   {
     id: "55555555-5555-4555-8555-555555555555",
@@ -146,7 +146,7 @@ const assistantHistory = [
     id: "66666666-6666-4666-8666-666666666666",
     kind: "conversation",
     question: "약속 시간 변경해줘",
-    answer: longManagerAnswer,
+    answer: scheduleAnswer,
     state: "complete",
     created_at: new Date(Date.now() - 1800_000).toISOString(),
   },
@@ -460,6 +460,9 @@ async function verifyAssistant(page, fixture, name, backendStart) {
     assert.equal(await history.locator(`a[href*="${otherId}"]`).count(), 0);
     assert.equal(await history.getByRole("link", { name: "소개 확인하기" }).count(), 1);
     assert.equal(await history.getByRole("link", { name: "약속 상세 보기" }).count(), 1);
+    const scheduleTurn = history.locator("li").filter({ hasText: "약속 시간 변경해줘" });
+    assert.ok((await scheduleTurn.innerText()).includes("아직 약속 시간은 바뀌지 않았어요"));
+    assert.equal(await scheduleTurn.getByRole("link", { name: "약속 상세 보기" }).count(), 1);
     await history.locator("li").first().scrollIntoViewIfNeeded();
     await capture(page, `${name}-history`);
     const field = page.getByLabel("하루에게 상담할 내용");
@@ -1093,6 +1096,7 @@ try {
               }
               if (fixture.name === "profile-edit-conflict") {
                 await page.getByRole("alert").filter({ hasText: "다른 화면에서" }).waitFor();
+                await capture(page, `${name}-conflict`);
                 assert.equal(saves().length, 0, "stale profile never overwrites a newer edit");
                 assert.equal(await saveButton.isDisabled(), true);
               } else {
@@ -1105,6 +1109,7 @@ try {
                     await page.getByLabel("직업", { exact: true }).inputValue(),
                     "새로운 제품 기획자",
                   );
+                  await capture(page, `${name}-before-retry`);
                   await saveButton.click();
                 }
                 await page.waitForURL("**/profile");
@@ -1185,7 +1190,7 @@ try {
           }
           if (fixture.name === "home-liked") {
             await page
-              .getByText(/만남 요청은 앱 알림함에서 확인하고 날짜를 보고 결정해요/)
+              .getByText(/상대가 만남을 요청하면 소개 탭에서 날짜를 보고 결정하세요/)
               .waitFor();
             assert.equal(
               await page.getByRole("button", { name: "일정 정리", exact: true }).count(),
@@ -1225,7 +1230,7 @@ try {
             await history.locator(".manager-message-text").waitFor();
             assert.equal(
               await history.locator(".manager-message-text").textContent(),
-              longManagerAnswer,
+              scheduleAnswer,
             );
             assert.ok((await history.locator(".manager-message-text p").count()) >= 3);
             assert.equal(await history.locator("[data-assistant-symbol]").count(), 1);
@@ -1362,6 +1367,18 @@ try {
             await page.getByRole("button", { name: "동의하지 않고 기존 기록 삭제" }).waitFor();
             await page.getByText("기존 대화와 선호 보기", { exact: true }).click();
             await page.getByText(assistantHistory[0].answer, { exact: true }).waitFor();
+          }
+          if (fixture.name.startsWith("intro-ai")) {
+            const reading = page.locator(".manager-reading");
+            await reading.waitFor();
+            await page.locator('article img[alt$="프로필 사진 1"]').first().waitFor();
+            const beforePhoto = await reading.evaluate((el) => {
+              const photo = el.closest("article")?.querySelector('img[alt$="프로필 사진 1"]');
+              return (
+                !!photo && !!(el.compareDocumentPosition(photo) & Node.DOCUMENT_POSITION_FOLLOWING)
+              );
+            });
+            assert.ok(beforePhoto, "reading or fallback precedes the profile photos");
           }
           if (fixture.name === "intro-ai") {
             await page.getByText("공통 선택", { exact: true }).waitFor();
@@ -1606,6 +1623,7 @@ try {
               .waitFor();
             await page.getByRole("button", { name: "결혼도 생각하는 연애", exact: true }).click();
             await page.getByRole("button", { name: "혼자 쉴 시간 존중하기", exact: true }).click();
+            await capture(page, `${name}-selected`);
             await page.getByRole("button", { name: "다음", exact: true }).click();
             await page.getByRole("textbox", { name: "내 답변", exact: true }).waitFor();
             assert.equal(currentDraft.stage, "story0", "no extra choice page or required field");

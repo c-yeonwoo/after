@@ -82,7 +82,6 @@ export type AdminMemberDetail = {
     | "id"
     | "gender"
     | "hub_id"
-    | "company_email"
     | "email_verified_at"
     | "account_state"
     | "banned_reason"
@@ -388,8 +387,13 @@ export type MemberFilters = {
   query?: string;
 };
 
-export async function fetchMembers(f: MemberFilters = {}): Promise<AdminMember[]> {
+export async function fetchMembers(
+  f: MemberFilters = {},
+  cursor?: Pick<AdminMember, "id" | "created_at">,
+): Promise<AdminMember[]> {
   const { data, error } = await supabase.rpc("admin_members", {
+    p_before: cursor?.created_at,
+    p_before_id: cursor?.id,
     p_gender: f.gender ?? undefined,
     p_state: f.state ?? undefined,
     p_hub: f.hub ?? undefined,

@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ASSISTANT_FLAGS_TTL } from "./useAssistantFlags";
 import { useMe } from "./me";
 import { useMemberLiveQuery } from "./useMemberLiveQuery";
 import { assistantRpc, getAssistantFlags } from "./privateAssistant";
@@ -20,7 +21,7 @@ export function useMemberIntroduction(targetId: string) {
       const flags = await client.fetchQuery({
         queryKey: ["assistant-capabilities", me?.id ?? null],
         queryFn: getAssistantFlags,
-        staleTime: 60_000,
+        staleTime: ASSISTANT_FLAGS_TTL,
         retry: false,
       });
       const consented = flags.introduction
@@ -35,7 +36,7 @@ export function useMemberIntroduction(targetId: string) {
         target: targetId,
         enabled: Boolean(flags.introduction && consented !== null),
         consentRevision: consented,
-        profiles,
+        fingerprint: profiles ? await introductionProfileFingerprint(profiles) : null,
       };
     },
     Boolean(me?.id && targetId && me.id !== targetId),
@@ -44,7 +45,7 @@ export function useMemberIntroduction(targetId: string) {
     !live.isError && !live.isPaused && live.data?.owner === me?.id && live.data?.target === targetId
       ? live.data
       : null;
-  const fingerprint = context?.profiles ? introductionProfileFingerprint(context.profiles) : "";
+  const fingerprint = context?.fingerprint ?? "";
   const brief = useQuery({
     queryKey: [
       "member-introduction-brief",
@@ -60,7 +61,7 @@ export function useMemberIntroduction(targetId: string) {
       const latest = await readIntroductionProfiles(me!.id, targetId);
       if (
         !latest ||
-        introductionProfileFingerprint(latest) !== fingerprint ||
+        (await introductionProfileFingerprint(latest)) !== fingerprint ||
         result.viewerId !== me!.id ||
         result.targetId !== targetId
       )

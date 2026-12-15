@@ -21,7 +21,7 @@ values
 
 set local role authenticated;
 set local request.jwt.claims =
-  '{"sub":"35000000-0000-0000-0000-000000000001","role":"authenticated"}';
+  '{"aal":"aal2","sub":"35000000-0000-0000-0000-000000000001","role":"authenticated"}';
 
 select lives_ok(
   $$ select admin_set_account_state(

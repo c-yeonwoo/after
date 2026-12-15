@@ -51,6 +51,16 @@ export async function checkAdminScreens({ page, baseUrl, checkPage, screenshotDi
   await page.getByRole("alert").waitFor({ state: "hidden" });
   await page.setViewportSize({ width: 390, height: 844 });
   await capture("admin-dashboard-mobile");
+  await page.route(rpc("admin_ops_worklist"), unavailable);
+  await page.getByRole("button", { name: "새로고침", exact: true }).click();
+  const listFailure = page.getByText("지금은 작업 건수를 알 수 없어요.", { exact: false }).first();
+  await listFailure.waitFor();
+  assert.equal(await page.getByText("지금 처리할 작업이 없습니다.").count(), 0);
+  await page.getByText(/마지막 정상 확인/).waitFor();
+  await capture("admin-dashboard-unavailable");
+  await page.unroute(rpc("admin_ops_worklist"));
+  await page.getByRole("button", { name: "새로고침", exact: true }).click();
+  await page.getByRole("alert").waitFor({ state: "hidden" });
   const more = page.getByRole("button", { name: "더보기", exact: true });
   await more.click();
   await page.getByRole("menu").waitFor();
@@ -90,6 +100,10 @@ export async function checkAdminScreens({ page, baseUrl, checkPage, screenshotDi
   const data = await (await read).json();
   const row = data.find((item) => item.id === male.id);
   assert.ok(row);
+  assert.equal("company_email" in row, false);
+  assert.equal("photo_url" in row, false);
+  assert.ok(data.length <= 30);
+  assert.ok(!JSON.stringify(data).includes(male.email));
   const memberLink = page
     .getByRole("list", { name: "회원 목록", exact: true })
     .locator(`a[href*="${male.id}"]`);
@@ -101,6 +115,12 @@ export async function checkAdminScreens({ page, baseUrl, checkPage, screenshotDi
   await memberLink.click();
   await page.getByRole("heading", { level: 1, name: male.name, exact: true }).waitFor();
   assert.equal(new URL(page.url()).searchParams.get("gender"), "male");
+  assert.equal(await page.getByText(male.email, { exact: true }).count(), 0);
+  await page.getByLabel("이메일 확인 목적").selectOption("support");
+  await page.getByRole("button", { name: "가입 이메일 확인", exact: true }).click();
+  await page.getByText(male.email, { exact: true }).waitFor();
+  await page.getByRole("button", { name: "가리기", exact: true }).click();
+  await page.getByText(male.email, { exact: true }).waitFor({ state: "hidden" });
   await capture("admin-member-mobile");
   await page.getByRole("link", { name: "회원 목록", exact: true }).click();
   await memberLink.waitFor();
@@ -135,6 +155,20 @@ export async function checkAdminScreens({ page, baseUrl, checkPage, screenshotDi
   await page.unroute(rpc("admin_members"));
   await page.getByRole("button", { name: "다시 불러오기", exact: true }).click();
   await page.getByRole("alert").waitFor({ state: "hidden" });
+
+  await page.route(rpc("admin_members"), (route) =>
+    route.fulfill({ status: 403, json: { message: "Access revoked", code: "42501" } }),
+  );
+  await page.getByRole("button", { name: "새로고침", exact: true }).click();
+  await page.getByText("운영 권한을 확인하지 못했어요.", { exact: true }).waitFor();
+  assert.equal(await page.locator('a[href*="' + male.id + '"]').count(), 0);
+  await page.unroute(rpc("admin_members"));
+  await page.getByRole("button", { name: "다시 확인하기", exact: true }).click();
+  await search.fill(male.email);
+  await page
+    .getByRole("region", { name: "회원 목록 표", exact: true })
+    .locator(`a[href*="${male.id}"]`)
+    .waitFor();
 
   let started, finished;
   const slowStarted = new Promise((resolve) => {

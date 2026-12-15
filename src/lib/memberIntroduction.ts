@@ -14,10 +14,14 @@ export async function readIntroductionProfiles(owner: string, target: string) {
   return self && other ? { self, other } : null;
 }
 
-export const introductionProfileFingerprint = (profiles: {
+export const introductionProfileFingerprint = async (profiles: {
   self: PublicProfile;
   other: PublicProfile;
-}) => JSON.stringify(profiles);
+}) => {
+  const bytes = new TextEncoder().encode(JSON.stringify(profiles));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+};
 
 export async function introduceMember(target: string, requestId: string) {
   const { data, error } = await supabase.functions.invoke<

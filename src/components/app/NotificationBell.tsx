@@ -19,9 +19,9 @@ export function NotificationBell({ from = "home" }: { from?: "home" | "me" }) {
       unreadNotificationCount()
         .then((n) => alive && setCount(n))
         .catch(() => undefined);
-    void load();
-    const timer = window.setInterval(load, 60_000);
     const onVisible = () => document.visibilityState === "visible" && void load();
+    onVisible();
+    const timer = window.setInterval(onVisible, 60_000);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;

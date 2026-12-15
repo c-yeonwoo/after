@@ -94,7 +94,7 @@ select throws_ok(
                                    '50000000-0000-0000-0000-0000000000f1', '아무 말') $$,
   '42501', null, 'T6 운영자가 아니면 한 줄을 쓸 수 없다');
 
-set local request.jwt.claims = '{"sub":"50000000-0000-0000-0000-0000000000ad","role":"authenticated"}';
+set local request.jwt.claims = '{"aal":"aal2","sub":"50000000-0000-0000-0000-0000000000ad","role":"authenticated"}';
 select is(
   (select reason from admin_set_queue_reason('50000000-0000-0000-0000-0000000000a1',
                                              '50000000-0000-0000-0000-0000000000f1', '  산책 이야기를 나눠 보세요  ')),

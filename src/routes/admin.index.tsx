@@ -48,6 +48,7 @@ function OperationsHome() {
     null,
   );
   const [errors, setErrors] = useState<string[]>([]);
+  const [casesAt, setCasesAt] = useState<Date | null>(null);
   const [checkedAt, setCheckedAt] = useState<Date | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [now, setNow] = useState(Date.now());
@@ -72,8 +73,13 @@ function OperationsHome() {
       const failed: string[] = [];
       if (result[0].status === "fulfilled") setOverview(result[0].value);
       else failed.push("작업 현황");
-      if (result[1].status === "fulfilled") setCases(result[1].value.items);
-      else failed.push("작업 목록");
+      if (result[1].status === "fulfilled") {
+        setCases(result[1].value.items);
+        setCasesAt(new Date());
+      } else {
+        setCases(null);
+        failed.push("작업 목록");
+      }
       if (result[2].status === "fulfilled") setHealth(result[2].value);
       else failed.push("운영 상태");
       if (result[3].status === "fulfilled") setMarket(result[3].value);
@@ -81,7 +87,7 @@ function OperationsHome() {
       if (result[4].status === "fulfilled") setBeta(result[4].value);
       else failed.push("초대 베타 관찰");
       setErrors(failed);
-      if (failed.length < result.length) setCheckedAt(new Date());
+      if (!failed.length) setCheckedAt(new Date());
       setNow(Date.now());
     } finally {
       if (loading.current === id) loading.current = null;
@@ -120,7 +126,9 @@ function OperationsHome() {
           <p className="mt-2 text-xs text-muted-foreground">
             {checkedAt
               ? `${timeLabel(checkedAt.toISOString())} 확인 · 1분마다 갱신`
-              : "운영 현황을 확인하고 있어요"}
+              : errors.length
+                ? "일부 현황을 확인할 수 없어요"
+                : "운영 현황을 확인하고 있어요"}
           </p>
         </div>
         <Button
@@ -138,15 +146,13 @@ function OperationsHome() {
         </Button>
       </div>
 
-      <InviteBetaObservations data={beta} reload={load} />
-      <BetaReadiness />
       {errors.length === 5 ? (
         <p className="rounded-surface border border-destructive/30 px-4 py-3 text-sm" role="alert">
           운영 현황을 확인할 수 없습니다. 마지막 성공 자료가 있다면 아래에 표시됩니다.
         </p>
       ) : errors.length > 0 ? (
         <p className="rounded-surface border border-destructive/30 px-4 py-3 text-sm" role="alert">
-          {errors.join("·")}을 확인하지 못했습니다. 보이는 값은 마지막 성공 시점 기준입니다.
+          {errors.join("·")}을 확인하지 못했습니다. 기존 통계는 마지막 성공 시점 기준입니다.
         </p>
       ) : null}
       {stale ? (
@@ -154,26 +160,6 @@ function OperationsHome() {
           마지막 확인 {age}분 전 · 새로고침이 필요합니다.
         </p>
       ) : null}
-
-      <div
-        aria-label="운영 작업 요약"
-        className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-border py-5 xl:grid-cols-4"
-      >
-        <Summary label="미처리 작업" value={overview?.total} to="/admin/tasks" />
-        <Summary
-          label="기한 초과"
-          value={overview?.overdue}
-          tone="alert"
-          to="/admin/tasks"
-          focus="overdue"
-        />
-        <Summary label="오늘 기한" value={overview?.due_today} to="/admin/tasks" focus="today" />
-        <Summary
-          label="높은 우선순위"
-          value={overview ? overview.critical + overview.high : null}
-          to="/admin/tasks"
-        />
-      </div>
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(260px,1fr)]">
         <section className="app-elevated min-w-0 overflow-hidden rounded-surface bg-card">
@@ -188,7 +174,10 @@ function OperationsHome() {
           </div>
           {cases === null && errors.includes("작업 목록") ? (
             <p className="px-5 py-8 text-sm text-muted-foreground">
-              작업 목록을 확인할 수 없습니다.
+              지금은 작업 건수를 알 수 없어요.
+              {casesAt && (
+                <span className="block">마지막 정상 확인 · {timeLabel(casesAt.toISOString())}</span>
+              )}
             </p>
           ) : cases === null ? (
             <p className="px-5 py-8 text-sm text-muted-foreground">작업을 불러오는 중입니다.</p>
@@ -208,13 +197,17 @@ function OperationsHome() {
                     />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">
+                        {item.priority === "critical" && (
+                          <span className="mr-2 text-destructive">긴급</span>
+                        )}
                         {TYPE_LABEL[item.case_type] ?? item.case_type}
                         <span className="ml-2 font-normal text-muted-foreground">
                           {item.subject_name ?? "회원 확인 필요"}
                         </span>
                       </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        기한 {timeLabel(item.due_at)} ·{" "}
+                        {Date.parse(item.due_at) < now ? "기한 지남" : "기한"}{" "}
+                        {timeLabel(item.due_at)} ·{" "}
                         {item.status === "waiting"
                           ? "응답 대기"
                           : item.status === "snoozed"
@@ -279,6 +272,28 @@ function OperationsHome() {
           </section>
         </aside>
       </div>
+      <div
+        aria-label="운영 작업 요약"
+        className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-border py-5 xl:grid-cols-4"
+      >
+        <Summary label="미처리 작업" value={overview?.total} to="/admin/tasks" />
+        <Summary
+          label="기한 초과"
+          value={overview?.overdue}
+          tone="alert"
+          to="/admin/tasks"
+          focus="overdue"
+        />
+        <Summary label="오늘 기한" value={overview?.due_today} to="/admin/tasks" focus="today" />
+        <Summary
+          label="높은 우선순위"
+          value={overview ? overview.critical + overview.high : null}
+          to="/admin/tasks"
+        />
+      </div>
+
+      <BetaReadiness />
+      <InviteBetaObservations data={beta} reload={load} />
     </div>
   );
 }

@@ -145,7 +145,7 @@ select results_eq(
 -- ─────────── 운영자 장소 관리 ───────────
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"51000000-0000-0000-0000-0000000000ad","role":"authenticated"}';
+set local request.jwt.claims = '{"aal":"aal2","sub":"51000000-0000-0000-0000-0000000000ad","role":"authenticated"}';
 select is(
   (select station from admin_upsert_meet_place(null, 'gangnam', ' 새 카페 ', '선릉', 'cafe',
                                                 null, 'https://map.example/1', null, true)),

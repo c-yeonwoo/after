@@ -107,7 +107,7 @@ select throws_ok(
 );
 
 set local request.jwt.claims =
-  '{"sub":"38000000-0000-0000-0000-000000000006","role":"authenticated"}';
+  '{"aal":"aal2","sub":"38000000-0000-0000-0000-000000000006","role":"authenticated"}';
 select lives_ok(
   $$ select admin_marketplace_health() $$,
   'T9 운영자는 마켓플레이스 운영 지표를 읽을 수 있다'

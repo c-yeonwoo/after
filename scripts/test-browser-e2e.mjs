@@ -12,6 +12,7 @@ import { chromium, webkit } from "playwright";
 import { checkAccountScreens } from "./lib/account-screen-checks.mjs";
 import { checkTicketScreens } from "./lib/ticket-screen-checks.mjs";
 import { checkPaymentScreens } from "./lib/payment-screen-checks.mjs";
+import { enrollLocalOperator } from "./lib/local-operator.mjs";
 import { checkAdminScreens } from "./lib/admin-screen-checks.mjs";
 import { checkAdminReviewScreens } from "./lib/admin-review-screen-checks.mjs";
 import { checkAssistantScreens } from "./lib/assistant-screen-checks.mjs";
@@ -484,6 +485,22 @@ try {
     "reduced motion removes the landing photo reveal",
   );
   const publicSupportPage = await publicPage.context().newPage();
+  await publicPage.setViewportSize({ width: 320, height: 568 });
+  await publicPage.goto(baseUrl + "/login");
+  const mainBox = await publicPage.locator("main").boundingBox();
+  for (const label of ["로그인", "카카오로 로그인", "비밀번호를 잊으셨나요? 코드로 로그인"]) {
+    const bounds = await publicPage.getByRole("button", { name: label, exact: true }).boundingBox();
+    assert.ok(
+      bounds && bounds.y + bounds.height <= mainBox.y + mainBox.height + 1,
+      label + " fits on a small screen",
+    );
+  }
+  assert.ok(
+    (await publicPage.getByRole("link", { name: "가입하기", exact: true }).boundingBox()).height >=
+      44,
+  );
+  if (screenshotDir)
+    await publicPage.screenshot({ path: join(screenshotDir, "login-compact.png") });
   await publicPage.close();
   await publicSupportPage.goto(`${baseUrl}/support`, { waitUntil: "domcontentloaded" });
   await publicSupportPage.getByText("1:1 문의").waitFor();
@@ -2122,6 +2139,7 @@ try {
   ).newPage();
   await login(adminPage, admin);
   await adminPage.goto(`${baseUrl}/admin`);
+  await enrollLocalOperator(adminPage);
   await adminPage.getByText("운영 홈").first().waitFor();
   await adminPage.getByText(/AI 예산 · 오늘/).waitFor();
   await checkPage(adminPage, "admin operations");

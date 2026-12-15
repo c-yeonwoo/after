@@ -3377,6 +3377,8 @@ export type Database = {
       }
       admin_members: {
         Args: {
+          p_before?: string
+          p_before_id?: string
           p_gender?: Database["public"]["Enums"]["gender"]
           p_hub?: string
           p_paused?: boolean
@@ -3385,7 +3387,7 @@ export type Database = {
         }
         Returns: {
           account_state: Database["public"]["Enums"]["account_state"]
-          company_email: string | null
+          email_hint: string | null
           created_at: string
           gender: Database["public"]["Enums"]["gender"]
           has_active_meeting: boolean
@@ -3395,11 +3397,13 @@ export type Database = {
           onboarding_step: number
           paused_at: string
           pending_reports_against: number
-          photo_url: string
+          total_count: number
           role: string
           unused_tickets: number
         }[]
       }
+      admin_setup_state: { Args: never; Returns: boolean }
+      admin_reveal_email: { Args: { p_user: string; p_purpose: string }; Returns: string | null }
       admin_no_show_reports: {
         Args: { p_state?: Database["public"]["Enums"]["report_state"] }
         Returns: {

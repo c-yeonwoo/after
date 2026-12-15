@@ -102,6 +102,8 @@ export function Conversation({
 }) {
   const { me } = useMe();
   const assistantFlags = useAssistantFlags(me?.id);
+  const [foldedMeeting, setFoldedMeeting] = useState<string | null>(null);
+  const tipFolded = foldedMeeting === meeting.id;
 
   const [channel, setChannel] = useState<MsgChannel>("coord");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -241,11 +243,20 @@ export function Conversation({
           >
             <AssistantMark className="chat-manager-avatar" />
             <div className="min-w-0 flex-1">
-              <span className="inline-flex items-center gap-1 text-xs font-semibold">
+              <button
+                type="button"
+                aria-expanded={!tipFolded}
+                onClick={() => setFoldedMeeting(tipFolded ? null : meeting.id)}
+                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold"
+              >
                 <Lock aria-hidden="true" className="size-3" />
                 하루 · 나만 보는 조언
-              </span>
-              <p className="reading-body mt-0.5">
+                <ChevronRight
+                  aria-hidden="true"
+                  className={tipFolded ? "size-3" : "size-3 rotate-90"}
+                />
+              </button>
+              <p hidden={tipFolded} className="reading-body mt-0.5">
                 {hasFollowup
                   ? followup.confirmed
                     ? "두 분이 확인한 두 번째 약속이 있어요."

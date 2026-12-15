@@ -262,7 +262,7 @@ function IntroPage() {
             {!free && (
               <p className="text-center text-xs leading-snug text-muted-foreground">
                 {canOpen
-                  ? `보유 ${gate.tickets}장 · 열람에 1장이 사용되며 되돌릴 수 없습니다.`
+                  ? `소개 티켓 ${gate.tickets}장 보유 · 열면 1장이 사용돼요. 열람 후에는 돌려받을 수 없어요. 만남 요청은 별도예요.`
                   : "소개 프로필을 열려면 소개 티켓 1장이 필요합니다."}
               </p>
             )}
@@ -371,7 +371,7 @@ function IntroPage() {
               때문에 재평가가 막히며 그 상대의 소개는 영영 열리지 않는다.
               "다음에"는 한국어로 "나중에 다시"라 결과와 정반대였다(진단 UX-4).
             */}
-          {isMale ? "이 소개 넘기기" : "관심 없어요"}
+          {isMale ? "이 소개 넘기기" : "소개 넘기기"}
         </Button>
         {isMale ? (
           <Button
@@ -398,7 +398,7 @@ function IntroPage() {
                 if (current !== generation.current) return;
                 queryClient.removeQueries({ queryKey: ["member-home", me?.id], exact: true });
                 toast.success("좋아요를 남겼어요.", {
-                  description: "만남 확정은 아니에요. 요청이 오면 홈에서 확인할 수 있어요.",
+                  description: "상대가 만남을 요청하면 소개 탭에서 날짜를 보고 결정하세요.",
                   duration: 7000,
                   action: { label: "홈에서 확인", onClick: () => navigate({ to: "/home" }) },
                 });
@@ -472,9 +472,13 @@ function IntroPage() {
       <ProfileDetail
         key={candidate.id}
         p={view}
+        readingFirst={
+          !maleHasRequest && (evidence?.source === "selection" || (!evidence && !reason))
+        }
         introductionNote={
           (evidence || reason) && !maleHasRequest ? (
             <IntroductionReason
+              preview
               reason={evidence?.reason ?? reason!}
               evidence={evidence}
               pair={{ self: me, other: candidate }}

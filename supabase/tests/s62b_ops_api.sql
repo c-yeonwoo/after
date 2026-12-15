@@ -39,7 +39,7 @@ delete from ops_cases where case_type = 'photo_review'
  and source_id = '62b00000-0000-0000-0000-000000000002';
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"62b00000-0000-0000-0000-000000000001","role":"authenticated"}';
+set local request.jwt.claims = '{"aal":"aal2","sub":"62b00000-0000-0000-0000-000000000001","role":"authenticated"}';
 select is((admin_preview_ops_backfill()->>'missing_total')::integer,
   current_setting('test.ops_missing_baseline')::integer + 2,
   '기존 살아 있는 누락 작업의 dry-run 건수가 정확하다');

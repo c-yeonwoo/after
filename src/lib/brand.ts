@@ -15,8 +15,7 @@ export const BRAND = {
   description: `${ASSISTANT_INTRO}. 내 취향을 바탕으로 한 사람씩 소개하고 만날 약속까지 함께 준비해요.`,
 } as const;
 
-export const AFTER_LIKE_GUIDE =
-  "소개가 전달되면 상대가 내 공개 프로필을 열 수 있어요. 만남 요청은 앱 알림함에서 확인하고 날짜를 보고 결정해요.";
+export const AFTER_LIKE_GUIDE = "상대가 만남을 요청하면 소개 탭에서 날짜를 보고 결정하세요.";
 
 /** 만남 선호 지역과 역 검색 목록. 가입 자격이나 고정 매칭 구역이 아니다.
  * DB meeting_area_catalog()와 같은 ID를 사용한다. 지역 선택이 겹치는 회원을

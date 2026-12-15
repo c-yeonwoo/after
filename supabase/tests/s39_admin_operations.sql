@@ -43,7 +43,7 @@ reset role;
 
 set local role authenticated;
 set local request.jwt.claims =
-  '{"sub":"39000000-0000-0000-0000-000000000001","role":"authenticated"}';
+  '{"aal":"aal2","sub":"39000000-0000-0000-0000-000000000001","role":"authenticated"}';
 select lives_ok(
   $$ select admin_system_overview() $$,
   'T3 운영자는 시스템 운영 현황을 읽을 수 있다'

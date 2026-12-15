@@ -53,7 +53,7 @@ reset role;
 
 -- ═════════ T3~T6 — 베타 발급 ═════════
 
-set local "request.jwt.claims" to '{"sub":"aaaa2700-0000-0000-0000-000000000001","role":"authenticated"}';
+set local "request.jwt.claims" to '{"aal":"aal2","sub":"aaaa2700-0000-0000-0000-000000000001","role":"authenticated"}';
 set local role authenticated;
 
 select throws_ok(
@@ -89,7 +89,7 @@ select is(
 -- 운영자 둘이 같은 목록을 보고 있으면 반드시 일어난다. 500 이 아니라 409 로
 -- 내야 화면이 "다른 분이 먼저 처리했습니다" 라고 말할 수 있다(s16c 와 같은 규약).
 
-set local "request.jwt.claims" to '{"sub":"aaaa2700-0000-0000-0000-000000000001","role":"authenticated"}';
+set local "request.jwt.claims" to '{"aal":"aal2","sub":"aaaa2700-0000-0000-0000-000000000001","role":"authenticated"}';
 set local role authenticated;
 
 select throws_ok(

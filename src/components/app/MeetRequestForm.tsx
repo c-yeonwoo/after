@@ -1,3 +1,4 @@
+import { TICKET_RETURN } from "@/lib/ticketTerms";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { MapPin, X } from "lucide-react";
@@ -351,7 +352,7 @@ export function MeetRequestForm({
       <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
         {beta
           ? "상대가 거절하거나 24시간 안에 답하지 않으면 요청이 종료돼요."
-          : "상대가 거절하거나 24시간 안에 답하지 않으면 티켓을 돌려드려요."}
+          : TICKET_RETURN.meeting}
       </p>
     </AppScreen>
   );
