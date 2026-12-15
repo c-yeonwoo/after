@@ -90,8 +90,8 @@ export async function checkAssistantScreens({ page, baseUrl, target, checkPage, 
     .getByRole("navigation", { name: "주요 메뉴" })
     .getByRole("link", { name: "홈", exact: true })
     .waitFor();
-  await page.getByLabel("매니저에게 물어볼 내용").fill("내 상태");
-  await page.getByRole("button", { name: "매니저에게 질문하기" }).click();
+  await page.getByLabel("하루에게 물어볼 내용").fill("내 상태");
+  await page.getByRole("button", { name: "하루에게 질문하기" }).click();
   assert.equal(await page.locator(".assistant-reply").count(), 1);
   let privateCalls = 0;
   const countPrivateCalls = (request) => {
@@ -104,10 +104,10 @@ export async function checkAssistantScreens({ page, baseUrl, target, checkPage, 
     ["소개 보여줘", "소개 확인하기"],
     ["호감 보내줘", "소개 확인하기"],
     ["결제 방법", "티켓·가격 확인"],
-    ["약속 잡아줘", /만남 요청 확인|매니저와 일정 정리|소개 확인하기/],
+    ["약속 잡아줘", /만남 요청 확인|하루와 일정 정리|소개 확인하기/],
   ]) {
-    await page.getByLabel("매니저에게 물어볼 내용").fill(query);
-    await page.getByRole("button", { name: "매니저에게 질문하기" }).click();
+    await page.getByLabel("하루에게 물어볼 내용").fill(query);
+    await page.getByRole("button", { name: "하루에게 질문하기" }).click();
     await page.locator(".assistant-reply").getByRole("link", { name: link, exact: true }).waitFor();
     assert.equal(
       new URL(page.url()).pathname,
@@ -117,17 +117,17 @@ export async function checkAssistantScreens({ page, baseUrl, target, checkPage, 
   }
   assert.equal(privateCalls, 0, "service workflow navigation never invokes LLM");
   page.off("request", countPrivateCalls);
-  await page.getByLabel("매니저에게 물어볼 내용").fill("약속 취소해줘");
-  await page.getByRole("button", { name: "매니저에게 질문하기" }).click();
+  await page.getByLabel("하루에게 물어볼 내용").fill("약속 취소해줘");
+  await page.getByRole("button", { name: "하루에게 질문하기" }).click();
   await page.getByText("결제·취소·신고는 제가 자동 처리하지 않아요.", { exact: false }).waitFor();
   await checkPage(page, "assistant no automatic consequential action");
   // Model a native keyboard reducing the app frame, without claiming hardware QA.
   await page.evaluate(() => {
     document.documentElement.style.setProperty("--keyboard-height", "300px");
-    document.querySelector('input[aria-label="매니저에게 물어볼 내용"]').focus();
+    document.querySelector('input[aria-label="하루에게 물어볼 내용"]').focus();
   });
   await page.waitForFunction(() => {
-    const field = document.querySelector('input[aria-label="매니저에게 물어볼 내용"]');
+    const field = document.querySelector('input[aria-label="하루에게 물어볼 내용"]');
     const nav = document.querySelector('nav[aria-label="주요 메뉴"]');
     if (!field || document.activeElement !== field || !nav) return false;
     const bounds = field.getBoundingClientRect();

@@ -417,7 +417,7 @@ try {
   await publicPage.goto(baseUrl);
   await publicPage.getByRole("link", { name: "로그인" }).waitFor();
   await publicPage.getByText(/티켓을 사용하는 소개는/).waitFor();
-  await publicPage.getByText("매니저가 고른 이유", { exact: true }).waitFor();
+  await publicPage.getByText("이분을 소개한 이유", { exact: true }).waitFor();
   await publicPage.getByText("화요일 저녁 7시 · 목요일 저녁 8시").waitFor();
   await publicPage.getByText("사업자 정보", { exact: true }).click();
   await publicPage.getByText(/사업자등록번호/).waitFor();
@@ -811,9 +811,9 @@ try {
   });
   await freshPage.getByLabel("휴대폰 번호", { exact: true }).fill("01000000074");
   await freshPage.getByRole("button", { name: "인증 없이 계속", exact: true }).click();
-  await freshPage.getByRole("heading", { name: "내 매니저가 생겼어요." }).waitFor();
-  await freshPage.getByRole("button", { name: "나중에 내 매니저에서 이어하기" }).click();
-  await freshPage.getByRole("heading", { name: "반가워요. 어떤 분인지 들려주세요." }).waitFor();
+  await freshPage.getByRole("heading", { name: "나의 AI 연애 비서, 하루" }).waitFor();
+  await freshPage.getByRole("button", { name: "나중에 이어하기" }).click();
+  await freshPage.getByRole("heading", { name: "나의 AI 연애 비서, 하루" }).waitFor();
   assert.equal(
     await freshPage.getByRole("link", { name: "소개", exact: true }).count(),
     0,
@@ -828,7 +828,7 @@ try {
       .waitFor({ state: "detached", timeout: 10000 });
     await freshPage.screenshot({ path: join(screenshotDir, "assistant-profile-setup.png") });
   }
-  await freshPage.getByRole("link", { name: "내 매니저와 프로필 만들기" }).click();
+  await freshPage.getByRole("link", { name: "하루와 프로필 만들기" }).click();
   await freshPage.getByRole("heading", { name: "어떤 모습으로 소개할까요?" }).waitFor();
   assert.equal(await freshPage.getByLabel("생년월일", { exact: true }).inputValue(), "");
   assert.equal(
@@ -1101,7 +1101,7 @@ try {
   await carrierPage.getByRole("heading", { name: "로그인 비밀번호를 정해 주세요" }).waitFor();
   await carrierPage.getByLabel("비밀번호").fill(password);
   await carrierPage.getByRole("button", { name: "가입 계속하기" }).click();
-  await carrierPage.getByRole("heading", { name: "내 매니저가 생겼어요." }).waitFor();
+  await carrierPage.getByRole("heading", { name: "나의 AI 연애 비서, 하루" }).waitFor();
   const carrierUserId = sql(
     `select id from auth.users where phone='${carrierPhone.slice(1)}' and nullif(email,'') is null`,
   );
@@ -1193,7 +1193,7 @@ try {
   await kakaoPage.getByRole("heading", { name: "카카오 계정으로 가입할게요" }).waitFor();
   assert.equal(await kakaoPage.locator("input[type=email], input[type=password]").count(), 0);
   await kakaoPage.getByRole("button", { name: "가입 계속하기" }).click();
-  await kakaoPage.getByRole("heading", { name: "내 매니저가 생겼어요." }).waitFor();
+  await kakaoPage.getByRole("heading", { name: "나의 AI 연애 비서, 하루" }).waitFor();
   assert.equal(
     sql(
       `select (identity_verified_at is not null)::text from public.profiles where id='${kakaoId}'`,
@@ -1444,11 +1444,11 @@ try {
     .getByRole("log")
     .getByText("네, 좋아요. 퇴근하고 여유 있게 갈게요!", { exact: true })
     .waitFor();
-  const managerNote = femalePage.getByRole("complementary", { name: "나만 보는 매니저 안내" });
-  await managerNote.locator('img[data-assistant-avatar="male"]').waitFor();
+  const managerNote = femalePage.getByRole("complementary", { name: "나만 보는 조언" });
+  await managerNote.locator("img[data-assistant-symbol]").waitFor();
   const sharedLog = femalePage.getByRole("log", { name: "대화 내용" });
   await sharedLog.getByText(male.name, { exact: true }).waitFor();
-  assert.equal(await sharedLog.locator("[data-assistant-avatar]").count(), 0);
+  assert.equal(await sharedLog.locator("[data-assistant-symbol]").count(), 0);
   await checkPage(femalePage, "conversation sent and received bubbles");
   if (screenshotDir)
     await femalePage.screenshot({ path: join(screenshotDir, "meeting-summary.png") });

@@ -117,7 +117,8 @@ export function MeetingChange({
         ) : (
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
+            className="max-w-full bg-selection px-2 whitespace-normal text-selection-foreground hover:bg-accent"
             onClick={() => {
               setMessage("");
               setOpen(true);

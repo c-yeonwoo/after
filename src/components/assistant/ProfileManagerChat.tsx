@@ -19,14 +19,14 @@ export function ProfileManagerChat({ owner }: { owner: string }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="ghost" aria-label="프로필 매니저에게 물어보기" className="gap-2">
+        <Button variant="ghost" aria-label="프로필 쓰면서 하루에게 물어보기" className="gap-2">
           <MessageCircle className="size-4" aria-hidden="true" />
-          매니저
+          물어보기
         </Button>
       </DialogTrigger>
       <DialogContent className="flex h-[min(46rem,90dvh)] w-[calc(100%-1rem)] max-w-lg flex-col gap-3 overflow-hidden p-0">
         <div className="px-4 pt-5 pr-14">
-          <DialogTitle>쓰다가 막히면, 매니저에게</DialogTitle>
+          <DialogTitle>프로필, 같이 써볼까요?</DialogTitle>
           <DialogDescription className="mt-2">
             저장된 프로필을 함께 읽어요. 수정 중인 문장은 대화에 붙여 주세요. 닫아도 편집 내용은
             그대로예요.

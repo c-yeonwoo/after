@@ -1,63 +1,93 @@
 ---
-name: "After — White & Pink Concierge"
-description: "흰 행동 표면과 핑크 테두리, 따뜻한 로즈 발화로 준비하는 만남."
+name: "After 2.0 — Bloom & Peach"
+description: "열람할 수 있는 소개는 사진부터 보여주고, 다음 행동은 블룸 핑크와 피치 핑크로 안내한다."
 colors:
-  primary: "oklch(1 0 0)"
-  primary-hover: "oklch(0.97244 0.0149 356.61)"
-  primary-strong: "oklch(0.44773 0.01632 294.9)"
-  primary-foreground: "oklch(0.44773 0.01632 294.9)"
-  brand-signature: "oklch(0.74001 0.1277 10.22)"
-  brand-200: "oklch(0.82186 0.07621 14.77)"
-  brand-tint: "oklch(0.97244 0.0149 356.61)"
-  selection: "oklch(0.97244 0.0149 356.61)"
-  selection-foreground: "oklch(0.46351 0.02203 306.31)"
-  assistant-surface: "oklch(0.9820488 0.0041096 91.4458)"
-  assistant-ink: "oklch(0.35309 0.0124 273.05)"
+  primary: "oklch(0.700288 0.197765 9.22)"
+  primary-hover: "oklch(0.721104 0.180994 7.62)"
+  primary-pressed: "oklch(0.740262 0.165016 7.46)"
+  primary-strong: "oklch(0.504621 0.190575 9.14)"
+  primary-foreground: "oklch(0.29623 0.098927 5.16)"
+  brand-signature: "oklch(0.700288 0.197765 9.22)"
+  brand-200: "oklch(0.890016 0.059951 6.74)"
+  brand-tint: "oklch(0.982875 0.008929 0.12)"
+  brand-text: "oklch(0.504621 0.190575 9.14)"
+  ring: "oklch(0.504621 0.190575 9.14)"
+  selection: "oklch(0.967774 0.016639 3.65)"
+  selection-foreground: "oklch(0.504621 0.190575 9.14)"
   background: "oklch(1 0 0)"
-  foreground: "oklch(0.35309 0.0124 273.05)"
+  canvas: "oklch(0.970714 0.00265 286.35)"
+  foreground: "oklch(0.266856 0.022837 273.82)"
   card: "oklch(1 0 0)"
-  muted: "oklch(0.9820488 0.0041096 91.4458)"
-  muted-foreground: "oklch(0.5387 0.01446 271.14)"
-  border: "oklch(0.91211 0.00461 258.33)"
-  input: "oklch(0.58946 0.01122 267.3)"
-  intro-cover: "oklch(0.335 0.047 347)"
-  intro-ink: "oklch(0.981 0.006 28)"
-  intro-caption: "oklch(0.887 0.022 8)"
-  intro-action: "oklch(0.909 0.042 13)"
-  intro-action-ink: "oklch(0.28 0.043 347)"
-  reading-paper: "oklch(0.933 0.013 61)"
-  bubble-mine: "oklch(0.905 0.036 15)"
-  bubble-mine-foreground: "oklch(0.46351 0.02203 306.31)"
-  destructive: "oklch(0.493 0.1674 359)"
+  card-foreground: "oklch(0.266856 0.022837 273.82)"
+  muted: "oklch(0.948733 0.005781 264.53)"
+  muted-foreground: "oklch(0.479864 0.026495 271.67)"
+  surface-subtle: "oklch(0.948733 0.005781 264.53)"
+  secondary: "oklch(0.948733 0.005781 264.53)"
+  secondary-foreground: "oklch(0.266856 0.022837 273.82)"
+  border: "oklch(0.907666 0.00819 278.63)"
+  input: "oklch(0.603321 0.023839 268.28)"
+  field: "oklch(0.958234 0.004147 271.37)"
+  scrim: "oklch(0.18 0.02 222 / 48%)"
+  intro-cover: "oklch(1 0 0)"
+  intro-ink: "oklch(0.266856 0.022837 273.82)"
+  intro-caption: "oklch(0.479864 0.026495 271.67)"
+  intro-action: "oklch(0.700288 0.197765 9.22)"
+  intro-action-ink: "oklch(0.29623 0.098927 5.16)"
+  photo-ink: "oklch(1 0 0)"
+  photo-shade: "oklch(0.15 0.02 236 / 82%)"
+  reading-paper: "oklch(0.965112 0.03446 82.91)"
+  reading-ink: "oklch(0.439682 0.085679 70.37)"
+  assistant-surface: "oklch(1 0 0)"
+  assistant-ink: "oklch(0.266856 0.022837 273.82)"
+  bubble-mine: "oklch(0.337612 0.031542 267.27)"
+  bubble-mine-foreground: "oklch(0.986707 0.004085 301.43)"
+  destructive: "oklch(0.510709 0.180141 23.29)"
   destructive-foreground: "oklch(1 0 0)"
-  success: "oklch(0.45766 0.08285 169.76)"
-  warning: "oklch(0.508 0.089 80)"
-  dark-primary: "oklch(0.26406 0.008 264.43)"
-  dark-primary-hover: "oklch(0.29764 0.01585 312.95)"
-  dark-primary-strong: "oklch(0.94244 0.01146 308.33)"
-  dark-primary-foreground: "oklch(0.94244 0.01146 308.33)"
-  dark-brand-signature: "oklch(0.74001 0.1277 10.22)"
-  dark-brand-200: "oklch(0.82186 0.07621 14.77)"
-  dark-brand-tint: "oklch(0.32011 0.00982 260.71)"
-  dark-selection: "oklch(0.29764 0.01585 312.95)"
-  dark-selection-foreground: "oklch(0.92068 0.01606 310.1)"
-  dark-assistant-surface: "oklch(0.285 0.019 350)"
-  dark-assistant-ink: "oklch(0.96 0.002 260)"
-  dark-background: "oklch(0.19595 0.00621 271.09)"
-  dark-foreground: "oklch(0.96 0.002 260)"
-  dark-card: "oklch(0.26406 0.008 264.43)"
-  dark-muted: "oklch(0.32011 0.00982 260.71)"
-  dark-muted-foreground: "oklch(0.7981 0.01038 267.34)"
-  dark-border: "oklch(0.4 0.01 265)"
-  dark-input: "oklch(0.64 0.011 267)"
-  dark-intro-cover: "oklch(0.398 0.052 347)"
-  dark-reading-paper: "oklch(0.34 0.018 39)"
-  dark-bubble-mine: "oklch(0.387 0.044 350)"
-  dark-bubble-mine-foreground: "oklch(0.92068 0.01606 310.1)"
-  dark-destructive: "oklch(0.80379 0.12131 0.43)"
-  dark-destructive-foreground: "oklch(0.19595 0.00621 271.09)"
-  dark-success: "oklch(0.77 0.07 158)"
-  dark-warning: "oklch(0.82 0.08 82)"
+  success: "oklch(0.444952 0.093995 156.79)"
+  warning: "oklch(0.466533 0.093437 74.95)"
+  dark-primary: "oklch(0.783437 0.129458 10.3)"
+  dark-primary-hover: "oklch(0.890016 0.059951 6.74)"
+  dark-primary-pressed: "oklch(0.740262 0.165016 7.46)"
+  dark-primary-strong: "oklch(0.890016 0.059951 6.74)"
+  dark-primary-foreground: "oklch(0.29623 0.098927 5.16)"
+  dark-brand-signature: "oklch(0.783437 0.129458 10.3)"
+  dark-brand-200: "oklch(0.890016 0.059951 6.74)"
+  dark-brand-tint: "oklch(0.293292 0.042479 355.4)"
+  dark-brand-text: "oklch(0.890016 0.059951 6.74)"
+  dark-ring: "oklch(0.783437 0.129458 10.3)"
+  dark-selection: "oklch(0.318619 0.054673 0.51)"
+  dark-selection-foreground: "oklch(0.890016 0.059951 6.74)"
+  dark-background: "oklch(0.195948 0.006212 271.09)"
+  dark-canvas: "oklch(0.19742 0.012126 277.78)"
+  dark-foreground: "oklch(0.976984 0.003971 286.33)"
+  dark-card: "oklch(0.261724 0.015247 274.24)"
+  dark-card-foreground: "oklch(0.976984 0.003971 286.33)"
+  dark-muted: "oklch(0.337927 0.018027 272.21)"
+  dark-muted-foreground: "oklch(0.818018 0.018063 285.99)"
+  dark-surface-subtle: "oklch(0.337927 0.018027 272.21)"
+  dark-secondary: "oklch(0.337927 0.018027 272.21)"
+  dark-secondary-foreground: "oklch(0.976984 0.003971 286.33)"
+  dark-border: "oklch(0.407201 0.020451 274.36)"
+  dark-input: "oklch(0.667137 0.018275 271.14)"
+  dark-field: "oklch(0.311342 0.018107 276.38)"
+  dark-scrim: "oklch(0.1 0.01 222 / 66%)"
+  dark-intro-cover: "oklch(0.261724 0.015247 274.24)"
+  dark-intro-ink: "oklch(0.976984 0.003971 286.33)"
+  dark-intro-caption: "oklch(0.818018 0.018063 285.99)"
+  dark-intro-action: "oklch(0.783437 0.129458 10.3)"
+  dark-intro-action-ink: "oklch(0.29623 0.098927 5.16)"
+  dark-photo-ink: "oklch(1 0 0)"
+  dark-photo-shade: "oklch(0.15 0.02 236 / 82%)"
+  dark-reading-paper: "oklch(0.322575 0.026706 78.55)"
+  dark-reading-ink: "oklch(0.919679 0.077201 81.26)"
+  dark-assistant-surface: "oklch(0.261724 0.015247 274.24)"
+  dark-assistant-ink: "oklch(0.976984 0.003971 286.33)"
+  dark-bubble-mine: "oklch(0.384334 0.0432 266.87)"
+  dark-bubble-mine-foreground: "oklch(0.986707 0.004085 301.43)"
+  dark-destructive: "oklch(0.809196 0.108064 25.26)"
+  dark-destructive-foreground: "oklch(0.248939 0.065293 24.42)"
+  dark-success: "oklch(0.839676 0.093017 155.85)"
+  dark-warning: "oklch(0.887467 0.112943 82.28)"
 typography:
   display:
     fontFamily: '"Wanted Sans Variable", ui-sans-serif, system-ui, sans-serif'
@@ -115,9 +145,9 @@ typography:
     letterSpacing: "-0.03em"
   profile-introduction:
     fontFamily: '"Wanted Sans Variable", ui-sans-serif, system-ui, sans-serif'
-    fontSize: "1.1875rem"
-    fontWeight: 500
-    lineHeight: 1.5
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.55
   wordmark:
     fontFamily: '"Wanted Sans Variable", ui-sans-serif, system-ui, sans-serif'
     fontWeight: 650
@@ -127,20 +157,57 @@ typography:
     fontFamily: '"Wanted Sans Variable", ui-sans-serif, system-ui, sans-serif'
     fontWeight: 400
     letterSpacing: "-0.02em"
+    lineHeight: 0.95
   quote:
     fontFamily: '"Wanted Sans Variable", ui-sans-serif, system-ui, sans-serif'
     fontSize: "1rem"
     lineHeight: 1.55
+  home-greeting:
+    fontFamily: '"Wanted Sans Variable", ui-sans-serif, system-ui, sans-serif'
+    fontSize: "clamp(1.375rem, 6.2vw, 1.625rem)"
+    fontWeight: 650
+    lineHeight: 1.25
+    letterSpacing: "-0.025em"
+  home-signature:
+    fontFamily: '"Wanted Sans Variable", ui-sans-serif, system-ui, sans-serif'
+    fontSize: "0.8125rem"
+    fontWeight: 600
+  portrait-name:
+    fontFamily: '"Wanted Sans Variable", ui-sans-serif, system-ui, sans-serif'
+    fontSize: "1.5rem"
+    fontWeight: 650
+    lineHeight: 1.25
+    letterSpacing: "-0.03em"
+  portrait-age:
+    fontFamily: '"Wanted Sans Variable", ui-sans-serif, system-ui, sans-serif'
+    fontSize: "1.0625rem"
+    fontWeight: 500
+    lineHeight: 1.25
+  intro-action:
+    fontFamily: '"Wanted Sans Variable", ui-sans-serif, system-ui, sans-serif'
+    fontSize: "1rem"
+    fontWeight: 650
+  sender:
+    fontFamily: '"Wanted Sans Variable", ui-sans-serif, system-ui, sans-serif'
+    fontSize: "0.75rem"
+    fontWeight: 600
+    lineHeight: 1.5
+  app-title:
+    fontFamily: '"Wanted Sans Variable", ui-sans-serif, system-ui, sans-serif'
+    fontSize: "1.25rem"
+    fontWeight: 600
+    lineHeight: 1.4
+    letterSpacing: "-0.025em"
 rounded:
   control: "0.75rem"
   field: "0.75rem"
   surface: "1rem"
   item: "0.5rem"
-  assistant-mark: "50%"
   assistant-speech: "16px 16px 16px 5px"
   assistant-reply: "4px 16px 16px"
-  question: "12px 12px 12px 4px"
   answer: "16px 4px 16px 16px"
+  portrait: "1.375rem"
+  reason-sheet: "1.5rem 1.5rem 0 0"
 spacing:
   compact: "0.5rem"
   related: "0.75rem"
@@ -207,7 +274,7 @@ components:
   navigation:
     backgroundColor: "{colors.card}"
     textColor: "{colors.foreground}"
-    rounded: "1rem 1rem 0 0"
+    padding: "0.5rem 1.25rem"
   assistant-speech:
     backgroundColor: "{colors.assistant-surface}"
     textColor: "{colors.assistant-ink}"
@@ -216,190 +283,218 @@ components:
   assistant-dock:
     backgroundColor: "transparent"
     textColor: "{colors.foreground}"
-    padding: "0.25rem 0"
+    padding: "0.5rem 0 0.25rem"
   home-appointment:
     backgroundColor: "{colors.assistant-surface}"
-    textColor: "{colors.assistant-ink}"
+    textColor: "{colors.foreground}"
     rounded: "{rounded.surface}"
     padding: "1.25rem"
+  button-primary-pressed:
+    backgroundColor: "{colors.primary-pressed}"
+    textColor: "{colors.primary-foreground}"
+  navigation-selected:
+    backgroundColor: "{colors.selection}"
+    textColor: "{colors.selection-foreground}"
+    rounded: "{rounded.control}"
+  intro-portrait:
+    backgroundColor: "{colors.intro-cover}"
+    textColor: "{colors.intro-ink}"
+    rounded: "{rounded.portrait}"
+    padding: "0 1rem 1rem"
+  intro-identity:
+    textColor: "{colors.photo-ink}"
+    typography: "{typography.portrait-name}"
+    padding: "3.5rem 1.25rem 1rem"
+  intro-action:
+    backgroundColor: "{colors.intro-action}"
+    textColor: "{colors.intro-action-ink}"
+    rounded: "{rounded.control}"
+    padding: "0.625rem 1rem"
+    typography: "{typography.intro-action}"
+  assistant-reply:
+    backgroundColor: "{colors.assistant-surface}"
+    textColor: "{colors.assistant-ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.assistant-reply}"
+    padding: "0.75rem 0.875rem"
+  assistant-composer:
+    backgroundColor: "{colors.field}"
+    textColor: "{colors.assistant-ink}"
+    rounded: "{rounded.surface}"
+    padding: "0.375rem"
+  assistant-user-message:
+    backgroundColor: "{colors.bubble-mine}"
+    textColor: "{colors.bubble-mine-foreground}"
+    typography: "{typography.body}"
+    rounded: "{rounded.answer}"
+    padding: "0.625rem 0.875rem"
+  private-note:
+    backgroundColor: "{colors.reading-paper}"
+    textColor: "{colors.reading-ink}"
+    rounded: "{rounded.surface}"
+    padding: "0.625rem 0.75rem"
+  switch:
+    height: "44px"
+    width: "48px"
+    rounded: "{rounded.control}"
+    backgroundColor: "transparent"
 ---
 
-# Design System: After
+# Design System: After 2.0
 
 ## Overview
 
-**Creative North Star: "White & Pink Concierge"**
+**Creative North Star: "Photo-first introductions"**
 
-After pairs white action surfaces and pink outlines with warm rose conversation surfaces and a detailed adult assistant character. A personal greeting leads into the member's actual progress; compact controls and comfortable conversational text keep the next action easy to find. Korean, Latin text, and numbers share the self-hosted Wanted Sans family.
+When a member can read an introduction, their first view pairs the other person’s portrait with their name and a short passage from the profile or a grounded explanation from 하루. One filled pink action opens the full profile. An unopened introduction keeps its existing access rules and shows only the permitted preview.
 
-White is the light canvas and neutral charcoal is the dark canvas. Pink remains the brand signature in both themes; action surfaces follow the theme and action ink stays neutral and readable. Small assistant avatars identify the speaker beside conversational content; human profile photography remains contextual to the person being introduced. The user confirmed this direction on 2026-10-25 and refined conversation warmth and filled tab selection on 2026-10-27.
+The same action, selection, message and reading colors carry through onboarding, scheduling, chat, settings and management screens. A single speech mark identifies 하루. Korean, Latin text and numbers share self-hosted Wanted Sans.
 
 **Key Characteristics:**
 
-- White light-theme action surfaces, pink outlines, pale selections, and high-contrast neutral ink.
-- Warm rose assistant speech, a white light canvas, and a charcoal dark canvas.
-- Detailed adult character avatars beside assistant messages.
-- A mobile frame with stable chrome and an independently scrolling body.
-- Brief tactile feedback that respects reduced motion.
+- Member photography leads a released introduction.
+- Bloom Pink identifies primary actions in light mode and Peach Pink in dark mode. A tinted selection marks the active destination.
+- A warm note identifies private guidance inside a shared chat.
+- The mobile frame keeps controls in reach while the body scrolls.
+- Press and arrival effects respect reduced motion.
 
-This record extracts the implemented system from `src/styles.css`, `AppScreen`, `AssistantMark`, `AssistantDock`, `AssistantConversation`, the home route, profile preparation, conversation preparation, and shared controls. It records source evidence; it does not assert a completed browser or device QA pass.
+This document records the implementation in [the stylesheet](src/styles.css), [home](src/routes/home.tsx), [AppScreen](src/components/app/AppScreen.tsx), [Conversation](src/components/app/Conversation.tsx) and shared controls. The design panel uses [.impeccable/design.json](.impeccable/design.json).
 
 ## Colors
 
-The frontmatter preserves resolved OKLCH values from `src/styles.css`; it is the normative token record. `primary` names the action surface, while `brand-signature` names the pink outline/accent. Dark-prefixed entries record the actual charcoal surfaces and muted-plum selections. Runtime components use the semantic CSS variables.
+Frontmatter records the resolved OKLCH values of the CSS roles. A `dark-` prefix denotes the corresponding dark-theme value. Use semantic CSS variables at runtime so switching themes updates the whole component.
 
 ### Primary
 
-- **Action Surface** (`primary`, `primary-hover`): white actions with a pale hover in light mode; charcoal actions with a muted-plum hover in dark mode.
-- **Pink Signature** (`brand-signature`): the approved pink for primary-action outlines and small brand punctuation.
-- **Soft Pink Point** (`brand-200`): the approved smaller pink accent.
-- **Pale Pink** (`brand-tint`, `selection`): light-theme hover and selected controls. Dark selections use their actual muted-plum override.
-- **Member Rose** (`bubble-mine`): a deeper light-theme rose for member bubbles and the entire selected tab segment. Dark member bubbles and tab selection retain their muted-plum override.
-- **Action Ink** (`primary-foreground`, `primary-strong`) and **Selection Ink** (`selection-foreground`, `bubble-mine-foreground`): neutral high-contrast lettering; small links, caret, and focus use the stronger ink.
+- **Bloom Pink** (#FF5D84) fills the main action in light mode. **Peach Pink** (#FF94A5) fills it in dark mode. Both use **Cherry** (#520F26) for text and icons. Hover uses #FF6C90 in light mode and #FFCBD4 in dark mode. Both themes press to #FF7998.
+- **Strong pink** marks links, carets and small icons. The light focus ring uses #B6164D and the dark focus ring uses Peach Pink. The lightest highlight uses #FFF7F9.
+- **Selection** pairs a pink tint (#FFF0F3) with strong pink ink on active tabs, choices and switches. Dark mode uses #492631 with #FFCBD4 ink. Checked options in the introduction evidence sheet use the foreground and background pair in reverse.
 
-### Neutral
+### Neutral and supporting surfaces
 
-- **White Canvas** (`background`, `card`): the light app ground and surface; dark mode separates charcoal ground from a slightly lighter surface.
-- **Charcoal Ink** (`foreground`) and **Quiet Ink** (`muted-foreground`): primary and supporting text.
-- **Warm Speech** (`assistant-surface`, `assistant-ink`): pale rose with dark ink in light mode, dark rose with light ink in dark mode. Assistant replies remain distinct from the deeper member bubbles.
-- **Quiet Surface** (`muted`), **Soft Edge** (`border`), and **Field Edge** (`input`): quieter controls, structural edges, and visible field boundaries.
-- **Raspberry**, **Green**, and **Amber** (`destructive`, `success`, `warning`): error, success, and warning meaning.
+- **Canvas** starts at the system background near the header and settles into a cool neutral. Cards and 하루’s replies sit above it. The muted surface groups facts and secondary controls. Field fill and input edge have separate roles.
+- **Portrait** uses constant white lettering over a dark gradient in both themes. The shade deepens below the face so the name and job stay legible.
+- **Member messages** use midnight blue with near-white text. Other participants use the card surface. Warm reading paper and its contrasting label distinguish private guidance from either participant’s words.
+- **Status** uses dedicated destructive, success and warning colors. Pair the color with a clear label or icon.
 
-**The Surface and Signature Rule.** Keep action surfaces and the pink brand signature separate; use neutral high-contrast ink for text, icons, and focus.
+**The Action and Selection Rule.** Use primary fill for the next action, selection for a chosen state and member ink on member bubbles.
 
 ## Typography
 
-**Display and Body Font:** Wanted Sans Variable, with ui-sans-serif, system-ui, and sans-serif fallbacks.
-
-The official font's Unicode-range WOFF2 subsets are self-hosted with `font-display: swap`. Provenance and the SIL OFL license live in `public/fonts/wanted-sans/README.md` and `OFL.txt`. Mixed Korean, Latin, and numerals stay in the same family; Korean paragraphs use keep-all wrapping with emergency wrapping for long content.
+Wanted Sans Variable covers Korean, Latin and numerals. The official Unicode-range WOFF2 subsets use `font-display: swap`. Provenance and licensing live in [the font guide](public/fonts/wanted-sans/README.md) and [OFL.txt](public/fonts/wanted-sans/OFL.txt). Keep Korean words together and allow emergency wrapping for long content.
 
 ### Hierarchy
 
-- **Display:** the profile-preparation welcome title.
-- **Headline:** the personal home greeting and conversation-preparation title. The home greeting uses 22px at weight 650 beside the manager avatar; current status follows as a 16px semibold heading.
-- **Onboarding headline:** responsive question titles, using the existing clamp rather than a fixed headline size.
-- **Title:** topic-card headings; chrome uses the same size with semibold weight and slightly tighter tracking.
-- **Body / Supporting:** substantial human answers / assistant context and controls.
-- **Label / Micro label:** navigation, status, captions, and chips. Both existing micro scale names resolve to 12px; their line heights differ.
-- **Profile title / Introduction:** the established profile-specific size and weight variations.
-- **Wordmark / Display wordmark:** existing text utilities; they do not construct the approved logo. The logo is custom SVG geometry, independent of UI typography.
-- **Quote:** quotations, manager explanations, interview answers and chat messages use the same 16px body style with 1.55 line height. Authorship is identified by the name, quotation marks, or note surface.
-
-The global tracking is the body token. The shared headline utility uses 700 weight, 1.25 line height, and -0.02em tracking; the explicit home headline uses its own documented headline role. Button defaults use supporting-size semibold text; the large button's 15px role is retained. Existing typography values are recorded to distinguish these intentional variants from accidental drift.
+- **Display and headline** distinguish the profile preparation welcome from the conversation preparation title. Onboarding questions scale with viewport width.
+- **Home greeting** scales from 22px to 26px beneath the 13px 하루 signature. The name on a portrait uses 24px at weight 650, followed by the age at 17px and occupation at 14px.
+- **Profile title** leads the full sheet. The introduction, answers, manager explanations and member chat use the 16px reading style with 1.55 leading. Both sides of a private consultation use 16px with 1.65 leading.
+- **Title** sets preparation topics. App headers use the same 20px size at weight 600. Default buttons use 14px semibold text and large ones use 15px.
+- **Labels** identify senders, statuses and captions. The two micro scales retain distinct line heights at 12px. The wordmark text utilities remain separate from the approved SVG geometry.
 
 **The UI Family Rule.** Use self-hosted Wanted Sans for all UI copy, including profile quotations and numerals.
 
 ## Layout
 
-The customer app is a centered mobile column with a maximum width of 430px. Its frame height is `calc(100dvh - var(--keyboard-height))`; the document does not scroll. Headers, footers, and bottom navigation remain in flex flow while the main body owns scrolling. Home and the full assistant conversation keep their composer in the app footer while the body scrolls; member-chat screens may delegate scrolling to their message log. Admin layouts sit outside this mobile constraint.
+The customer app is a centered mobile column up to 430px wide. Its height is `calc(100dvh - var(--keyboard-height))`. Headers, footers and tabs stay in flex flow. Only the main body or delegated message log scrolls. Administration layouts can use the wider viewport.
 
-Align headers, body, and footers to the gutter token. Use compact/related steps within a thought and section/separation steps between thoughts. The home begins with a named greeting and brief time-aware invitation, then actual state and current-state content. The confirmed appointment is a compact warm speech surface without an assistant portrait. The assistant avatar identifies the conversation below the greeting; the shared conversation scrolls above the pinned composer. Introduction availability and meeting-time settings stay in account/preferences.
+Align header, body and footer to the 20px gutter. The header accounts for wider device insets. Use compact and related steps within a thought, then section and separation steps between thoughts. Home leads with 하루’s signature and the current state. The introduction or appointment follows when available. The shared conversation stays above the composer. Availability and time preferences live in account settings.
 
-Top safety space is `max(calc(env(safe-area-inset-top, 0px) + 0.5rem), 2.75rem)`; bottom safety space is `max(env(safe-area-inset-bottom, 0px), 2.125rem)`. At heights at or below 540px, conversation/form/onboarding screens relax these floors to the actual insets. When the keyboard-aware form container is at most 420px tall, composer recommendations hide and its textarea becomes 44px tall so the send action stays reachable. Coarse-pointer fields retain at least 16px text. Onboarding hides its footer while the keyboard is open.
+The top inset is `max(calc(env(safe-area-inset-top, 0px) + 0.5rem), 2.75rem)`. The bottom is `max(env(safe-area-inset-bottom, 0px), 2.125rem)`. At heights up to 540px, conversation, form and onboarding layouts relax the floors. At a form height up to 420px, suggestions hide and the textarea caps at 92px, or 44px with a supporting paragraph. At 360px and below the focused home composer also reclaims header and tab space. Coarse-pointer fields keep at least 16px text. Onboarding hides its footer while the keyboard is open.
 
-**The Stable Chrome Rule.** Put scrolling in the body and keep action areas in the app frame's flow; preserve the safe-area and keyboard calculations.
+**The Stable Chrome Rule.** Keep actions in the app frame’s flow and preserve the safe-area and keyboard calculations when the body scrolls.
 
 ## Elevation & Depth
 
-Tone carries most hierarchy. The card shadow token is `none`; the assistant dock now sits directly on the canvas without a surrounding card or shadow. Conversation-preparation topic surfaces retain the elevated shadow. Primary controls use a pink outline with no shadow in every state; bottom navigation retains its soft upward shadow.
+Soft shadows separate touch targets from the canvas. Keep the assistant dock open on the page. Apply depth to its bubbles, quick actions and input individually.
 
-### Shadow Vocabulary
+- **Frame** separates the mobile column from a wider viewport.
+- **Control** lifts header actions, suggestions and message bubbles. **Field** adds a shallow inset to the assistant composer.
+- **Card** groups appointments, profile sheets and the member chat composer. **Elevated** lifts portrait introductions, preparation topics and the reason sheet.
+- **Brand** combines a 1px inset edge (#E84268) with a soft outer shadow on light primary actions. The edge maintains at least 3:1 boundary contrast on white. Pressing keeps the inset edge and removes the outer shadow. Dark primary actions use the Peach Pink fill without either shadow.
+- **Dock** separates the footer or standalone tab bar. An adjacent footer and tab bar share one edge. The assistant composer footer blends into the canvas.
 
-- **Frame:** separates the centered app from a wide viewport, with its existing dark counterpart.
-- **Elevated surface:** conversation-preparation topics and the shared elevation utility; not the assistant dock.
-- **Primary control:** no shadow; the signature outline identifies the action.
-- **Tab bar:** upward separation for stable navigation.
-- **Chat composer:** the existing local composer lift.
-
-Exact shadow and motion values live in the sidecar because the frontmatter schema does not support them. Shared press feedback uses 140ms and scales to 0.98. Assistant replies move 5px over 200ms; existing content arrival uses 260ms. Tab background and ink transition over 180ms. Reduced motion suppresses the applicable arrival, tab, and press effects.
+The sidecar records exact shadow values and timings. Shared controls scale to 0.98 over 140ms. Replies arrive over 200ms from 5px below, sent messages from 8px below. Portraits fade in over 200ms. Content arrival takes 260ms, tab transitions 180ms and the landing photo reveal 420ms. Respect reduced motion for press, reply, photo, sheet and message effects.
 
 ## Shapes
 
-Controls and fields share the control radius; regular surfaces use the surface radius. The assistant avatar is circular. Status/welcome speech and replies retain directional corners. Profile questions use small neutral action ink and the answers read as open paragraphs. Quick-menu visuals are compact pills with larger touch targets.
-
-Circular back controls, progress tracks, and switch tracks remain functional exceptions to the standard control radius.
+Use 12px corners for fields and controls, 16px for ordinary surfaces, 22px for the portrait card and 24px for the top corners of the reason sheet. The image clips to the top corners of its card. Directional corners identify the speaker. The shared speech mark keeps its full silhouette. Compact quick actions, back controls and switch tracks retain their curved forms.
 
 ## Components
 
 ### Brand Logo
 
-The user approved **“이어주는 after”** on 2026-11-01: a custom monoline lowercase wordmark whose `f/t` share a connecting crossbar, with a matching standalone symbol. [brand/after-logo.json](brand/after-logo.json) is the canonical geometry; [Logo.tsx](src/components/Logo.tsx) renders generated paths from `src/lib/brandLogo.ts`. The wordmark uses the `brand-logo` / `brand-logo-sm` heights with automatic proportional width; the standalone mark uses `brand-logo-mark` size. Paths inherit `currentColor` from the theme's foreground, including the dark foreground variant. Rounded stroke caps and joins preserve the approved drawing.
+The user approved **“이어주는 after”** on 2026-11-01. It is a custom monoline lowercase wordmark whose `f/t` share a connecting crossbar, with a matching standalone symbol. [brand/after-logo.json](brand/after-logo.json) is the canonical geometry. [Logo.tsx](src/components/Logo.tsx) renders generated paths from `src/lib/brandLogo.ts`. The wordmark uses the `brand-logo` / `brand-logo-sm` heights with automatic proportional width. The standalone mark uses `brand-logo-mark` size. Paths inherit `currentColor` from the theme's foreground, including the dark foreground variant. Rounded stroke caps and joins preserve the approved drawing.
 
-Production SVGs and raster exports are regenerated together with `node scripts/generate-brand-assets.mjs`; see [the brand asset guide](docs/brand-assets.md). Fixed exports use the canonical ink on warm white or the supplied white wordmark on a dark surface. Do not substitute font text, stretch the paths, or restore the previous coral dot or `a`-ring symbol. This logo approval preserves the white/pink/warm-white UI palette, Wanted Sans UI typography, and approved detailed assistant characters.
+Production SVGs and raster exports are regenerated together with `node scripts/generate-brand-assets.mjs`. See [the brand asset guide](docs/brand-assets.md). Fixed exports use the canonical ink on warm white or the supplied white wordmark on a dark surface. Do not substitute font text, stretch the paths, or restore the previous coral dot or `a`-ring symbol.
+
+### Introductions
+
+The approved 03 composition runs the portrait across the top of a released introduction. The image uses cover cropping, centered horizontally and positioned 12% from the top. The portrait area has a responsive minimum height of `clamp(10.5rem, 32.5dvh, 18.5rem)`. At heights up to 50rem, the portrait uses `clamp(10rem, 29dvh, 15rem)` and the shell keeps the real device insets with smaller decorative margins. At heights up to 40rem, the signature and title share a line when space permits. The lower shade carries the member’s name and optional age and job. If the image is unavailable, show the person icon on the solid fallback surface.
+
+Below the photo, show the permitted profile excerpt, shared preference or reason according to the evidence available. Keep quotations distinct from 하루’s interpretation. The profile action spans the content width with a minimum height of 48px. A locked queue entry uses the plain cover, permitted reason and preview or ticket action. Keep confirmation in the introduction flow.
 
 ### Buttons
 
-Tactile and clear. The six shared variants are primary, destructive, outline, secondary, ghost, and link. Default buttons have a 44px minimum target; large buttons have a 48px minimum target and 24px horizontal padding. Primary uses the theme's action surface, neutral action ink, and a 1.5px brand-signature border through `app-primary-button`; it has no shadow. Outline uses a soft border, secondary uses the quiet surface, and ghost/link reduce emphasis.
+The shared variants are primary, destructive, outline, secondary, ghost and link. Default buttons have a 44px minimum target. Large buttons have a 48px minimum and 24px horizontal padding. Primary keeps Cherry ink across rest, hover and press. Use `--shadow-brand` at rest and on hover, then `--action-edge` on press. Outline uses a soft edge, secondary uses a muted surface and ghost or link reduce emphasis.
 
-Focus uses a visible 2px ring with a 2px offset. Shared disabled buttons switch to muted fill/text and remove shadow. Local controls such as the assistant send button retain their own implemented disabled treatment.
+Keyboard focus uses a visible 2px ring with a 2px offset on shared controls. The primary button draws the ring as an outline so it stays visible alongside the inset edge. Disabled buttons use muted fill and ink with no shadow. The assistant send control clears its fill while disabled.
 
-### Chips
+### Chips and switches
 
-Selected choices use pale pink with high-contrast selection ink in light mode, the actual muted-plum selection in dark mode, semibold weight, and a check icon. Unselected choices use the card surface and soft border. Home quick menus use 32px neutral visuals within 44px targets; they stay on one horizontally scrolling row. Preserve keyboard access and expose selection programmatically.
+Selected profile choices pair selection ink and fill with a check icon. Conversation quick actions keep 32px pills inside 44px targets on a single horizontal row. Preserve keyboard access and programmatic selection. The switch keeps a 44px target around a rounded track. Checked switches use a selection surface with a 22px contrasting thumb. The unchecked track uses the input edge. The 200ms thumb transition respects reduced motion.
 
-### Cards / Containers
+### Cards and appointments
 
-The confirmed appointment uses warm speech colors, the surface radius, and gutter padding. It contains real appointment facts and a pink-outline follow-up action, without an AI portrait. Home status and cards derive from the real server state, including loading, error, and required-action states. A short progress heading stays on the page surface instead of repeating a filled card above the appointment.
+A confirmed appointment shows real time and place data in a padded card, followed by the filled 약속 보기 action. Keep the confirmation label and omit the assistant portrait. Home must represent loading, errors and required actions from server state. The generic Card uses the card shadow. Preparation topics use the elevated shadow with indented evidence. Profile answers remain selectable paragraphs.
 
-Conversation-preparation topics use the card surface and elevated shadow. Their evidence stays an indented quotation rather than a second nested card. Profile answers use open body text without a shadow. The generic legacy Card still combines a border and framework shadow; it does not define assistant dock styling.
+### Inputs and composers
 
-### Inputs / Fields
+Shared fields are 48px high with a card surface and visible input edge. Focus updates the edge and ring. Invalid fields use the destructive role. Disabled fields retain reduced opacity.
 
-Shared inputs use a 48px height, field radius, card surface, and visible field border. Focus shifts the border to the focus color and adds the ring/offset treatment. Invalid input uses raspberry; disabled inputs retain their existing reduced opacity.
+The assistant composer uses an inset field, 6px padding and a transparent input or textarea. Suggestions scroll horizontally and update the local draft. Only explicit send starts the request. The member chat composer uses a separate card with its own send action.
 
-The deterministic-help composer uses a bordered card-surface field with 6px outer padding and a transparent inline input. The shared conversation uses a transparent two-row textarea in a bordered card-surface composer and a 44px shared primary send button. Question suggestions use the card surface, a soft outline, and 44px minimum targets; composer suggestions scroll horizontally. Typing and choosing a suggestion only update the local draft; sending requires the explicit send action. Member bubbles use deeper rose. Saved assistant answers use open text on the page surface, with a compact speaker label; temporary guidance may use the warm speech surface.
-
-Profile revision keeps the current public text in an expandable source preview, followed by the request field and two draft-only examples. Explicit AI consent stays inside the scrolling form. Only the submit button occupies the footer so the keyboard leaves room for the field on short screens. The footer disappears while a draft is pending or under review; no fixed height is reserved for an empty slot.
+Profile revision keeps the current public text in an expandable source preview, followed by the request field and two draft-only examples. Explicit AI consent stays inside the scrolling form. Only the submit button occupies the footer so the keyboard leaves room for the field on short screens. The footer disappears while a draft is pending or under review. No fixed height is reserved for an empty slot.
 
 ### Navigation
 
-Two bottom destinations, 홈 and 소개, share a full-width segmented row with gutter padding and an 8px gap. Each tab has a 48px minimum height, 20px icon beside a 14px label, and the control radius. The entire active segment uses member-bubble fill and ink with a bold label; its icon stroke strengthens from 1.7 to 2.3. Preserve the bottom inset and visible keyboard focus.
+홈 and 소개 share a segmented row with 20px gutters and an 8px gap. Each 48px minimum target pairs a 20px icon with a 14px label. The selected segment uses selection fill and ink, a bold label and a 2.3 stroke in place of the default 1.7. Expose the active route with `aria-current` and keep visible focus.
 
-On the home and introduction roots, 44px header controls expose account access and the shop for male members only, preserving the existing ticket restrictions. Direct member chat remains reachable through meeting detail and its existing opening conditions. Memory, scheduling, and assistant-chat production gates remain authoritative; visual navigation changes do not grant those capabilities.
+The home, introduction and meeting list roots offer 44px account access and a shop shortcut for male members. Direct chat remains subject to the meeting and channel opening conditions. Memory, scheduling and assistant chat keep their existing feature gates.
 
-### Switches
+### Assistant signature and conversations
 
-The shared switch keeps a 44px target around a rounded track. Its selected track uses pale selection color and its 22px thumb uses high-contrast selection ink; unchecked track uses the input token. Focus remains visible and the existing 200ms thumb transition respects reduced motion.
+하루 uses the same [Bloom Pink speech mark and white ft monogram](src/assets/concierge/after-voice.svg) for every member. Introduce “나의 AI 연애 비서, 하루” at first contact and use “하루” in replies. The default mark is 40px, the home signature 26px and the reply mark 32px. Beside a text label the mark is decorative. Keep the 애프터 운영팀 identity separate.
 
-### Assistant Signature
+After consent, the compact home heading links to the full conversation. The full conversation shows state-dependent quick actions and retains memory navigation. Deterministic quick help and the shared private conversation reflect actual member state. Home and full-page conversation reuse the same record and feature gates. The counterpart chat offers a separate personal-assistant link only when enabled. Private answers never become shared chat messages.
 
-The default signature is a 40px circular crop of the user-approved detailed adult character asset. Female members see the male assistant asset; male members see the female assistant asset. Source assets live in `src/assets/concierge/` and are imported by `AssistantMark`; Vite emits content-hashed URLs under `/assets/` for immutable browser caching. When member gender is unavailable, the existing MessageCircleHeart icon is the fallback. The avatar is decorative alongside the assistant's text identity and does not impersonate the counterpart.
+In shared chat, the private note uses the warm reading surface and 하루 mark. Member messages occupy up to 76% of the log width. Consecutive messages from one sender less than five minutes apart on the same day form a group with one closing timestamp. At short heights the itinerary and guidance can scroll together above the log.
 
-Preserve the supplied detailed v2 character artwork. Cropping and sizing may serve the interface; do not redraw, simplify, stylize, or artistically transform the approved character. The profile-preparation welcome currently overrides the default mark to 56px; it is a local welcome treatment, not a larger appointment portrait.
+### Profile questions and answers
 
-The compact home greeting pairs the manager portrait with the salutation. The compact identity row includes the single full-conversation link. Home exposes three quick actions after consent; the full conversation retains the complete action set and memory navigation. Deterministic quick help and the shared private conversation reflect actual member state; home and full-page conversation reuse the same record and feature gates. The counterpart chat offers a separate personal-assistant link only when enabled; private answers never become shared chat messages.
-
-### Profile Question and Answer
-
-Questions are compact neutral-ink prompts at supporting size, 700 weight, and keep-all wrapping. Answers are open paragraphs at body size/line height, preserve line breaks, and remain selectable. Manager explanations are synthesized notes, visually separate from the member's approved story. Exact source quotations remain internal validation metadata; do not repeat them in the note or add native disclosure triangles.
+The shared question uses 14px strong ink at weight 700. In a counterpart profile it uses quieter ink at weight 500. Preserve answer line breaks and selectable text. A single photo uses a full-width 4:3 tile. Several photos use square tiles at 78% width. Keep manager commentary and the member’s approved story separately attributed.
 
 ## Do's and Don'ts
 
 ### Do
 
-- Do separate the white/charcoal action surface from the pink brand outline and use semantic theme variables.
-- Do preserve the supplied detailed adult assistant artwork and the member-to-assistant gender mapping.
-- Do preserve visible keyboard focus, 44px control targets, and reduced-motion behavior.
-- Do keep the stable app chrome, safe areas, and keyboard-aware body scrolling.
-- Do use the same body type for members and their manager.
-- Do derive status titles and appointment facts from real state and retain existing capability gates.
+- Do use the same semantic action and selection pairs across light and dark themes.
+- Do show a portrait only for a member whose profile the viewer may read.
+- Do use the same 하루 speech mark for every member.
+- Do preserve visible keyboard focus, 44px control targets and reduced-motion behavior.
+- Do keep the stable app frame, safe areas and keyboard-aware body scrolling.
+- Do derive status, appointment facts and available actions from actual state.
 
 ### Don't
 
-- Don't use pale pink as text, icon, or focus ink; preserve neutral readable ink on warm assistant reading surfaces.
-- Don't redraw, artistically simplify, or transform the approved detailed v2 character assets.
-- Don't put an AI portrait into the compact appointment card or impersonate a counterpart's message.
-- Don't introduce decorative eyebrow labels above already clear titles.
-- Don't wrap supporting evidence in another card inside a topic card.
-- Don't treat the legacy generic Card or a removed dock shadow as assistant defaults.
+- Don't expose a locked name or photo, including a blurred preview.
+- Don't use action fill for member messages or tab selection.
+- Don't substitute text for the approved logo or remove the ft monogram from the speech mark.
+- Don't present private advice as the counterpart’s message or add a portrait to a confirmed appointment.
+- Don't add decorative labels above clear titles or nested cards around supporting evidence.
 
 ### Introduction workflow clarity — approved 2026-10-31
 
-The home uses a white base and a warm neutral assistant surface, with pink limited to
-brand details, light user messages, and short evidence highlights. The introduction
-preview pairs a 4:5 thumbnail with the name, job and profile action on a deep plum surface. Show one reading cue: a grounded manager reason if available, otherwise a short member quotation. The evidence sheet holds the full explanation and preference controls.
-The active bottom tab uses a neutral selected segment. Preserve all photo permissions;
-a man’s unopened paid teaser still does not reveal a name or photo.
+The 2.0 portrait layout supersedes the earlier thumbnail and cover treatment. The evidence sheet retains full explanations and preference controls. All photo permissions remain in force. A man’s unopened paid teaser still hides the name and photo.
 
 The introduction workflow is female interest → curated male queue → male profile
 opening → male date/place request → female acceptance → confirmed appointment.
@@ -416,34 +511,17 @@ compatibility or inferred relationship success. Missing data never becomes a zer
 
 ### Manager profile note — 2026-10-31
 
-The approved interview appears once under “직접 들려준 이야기”. A separate neutral
-manager note contains a brief synthesis, grounded connections, and genuine differences
-to explore. Internal evidence quotes never appear as repeated lists, underlines or
-native details/summary controls. Show the first observation immediately. Additional analysis is available on request. Use 16px body text with 1.55 leading. Profile facts use a quiet grouped surface;
-remove thin dividing rules. Failed generation offers an explicit retry rather than
-reciting the interview. Existing source, consent, payment and appointment gates remain.
+Keep the approved interview in a single section. The manager note synthesizes grounded connections and genuine differences to explore. Show the first observation immediately and make additional analysis available on request. Keep internal validation quotes out of repeated lists and disclosure widgets. Where permitted, the evidence sheet may highlight a source passage. Use 16px reading text with 1.55 leading. Failed generation offers an explicit retry. Preserve source, consent, payment and appointment gates.
 
 ### Manager conversation messages — 2026-10-31
 
-Home's latest turn, the full conversation, and workflow guidance use the same
-`ManagerMessage` signature: the approved 32px gender-specific character beside a
-12px sender label, a quiet assistant-surface bubble, and the timestamp outside the
-bubble. Both participants use 16px text with 1.65 leading. User messages fit their
-content, align right, and stop at 87% width. Long unformatted manager paragraphs
-may wrap into sentence groups with 10px separation; preserve the complete text,
-explicit line breaks, lists and quoted wording. This is presentation only, without
-new model requests, persistence changes, truncation or disclosure controls.
+The shared 하루 mark supersedes the earlier character mapping. Home, full conversation and workflow guidance use `ManagerMessage` with a 32px mark, a 12px sender label, a card-colored reply and an external timestamp when present. Both participants use 16px text with 1.65 leading. Member bubbles align right and stop at 87% width. Long unformatted replies may separate sentence groups by 10px. Preserve complete text, explicit line breaks, lists and quoted wording without additional requests, persistence changes or truncation.
 
 ### Warm-white surfaces and simplified entry points — 2026-10-31
 
-White remains the main canvas. The user approved #FAF9F6 for quiet light-theme
-container/input/icon surfaces, replacing the repeated #F3F4F5-like cool gray.
-Manager bubbles share this warm-white role. Pink still means a selected choice or
-the member's own message; text, semantic warnings, errors, and dark-theme roles
-keep their existing contrast. Do not make every surface pink.
+The 2.0 palette supersedes the color decisions of 2026-10-25, 2026-10-27 and 2026-10-31. The filled active segment and simplified entry points remain. The 2026-11-01 logo approval still governs artwork.
 
 The account header is the single profile entry on My Page. Full manager chat keeps
-conversation first: settings live in the header, with history deletion and existing
-legacy preferences on that settings screen. Return goes directly to chat. These
-are presentation/navigation cuts, not removed capabilities. Keep approval gates
+conversation first. Settings live in the header, with history deletion and existing
+legacy preferences on that settings screen. Return goes directly to chat. Keep approval gates
 for public profile changes, paid actions, accepting appointments, and deletion.

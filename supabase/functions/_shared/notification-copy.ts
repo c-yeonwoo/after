@@ -127,7 +127,7 @@ export function notificationCopy(
     case "second_date_update":
       return {
         title: "두 번째 약속 소식",
-        body: "매니저가 정리한 일정을 확인해 주세요.",
+        body: "약속 상세에서 달라진 내용을 확인해 주세요.",
         path: m ? `/feedback?meetingId=${m}` : "/home",
       };
     case "feedback_followup":

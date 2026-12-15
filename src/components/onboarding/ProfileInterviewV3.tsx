@@ -403,7 +403,7 @@ export function ProfileInterviewV3({
     title: string,
     description: string,
     children: ReactNode,
-    eyebrow = "매니저와 프로필 준비",
+    eyebrow = "하루와 프로필 준비",
   ) => (
     <StepShell
       assistant
@@ -478,7 +478,7 @@ export function ProfileInterviewV3({
   if (data.stage === "start")
     return shell(
       "내 이야기를 시작해 볼까요?",
-      "세 가지 이야기를 들려주세요. 소개글로 다듬고 함께 확인해요.",
+      "세 가지 이야기를 들려주세요. 소개글 초안을 읽고 공개할 답을 직접 고를 수 있어요.",
       <>
         {data.story ? (
           <p className="mb-5 text-sm text-muted-foreground">

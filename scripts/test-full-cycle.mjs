@@ -264,7 +264,7 @@ async function signup(person, i) {
     await page.goto(`${base}/invite#${free}`);
     await page.getByRole("heading", { name: "애프터 베타에 초대해요" }).waitFor();
     await page
-      .getByText("프로필이 승인되면 매니저가 첫 소개를 준비해요.", { exact: false })
+      .getByText("프로필이 승인되면 하루가 첫 소개를 준비해요.", { exact: false })
       .waitFor();
     await page.getByRole("button", { name: "초대로 가입하기" }).click();
   } else {
@@ -319,7 +319,7 @@ async function signup(person, i) {
     `0100000008${i}`,
   );
   await page.getByRole("button", { name: "인증 없이 계속" }).click();
-  await page.getByRole("heading", { name: "내 매니저가 생겼어요." }).waitFor();
+  await page.getByRole("heading", { name: "나의 AI 연애 비서, 하루" }).waitFor();
   await page.getByRole("button", { name: "프로필 준비 시작", exact: true }).click();
   await page.getByRole("heading", { name: "어떤 모습으로 소개할까요?" }).waitFor();
   const image = await page.evaluate((name) => {
@@ -461,8 +461,8 @@ async function openAndRequest(male, beta = false, expectedReason) {
   const page = male.page;
   await page.goto(`${base}/home`);
   await waitForHome(page);
-  await page.getByLabel("매니저에게 물어볼 내용").fill("소개 보여줘");
-  await page.getByRole("button", { name: "매니저에게 질문하기" }).click();
+  await page.getByLabel("하루에게 물어볼 내용").fill("소개 보여줘");
+  await page.getByRole("button", { name: "하루에게 질문하기" }).click();
   await page
     .locator(".assistant-reply")
     .getByRole("link", { name: "소개 확인하기", exact: true })
@@ -665,7 +665,7 @@ try {
     const scheduled = row.locator("time");
     await scheduled.waitFor();
     await page.goto(base + "/home");
-    const update = page.getByRole("region", { name: "매니저 확인 소식" });
+    const update = page.getByRole("region", { name: "첫 소개 준비 소식" });
     await update.getByText(message, { exact: true }).waitFor();
     const time = update.locator(".home-check-time time");
     assert.equal(await time.getAttribute("datetime"), await scheduled.getAttribute("datetime"));
@@ -675,7 +675,12 @@ try {
   await check("woman revisits after the worklist records her public profile review", async () => {
     await ap.goto(base + "/admin/photos");
     await approvePhotos(ap, f1);
-    await revisitFirstWait(f1, "profile", "공개 프로필을 읽어봤어요.", "female-first-intro-wait");
+    await revisitFirstWait(
+      f1,
+      "profile",
+      "운영팀이 공개 프로필을 확인했어요.",
+      "female-first-intro-wait",
+    );
   });
   await check("operator approves all five photo sets in UI", async () => {
     await ap.goto(base + "/admin/photos");
@@ -698,7 +703,7 @@ try {
     await revisitFirstWait(
       m1,
       "preferences",
-      "어떤 만남을 선호하는지 살펴봤어요.",
+      "운영팀이 만남 선호를 확인했어요.",
       "male-first-intro-wait",
     );
     await m1.page.getByText("첫 인사, 어디서 시작할까요?", { exact: true }).click();
@@ -719,7 +724,7 @@ try {
     await row.getByRole("button", { name: "예약 해제" }).waitFor({ state: "hidden" });
     await m1.page.reload();
     await m1.page.getByText("다음 확인 시각은 아직 정해지지 않았어요.").waitFor();
-    await m1.page.getByText("어떤 만남을 선호하는지 살펴봤어요.").waitFor();
+    await m1.page.getByText("운영팀이 만남 선호를 확인했어요.").waitFor();
   });
   let mfaSecret;
   await check(
@@ -829,7 +834,7 @@ try {
         })
         .waitFor();
       assert.equal(await m1.page.locator(".home-greeting h1").innerText(), headline);
-      await m1.page.getByLabel("매니저에게 물어볼 내용").waitFor();
+      await m1.page.getByLabel("하루에게 물어볼 내용").waitFor();
       assert.equal(await m1.page.getByRole("switch").count(), 0);
     } finally {
       // An assertion failure must not leave every later cycle with a forced outage.
@@ -864,9 +869,9 @@ try {
       } finally {
         if (originalViewport) await f.page.setViewportSize(originalViewport);
       }
-      assert.equal(await f.page.getByRole("region", { name: "매니저 확인 소식" }).count(), 0);
-      await f.page.getByLabel("매니저에게 물어볼 내용").fill("티켓 구매하고 싶어");
-      await f.page.getByRole("button", { name: "매니저에게 질문하기" }).click();
+      assert.equal(await f.page.getByRole("region", { name: "첫 소개 준비 소식" }).count(), 0);
+      await f.page.getByLabel("하루에게 물어볼 내용").fill("티켓 구매하고 싶어");
+      await f.page.getByRole("button", { name: "하루에게 질문하기" }).click();
       await f.page
         .getByText("현재 여성 회원에게 티켓 구매를 요청하지 않아요.", { exact: false })
         .waitFor();
@@ -877,15 +882,15 @@ try {
           .count(),
         0,
       );
-      await f.page.getByLabel("매니저에게 물어볼 내용").fill("호감 보내줘");
-      await f.page.getByRole("button", { name: "매니저에게 질문하기" }).click();
+      await f.page.getByLabel("하루에게 물어볼 내용").fill("호감 보내줘");
+      await f.page.getByRole("button", { name: "하루에게 질문하기" }).click();
       await f.page
         .locator(".assistant-reply")
         .getByRole("link", { name: "소개 확인하기", exact: true })
         .click();
       await f.page.waitForURL((url) => url.pathname === "/intro");
       if (f === f1) {
-        await f.page.getByRole("button", { name: /매니저의 소개 이유.*소개 이유 자세히/s }).click();
+        await f.page.getByRole("button", { name: /이분을 소개한 이유.*소개 이유 자세히/s }).click();
         const panel = f.page.getByRole("dialog");
         await panel.getByRole("button", { name: "와닿았어요", exact: true }).click();
         await panel.getByText("의견을 남겼어요.").waitFor();
@@ -1192,7 +1197,7 @@ try {
       const before = queued();
       await m1.page.getByRole("button", { name: "소개 이유 자세히", exact: true }).click();
       const panel = m1.page.getByRole("dialog");
-      await panel.getByText("운영 매니저가 두 프로필을 검토해 남긴 소개예요.").waitFor();
+      await panel.getByText("애프터 운영팀이 이번 소개를 위해 확인한 내용이에요.").waitFor();
       await panel.getByRole("button", { name: "잘 모르겠어요", exact: true }).click();
       await panel.getByText("의견을 남겼어요.").waitFor();
       await panel.getByRole("radio", { name: "가리지 않아요" }).check();

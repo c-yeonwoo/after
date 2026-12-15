@@ -86,7 +86,7 @@ export function AssistantActions({
           case "schedule":
             return (
               <Link key={action} className={style} to="/assistant-schedule">
-                {content("매니저와 일정 정리")}
+                {content("하루와 일정 정리")}
               </Link>
             );
           case "availability":
@@ -111,6 +111,12 @@ export function AssistantActions({
             return (
               <Link key={action} className={style} to="/assistant" search={{ panel: "memory" }}>
                 {content("기억 관리")}
+              </Link>
+            );
+          case "privacy":
+            return (
+              <Link key={action} className={style} to="/privacy">
+                {content("개인정보 처리방침")}
               </Link>
             );
           case "support":

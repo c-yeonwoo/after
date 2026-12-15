@@ -198,8 +198,8 @@ function SupportContent({
       <SupportSection title="1:1 문의">
         <p>
           {meetingId
-            ? "이 약속의 일정이나 장소가 막혔다면 알려주세요. 운영팀이 확인하고 이 화면에서 답합니다."
-            : "가입, 소개, 결제 문제를 남기면 이 화면에서 답변을 확인할 수 있습니다."}
+            ? "이 약속의 일정이나 장소가 고민이라면 알려주세요. 애프터 운영팀이 여기서 답해요."
+            : "가입, 소개, 결제에 관해 남겨주세요. 애프터 운영팀이 여기서 답해요."}
         </p>
         {ready && signedIn ? (
           <form onSubmit={(event) => void submit(event)} className="space-y-3">

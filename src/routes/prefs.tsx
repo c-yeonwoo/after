@@ -258,7 +258,9 @@ function PrefsPage() {
                     "flex min-h-11 items-center justify-center rounded-xl text-sm tabular-nums transition-colors",
                     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                     !d.selectable && "text-muted-foreground/35",
-                    d.selectable && !on && "bg-card text-foreground hover:bg-primary-hover",
+                    d.selectable &&
+                      !on &&
+                      "bg-card text-foreground hover:bg-accent hover:text-accent-foreground",
                     on &&
                       "bg-selection font-semibold text-selection-foreground ring-2 ring-inset ring-ring",
                   )}

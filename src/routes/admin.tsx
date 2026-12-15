@@ -197,7 +197,7 @@ function Shell({ children, showTabs }: { children: React.ReactNode; showTabs: bo
     표를 보기에 나쁘고, 운영자는 데스크톱에서 본다.
   */
   return (
-    <div className="app-form-screen flex h-dvh bg-background">
+    <div className="app-screen app-form-screen flex h-dvh bg-background">
       {showTabs ? (
         <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-card px-4 pb-5 pt-6 lg:flex">
           <div className="flex items-center gap-3 px-2">

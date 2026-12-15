@@ -127,7 +127,7 @@ export function SafetyMenu({
           <AlertDialogHeader>
             <AlertDialogTitle>무엇이 문제였나요?</AlertDialogTitle>
             <AlertDialogDescription>
-              운영자가 확인합니다. 신고하시면{" "}
+              애프터 운영팀이 확인해요. 신고하시면{" "}
               <b className="font-semibold text-foreground">{targetName}님과는 즉시 차단됩니다</b> —
               다시 소개되지 않고 잡혀 있던 약속도 취소됩니다.
               <br />

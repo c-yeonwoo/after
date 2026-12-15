@@ -1,11 +1,12 @@
 import { useMemo, type ReactNode } from "react";
 import { AssistantMark } from "./AssistantMark";
 import { managerParagraphs } from "@/lib/managerParagraphs";
+import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
 export function ManagerMessage({
   text,
-  label = "내 매니저",
+  label = BRAND.assistantName,
   children,
   footer,
   className,

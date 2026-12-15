@@ -118,10 +118,20 @@ function audit(themeName, block) {
   const cover = toS(parseOklch(tokenRaw("intro-cover")));
   const paper = toS(parseOklch(tokenRaw("reading-paper")));
   const action = toS(parseOklch(tokenRaw("intro-action")));
+  // 밝은 모드의 버튼 외곽은 고정 1px 안쪽 선이다. 선이 없는 테마에서는 배경색으로 판정한다.
+  const edge = tokenRaw("action-edge");
+  const inset = edge?.match(/^inset 0 0 0 1px (var\(--[a-z0-9-]+\))$/);
+  const hasEdge = inset && tokenRaw("shadow-brand")?.startsWith("var(--action-edge),");
+  const edgeColor = hasEdge ? toS(parseOklch(inset[1])) : null;
   chk("새 소개 본문 / 표지", cr(toS(parseOklch(tokenRaw("intro-ink"))), cover), 4.5);
   chk("새 소개 보조 글자 / 표지", cr(toS(parseOklch(tokenRaw("intro-caption"))), cover), 4.5);
   chk("새 소개 행동 글자 / 버튼", cr(toS(parseOklch(tokenRaw("intro-action-ink"))), action), 4.5);
-  chk("새 소개 버튼 / 표지", cr(action, cover), 3);
+  chk("새 소개 버튼 외곽 / 표지", cr(edgeColor ?? action, cover), 3);
+  for (const state of ["primary", "primary-hover", "primary-pressed"]) {
+    const boundary = edgeColor ?? toS(parseOklch(tokenRaw(state)));
+    chk(`${state} 외곽 / 화면 바탕`, cr(boundary, toS(parseOklch(tokenRaw("canvas")))), 3);
+    chk(`${state} 외곽 / 카드`, cr(boundary, card), 3);
+  }
   chk("매니저 보조 글자 / 메모", cr(strong, paper), 4.5);
   console.log(`새 소개 표지 / 홈 배경 면 대비: ${cr(cover, bg).toFixed(2)}:1`);
 
@@ -140,11 +150,11 @@ function audit(themeName, block) {
     cr(toS(parseOklch(tokenRaw("primary-hover"))), primaryFg),
     4.5,
   );
-  // Switch uses selection-foreground when checked and background when unchecked.
-  // Those are distinct roles from the outlined primary button's label.
+  chk("누른 버튼 / 글자", cr(toS(parseOklch(tokenRaw("primary-pressed"))), primaryFg), 4.5);
+  // The switch uses selection-foreground when checked and background when unchecked.
   chk("스위치 손잡이 / 꺼진 트랙", cr(bg, toS(parseOklch(tokenRaw("input")))), 3);
 
-  console.log("\n── 선택 역할: 연한 핑크 표면 (4.5) ──");
+  console.log("\n── 선택 역할: 활성 표면 (4.5) ──");
   const selection = toS(parseOklch(tokenRaw("selection")));
   const selectionFg = toS(parseOklch(tokenRaw("selection-foreground")));
   chk("선택한 항목 / 선택 글자", cr(selection, selectionFg), 4.5);
@@ -173,6 +183,14 @@ function audit(themeName, block) {
   const mutedFg = toS(parseOklch(tokenRaw("muted-foreground")));
   const muted = toS(parseOklch(tokenRaw("muted")));
   console.log("\n── 본문·보조 글자 (4.5) ──");
+  const canvas = toS(parseOklch(tokenRaw("canvas")));
+  const field = toS(parseOklch(tokenRaw("field")));
+  chk("본문 / 화면 바탕", cr(fg, canvas), 4.5);
+  chk("보조 글자 / 화면 바탕", cr(mutedFg, canvas), 4.5);
+  chk("입력 안내 / 대화 입력칸", cr(mutedFg, field), 4.5);
+  chk("비공개 조언 / 메모", cr(toS(parseOklch(tokenRaw("reading-ink"))), paper), 4.5);
+  chk("누른 상태와 기본 상태 구분", cr(primary, toS(parseOklch(tokenRaw("primary-pressed")))), 1.1);
+  chk("입력 경계 / 화면 바탕", cr(toS(parseOklch(tokenRaw("input"))), canvas), 3);
   chk("foreground / 배경", cr(fg, bg), 4.5);
   chk("foreground / 카드", cr(fg, card), 4.5);
   chk("muted-foreground / 배경", cr(mutedFg, bg), 4.5);
@@ -197,8 +215,12 @@ function audit(themeName, block) {
   );
 }
 
-audit("라이트 — 화이트 · 핑크 테두리", lightBlock);
-audit("다크 — 차콜", darkBlock);
+const ramp = Array.from({ length: 10 }, (_, i) =>
+  hex(toS(parseOklch(tokenRaw("brand-" + (i ? i * 100 : 50))))),
+);
+if (new Set(ramp).size !== ramp.length) throw new Error("브랜드 색상 단계가 중복됩니다");
+audit("라이트 — 블룸 핑크", lightBlock);
+audit("다크 — 피치 핑크", darkBlock);
 
 console.log(fails === 0 ? "\n✅ 전부 통과" : `\n❌ ${fails}건 실패`);
 process.exit(fails === 0 ? 0 : 1);

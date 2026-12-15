@@ -11,6 +11,7 @@ import { AssistantActions } from "@/components/assistant/AssistantActions";
 import { AssistantPrompts } from "@/components/assistant/AssistantPrompts";
 import { AssistantTextarea } from "@/components/assistant/AssistantTextarea";
 import { privateAssistantSafety } from "../../../supabase/functions/_shared/assistant-private";
+import { BRAND } from "@/lib/brand";
 import { assistantIntent } from "@/lib/assistant";
 import {
   assistantReply,
@@ -257,7 +258,7 @@ export function AssistantConversation({
             : code === "daily_limit" || code === "limit"
               ? "오늘 이용 한도에 도달했어요. 잠시 쉬었다 다시 찾아주세요."
               : code === "not_configured"
-                ? "지금은 매니저 상담을 연결할 수 없어요. 입력한 내용은 그대로예요. 잠시 뒤 다시 시도해 주세요."
+                ? "지금은 상담을 연결할 수 없어요. 입력한 내용은 그대로예요. 잠시 뒤 다시 시도해 주세요."
                 : code === "quality_failed"
                   ? "조언을 점검하는 중 표현이 맞지 않아 보여드리지 않았어요. 질문을 조금 바꿔 다시 물어봐 주세요."
                   : "요청이 완료됐는지 확인하지 못했어요. 다시 보내기 전에 ‘상태 다시 확인’을 눌러 주세요.",
@@ -416,7 +417,7 @@ export function AssistantConversation({
               }}
             >
               <label className="min-w-0 flex-1">
-                <span className="sr-only">매니저에게 상담할 내용</span>
+                <span className="sr-only">하루에게 상담할 내용</span>
                 <AssistantTextarea
                   inputRef={inputRef}
                   name="question"
@@ -459,7 +460,11 @@ export function AssistantConversation({
           {showIdentity ? <AssistantMark /> : null}
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold">
-              {showIdentity ? "애프터 매니저" : data?.turns.length ? "최근 대화" : "이야기 나누기"}
+              {showIdentity
+                ? BRAND.assistantName
+                : data?.turns.length
+                  ? "최근 대화"
+                  : "이야기 나누기"}
             </h2>
             {showIdentity ? (
               <p className="mt-1 text-xs text-muted-foreground">
@@ -515,7 +520,7 @@ export function AssistantConversation({
           <p role="status">
             {live.isError || live.isPaused
               ? "연결을 확인하고 다시 불러와 주세요."
-              : "내 매니저를 불러오고 있어요…"}
+              : "대화를 불러오고 있어요…"}
           </p>
           <Button variant="outline" className="mt-4" onClick={() => void live.refetch()}>
             상태 다시 확인
@@ -608,10 +613,11 @@ export function AssistantConversation({
               {shownTurns.length === 0 ? (
                 !compact && data.flags.chat ? (
                   <ManagerMessage
+                    label={BRAND.assistantIntro}
                     text={
                       embedded
                         ? "어떤 표현이 고민인가요? 다듬고 싶은 문장을 보내주면 함께 읽어볼게요."
-                        : "첫 만남, 어떤 점이 신경 쓰이나요?"
+                        : `${me?.id === owner && me.name?.trim() ? me.name.trim() + "님, " : ""}처음 만난 자리에서 어떤 순간에 마음이 조금 놓이세요?`
                     }
                   />
                 ) : null
@@ -631,7 +637,7 @@ export function AssistantConversation({
                             ? "프로필 반영 완료"
                             : turn.kind === "schedule_applied"
                               ? "일정 반영 완료"
-                              : "내 매니저"
+                              : BRAND.assistantName
                         }
                         text={
                           turn.answer ??
@@ -687,7 +693,7 @@ export function AssistantConversation({
             </>
           ) : (
             <>
-              <h2 className="text-lg font-semibold">매니저가 기억하는 나</h2>
+              <h2 className="text-lg font-semibold">하루가 기억하는 나</h2>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 내가 기억해 달라고 한 내용이에요. 90일 동안 내 상담에서만 참고해요.
               </p>
@@ -848,7 +854,7 @@ export function AssistantConversation({
                   ? "상담 기록을 모두 지워요. 따로 승인한 기억은 남아요."
                   : erase === "consent"
                     ? "동의를 철회하고 상담과 기억을 모두 지워요."
-                    : "매니저가 이 기억을 더 이상 참고하지 않아요. 대화 기록과 다른 기억은 그대로 남아요."}{" "}
+                    : "하루가 이 기억을 더 이상 참고하지 않아요. 대화 기록과 다른 기억은 그대로 남아요."}{" "}
                 {typeof erase === "object" ? null : "지운 기록은 되돌릴 수 없어요."}
               </p>
               <div className="mt-4 flex gap-2">

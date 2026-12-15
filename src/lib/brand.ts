@@ -1,11 +1,18 @@
+import {
+  ASSISTANT_INTRO,
+  ASSISTANT_NAME,
+} from "../../supabase/functions/_shared/assistant-identity";
+
 /** Customer-facing identity. Technical identifiers and the current domain stay separate. */
 export const BRAND = {
   name: "애프터",
   nameEn: "after",
   domain: "aftersunset.kr",
 
+  assistantName: ASSISTANT_NAME,
+  assistantIntro: ASSISTANT_INTRO,
   tagline: "하루 끝에, 설레는 시작.",
-  description: "나를 알아가는 개인 소개 매니저. 잘 맞는 사람을 소개하고, 만날 약속까지 함께합니다.",
+  description: `${ASSISTANT_INTRO}. 내 취향을 바탕으로 한 사람씩 소개하고 만날 약속까지 함께 준비해요.`,
 } as const;
 
 export const AFTER_LIKE_GUIDE =
@@ -180,12 +187,11 @@ export function isCompanyEmail(email: string) {
 export const FEATURES = [
   {
     id: "verify",
-    title: "나를 알아가는 매니저",
+    title: ASSISTANT_INTRO,
     body: "나의 이야기와 만남 선호를 바탕으로, 잘 맞을 만한 사람을 함께 찾아요.",
   },
   {
     id: "profile",
-    // PRD 비목표: "AI" 표기를 쓰지 않는다 (F2 — 표기는 "인터뷰")
     title: "인터뷰 프로필",
     body: "사진과 짧은 답변으로, 말투가 드러나는 소개글을 함께 만듭니다.",
   },

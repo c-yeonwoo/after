@@ -61,7 +61,7 @@ function OwnProfileCoaching({
           className="assistant-suggestion inline-flex items-center"
           onClick={() => setAssistantDraft(me.id, ask)}
         >
-          매니저에게 물어보기
+          하루에게 물어보기
         </Link>
       ) : coaching.improvement ? (
         <Link to="/profile-edit" className="assistant-suggestion inline-flex items-center">
@@ -106,7 +106,7 @@ function MemberManagerIntroduction({
       <div className="flex items-center gap-2.5">
         {signature}
         <h3 id={id} className="text-base font-semibold">
-          매니저가 본 이분
+          하루가 읽은 프로필
         </h3>
       </div>
       {visible ? (
@@ -121,7 +121,7 @@ function MemberManagerIntroduction({
                 onClick={() => setExpanded(!expanded)}
                 className="inline-flex min-h-11 items-center gap-1 text-sm font-medium"
               >
-                {expanded ? "해설 접기" : "매니저 해설 더 보기"}
+                {expanded ? "해설 접기" : "해설 더 보기"}
                 <ChevronDown
                   aria-hidden="true"
                   className={expanded ? "size-4 rotate-180" : "size-4"}

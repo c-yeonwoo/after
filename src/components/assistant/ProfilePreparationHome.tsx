@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { AssistantMark } from "./AssistantMark";
 import { accountChecksComplete } from "@/lib/assistant";
 import { carrierIdentityEnabled } from "@/lib/carrierIdentity";
+import { BRAND } from "@/lib/brand";
 import type { Profile } from "@/lib/api";
 
 export function ProfilePreparationHome({ profile }: { profile: Profile }) {
@@ -14,11 +15,11 @@ export function ProfilePreparationHome({ profile }: { profile: Profile }) {
       <div className="assistant-welcome">
         <AssistantMark className="size-14" />
         <h2 className="mt-5 text-[1.875rem] font-bold leading-[1.25] tracking-tight break-keep">
-          {checked ? "반가워요. 어떤 분인지 들려주세요." : "먼저 계정을 확인할게요."}
+          {checked ? BRAND.assistantIntro : "먼저 계정을 확인할게요."}
         </h2>
         <p className="mt-3 text-base leading-relaxed text-muted-foreground">
           {checked
-            ? "사진과 짧은 이야기로 나다운 프로필을 만들어요."
+            ? "반가워요. 어떤 분인지 들려주시면 함께 프로필을 만들어 볼게요."
             : "약관과 인증을 마치면 프로필을 준비해요."}
         </p>
       </div>
@@ -27,7 +28,7 @@ export function ProfilePreparationHome({ profile }: { profile: Profile }) {
           <span className="assistant-step-icon">{checked ? <Check /> : <UserRound />}</span>
           <div>
             <strong>계정 확인</strong>
-            <p>{checked ? "이메일·휴대폰 확인 완료" : "약관 동의와 인증부터"}</p>
+            <p>{checked ? "가입 확인 완료" : "약관 동의와 인증부터"}</p>
           </div>
         </li>
         <li>
@@ -51,7 +52,7 @@ export function ProfilePreparationHome({ profile }: { profile: Profile }) {
       </ol>
       <Button asChild size="lg" className="mt-7 w-full">
         <Link to="/signup" search={{ prepare: true }}>
-          {checked ? "내 매니저와 프로필 만들기" : "계정 확인 이어하기"}
+          {checked ? "하루와 프로필 만들기" : "계정 확인 이어하기"}
           <ArrowRight className="ml-2 size-4" />
         </Link>
       </Button>

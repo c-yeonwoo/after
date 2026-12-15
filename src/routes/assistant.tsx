@@ -12,7 +12,7 @@ export const Route = createFileRoute("/assistant")({
   }),
   head: ({ match }) => ({
     meta: [
-      { title: `${match.search.panel === "memory" ? "대화 설정" : "나와 매니저"} — 애프터` },
+      { title: `${match.search.panel === "memory" ? "대화 설정" : "하루와 대화"} — 애프터` },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -44,8 +44,8 @@ function AssistantPage() {
       }}
     />
   ) : (
-    <AppScreen title="나와 매니저" back="/home" hideTabs>
-      <p className="py-8">프로필을 준비하면 매니저와 이야기를 나눌 수 있어요.</p>
+    <AppScreen title="하루와 대화" back="/home" hideTabs>
+      <p className="py-8">프로필을 준비하면 하루와 이야기를 나눌 수 있어요.</p>
     </AppScreen>
   );
 }
