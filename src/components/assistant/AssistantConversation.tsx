@@ -10,6 +10,7 @@ import { ManagerMessage } from "@/components/assistant/ManagerMessage";
 import { AssistantActions } from "@/components/assistant/AssistantActions";
 import { AssistantPrompts } from "@/components/assistant/AssistantPrompts";
 import { AssistantTextarea } from "@/components/assistant/AssistantTextarea";
+import { offlineAdvice } from "../../../supabase/functions/_shared/assistant-guidance";
 import { privateAssistantSafety } from "../../../supabase/functions/_shared/assistant-private";
 import { BRAND } from "@/lib/brand";
 import { assistantIntent } from "@/lib/assistant";
@@ -130,6 +131,7 @@ export function AssistantConversation({
     complete: Boolean(me && me.onboarding_step >= 7),
     schedule: Boolean(data?.flags.schedule),
     memory: Boolean(data?.flags.memory),
+    introduction: Boolean(data?.flags.introduction),
     profileEdit: Boolean(data?.flags.profileEdit),
     ...context,
   };
@@ -139,6 +141,23 @@ export function AssistantConversation({
     actionContext.hasMeeting,
     actionContext.hasOpenIntro,
   ]);
+  // Card details and urgent safety questions stay on this device. Never attach
+  // the displayed person's details to the member's durable model history.
+  const localKey = JSON.stringify([
+    owner,
+    data?.session_id,
+    data?.revision,
+    actionContextKey,
+    actionContext.introReason,
+  ]);
+  const [localMessage, setLocalMessage] = useState<{
+    key: string;
+    question: string;
+    text: string;
+    intro: boolean;
+  } | null>(null);
+  const localReply =
+    localMessage?.key === localKey && data?.flags.chat && data.consented ? localMessage : null;
   const [freshTurn, setFreshTurn] = useState<{
     id: string;
     revision: number;
@@ -257,7 +276,7 @@ export function AssistantConversation({
             ? "기억이 바뀌었어요. 최신 내용을 확인하고 다시 선택해 주세요."
             : code === "daily_limit" || code === "limit"
               ? "오늘 이용 한도에 도달했어요. 잠시 쉬었다 다시 찾아주세요."
-              : code === "not_configured"
+              : code === "not_configured" || code === "generation_failed"
                 ? "지금은 상담을 연결할 수 없어요. 입력한 내용은 그대로예요. 잠시 뒤 다시 시도해 주세요."
                 : code === "quality_failed"
                   ? "조언을 점검하는 중 표현이 맞지 않아 보여드리지 않았어요. 질문을 조금 바꿔 다시 물어봐 주세요."
@@ -271,10 +290,31 @@ export function AssistantConversation({
       if (alive.current) setBusy(false);
     }
   };
-  const send = (question: string) =>
-    run(async () => {
-      const text = question.trim();
-      if (!text || !data) return;
+  useEffect(() => {
+    if (localReply) revealInConversation(conversationEnd.current, "end");
+  }, [localReply]);
+  const send = (question: string) => {
+    const text = question.trim();
+    if (!text || !data || sending.current) return;
+    const safety = privateAssistantSafety(text, { execution: false });
+    const currentCard =
+      compact &&
+      actionContext.introReason &&
+      ["intro_available", "intro_delivered"].includes(actionContext.state ?? "") &&
+      assistantIntent(text) === "intro_reason";
+    if (safety || currentCard) {
+      setLocalMessage({
+        key: localKey,
+        question: text,
+        text: safety ?? assistantReply("intro_reason", actionContext, text).text,
+        intro: !safety,
+      });
+      setInput("");
+      setError("");
+      return;
+    }
+    setLocalMessage(null);
+    return run(async () => {
       if (
         !pendingRequest.current ||
         pendingRequest.current.text !== text ||
@@ -322,6 +362,7 @@ export function AssistantConversation({
         pendingRequest.current = null;
       }
     });
+  };
   const loadEarlier = async () => {
     if (!data || loadingEarlier || !visibleTurns.length) return;
     const revision = data.revision;
@@ -384,6 +425,7 @@ export function AssistantConversation({
               className="min-h-11 text-xs font-medium text-muted-foreground"
               disabled={busy}
               onClick={() => {
+                setLocalMessage(null);
                 setTemporary({ draft: input, revision: data.revision, owner });
                 inputEdited.current = true;
                 setInput("");
@@ -610,8 +652,8 @@ export function AssistantConversation({
                   {loadingEarlier ? "이전 대화 불러오는 중…" : "이전 대화 보기"}
                 </Button>
               ) : null}
-              {shownTurns.length === 0 ? (
-                !compact && data.flags.chat ? (
+              {localReply && compact ? null : shownTurns.length === 0 ? (
+                !localReply && !compact && data.flags.chat ? (
                   <ManagerMessage
                     label={BRAND.assistantIntro}
                     text={
@@ -643,7 +685,10 @@ export function AssistantConversation({
                           turn.answer ??
                           (turn.state === "pending"
                             ? "답변을 준비하고 있어요…"
-                            : "답변을 마치지 못했어요. 질문을 다시 보내주세요.")
+                            : offlineAdvice(turn.question)
+                              ? "맞춤 답변을 받지 못해 기본 팁을 드릴게요. " +
+                                offlineAdvice(turn.question)
+                              : "답변을 마치지 못했어요. 잠시 뒤 다시 시도해 주세요.")
                         }
                         footer={
                           <time
@@ -673,8 +718,11 @@ export function AssistantConversation({
                                       freshTurn.sessionId === (data.session_id ?? null) &&
                                       freshTurn.contextKey === actionContextKey &&
                                       actionContext.state !== undefined
-                                    ? assistantReply(assistantIntent(turn.question), actionContext)
-                                        .actions
+                                    ? assistantReply(
+                                        assistantIntent(turn.question),
+                                        actionContext,
+                                        turn.question,
+                                      ).actions
                                     : historicalAssistantActions(assistantIntent(turn.question), {
                                         gender: me?.gender ?? null,
                                         complete: true,
@@ -689,6 +737,26 @@ export function AssistantConversation({
                   ))}
                 </ol>
               )}
+              {localReply ? (
+                <div className="mt-4">
+                  <div className="assistant-user-message">
+                    <p className="whitespace-pre-wrap break-words">{localReply.question}</p>
+                  </div>
+                  <ManagerMessage
+                    className="mt-3"
+                    role="status"
+                    text={localReply.text}
+                    footer={<span>이 답변은 이 화면에서만 보여요.</span>}
+                  >
+                    {localReply.intro ? (
+                      <AssistantActions
+                        actions={["intro"]}
+                        counterpartId={actionContext.counterpartId}
+                      />
+                    ) : null}
+                  </ManagerMessage>
+                </div>
+              ) : null}
               <div ref={conversationEnd} aria-hidden="true" />
             </>
           ) : (

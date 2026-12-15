@@ -51,6 +51,10 @@ values
   ('36000000-0000-0000-0000-000000000002', 'profile_copy', 'profile-copy-v2',
    'model-test', 'success', 900, 100, 50);
 
+-- Existing synthetic runs in a developer database are part of the same 24h window.
+create temp table expected_runs as select count(*)::integer as n from ai_runs
+ where created_at >= now() - interval '24 hours';
+grant select on expected_runs to authenticated;
 set local role authenticated;
 set local request.jwt.claims =
   '{"aal":"aal2","sub":"36000000-0000-0000-0000-000000000001","role":"authenticated"}';
@@ -60,11 +64,10 @@ select lives_ok(
 );
 select is(
   (admin_operational_health() #>> '{ai,runs_24h}')::integer,
-  1,
+  (select n from expected_runs),
   'T6 대시보드의 AI 24시간 호출 수가 운영 원장과 일치한다'
 );
 reset role;
 
 select * from finish();
 rollback;
-

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate, useBlocker } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, ChevronDown, Plus, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -26,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { adminMeetWindows, isMeetWindowFresh, type AdminMeetWindow } from "@/lib/meetWindow";
 import {
   fetchCurationTargets,
+  fetchHaruBatchStatus,
   fetchAdminProfileStory,
   fetchLikePool,
   fetchQueue,
@@ -80,6 +82,71 @@ const day = (s: string | null) => (s ? DATE.format(new Date(s)) : "—");
  * 드래그가 아니라 위/아래 버튼이다 — 키보드로도 되고, 카드가 두 영역(큐·풀)을
  * 오가는 구조에서 드래그는 목표 영역을 잘못 짚기 쉽다.
  */
+const batchLabels = { off: "꺼짐", shadow: "SHADOW · 발송 없이 검토", live: "자동 발송 중" };
+const batchTime = new Intl.DateTimeFormat("ko-KR", {
+  month: "numeric",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+  timeZone: "Asia/Seoul",
+});
+function BatchOverview() {
+  const status = useQuery({
+    queryKey: ["admin", "haru-batch-status"],
+    queryFn: fetchHaruBatchStatus,
+    retry: false,
+    refetchInterval: 60_000,
+    gcTime: 0,
+  });
+  if (status.isError)
+    return (
+      <p role="alert" className="mb-4 text-sm text-destructive">
+        정기 추천 현황을 불러오지 못했어요.{" "}
+        <button
+          type="button"
+          className="min-h-11 font-semibold"
+          onClick={() => void status.refetch()}
+        >
+          다시 확인
+        </button>
+      </p>
+    );
+  const batch = status.data;
+  if (!batch) return null;
+  const late = batch.last_run && Date.now() - Date.parse(batch.last_run) > 20 * 60_000;
+  return (
+    <section
+      className="app-elevated mb-5 rounded-surface bg-card px-4 py-3"
+      aria-label="정기 추천 현황"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">자동 소개 · {batchLabels[batch.mode]}</h2>
+        <span className="text-xs text-muted-foreground">
+          {batch.last_run
+            ? batchTime.format(new Date(batch.last_run)) + " 기준 · 한국시간"
+            : "첫 검사 대기 중"}
+        </span>
+      </div>
+      {batch.last_run && batch.mode !== "off" ? (
+        <p className="mt-1 text-sm tabular-nums">
+          검사 {batch.reviewed}명 · 추천 {batch.ready}쌍 · 자동 발송 {batch.delivered}건
+        </p>
+      ) : null}
+      {late ? (
+        <p role="status" className="mt-1 text-xs text-destructive">
+          마지막 검사 후 20분이 지났어요. 정기 작업을 확인해 주세요.
+        </p>
+      ) : batch.mode === "shadow" ? (
+        <p className="mt-1 text-xs text-muted-foreground">
+          15분마다 후보를 검토해요. 자동으로 보내지 않지만 아래에서 큐를 직접 저장하면 실제로
+          전송돼요.
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
 function CurationTab() {
   const { male } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
@@ -132,6 +199,7 @@ function CurationTab() {
         <h1 className="text-2xl font-semibold tracking-tight">매칭 큐레이션</h1>
         <p className="mt-2 text-sm text-muted-foreground">대상 선택 → 프로필 검토 → 순서 저장</p>
       </header>
+      <BatchOverview />
       <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <div
           className={cn("min-w-0 lg:sticky lg:top-0 lg:self-start", male && "hidden lg:block")}
@@ -240,6 +308,18 @@ function CurationTab() {
     </>
   );
 }
+
+const decisionLabels = {
+  ready: "첫 후보가 자동 소개 기준을 충족해요.",
+  goal: "관계 목표가 달라 직접 검토가 필요해요.",
+  schedule: "최근 제출한 가능 요일이 겹치지 않아요.",
+  busy: "진행 중인 소개나 약속이 있어요.",
+  evidence: "공개 답변이 두 영역 이상 맞는지 확인이 필요해요.",
+  review: "운영팀이 다시 확인하기로 한 회원이에요.",
+  previous: "이미 보낸 상대예요. 자동으로 다시 보내지 않아요.",
+  empty: "새 추천 후보가 없어요.",
+  ineligible: "소개 자격이 바뀌었어요. 추천을 다시 확인하세요.",
+};
 
 /** 큐 + 풀. 저장 전까지 순서는 로컬이다. */
 function Workbench({
@@ -366,7 +446,11 @@ function Workbench({
       (a, b) =>
         (ranks.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (ranks.get(b.id) ?? Number.MAX_SAFE_INTEGER),
     );
-  const recommendationById = new Map((recommendations?.items ?? []).map((r) => [r.female_id, r]));
+  const recommendationById = new Map(
+    (recommendationError ? [] : (recommendations?.items ?? [])).map(
+      (r) => [r.female_id, r] as const,
+    ),
+  );
   const overlap = (femaleId: string) => {
     const maleWindow = windows.get(maleId);
     const femaleWindow = windows.get(femaleId);
@@ -502,6 +586,16 @@ function Workbench({
             className="app-elevated mt-4 rounded-surface bg-card p-4"
             aria-label="추천 배치 상태"
           >
+            {recommendations?.automatic && !recommendationError && (
+              <div className="mb-2 text-sm" role="status">
+                <p className="font-semibold">현재 추천</p>
+                <p className="mt-1 text-muted-foreground">
+                  {recommendations.automatic.has_automatic_card
+                    ? "자동으로 보낸 카드가 아직 열리지 않았어요."
+                    : decisionLabels[recommendations.automatic.decision]}
+                </p>
+              </div>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <details className="group min-w-0 flex-1">
                 <summary className="pressable flex min-h-11 cursor-pointer items-center rounded-control text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
@@ -513,11 +607,12 @@ function Workbench({
                 </summary>
                 <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                   3일 이상 기다린 분을 우선 검토해요. 같은 대기 그룹에서는 후기에서 고른 만남 방식을
-                  우선하고, 공개 프로필과 가능한 일정도 함께 고려해요.
+                  우선해요. 관계 목표·첫 만남은 각각 3점, 나머지 공개 답변은 영역별 2점, 지역·가능
+                  요일은 각각 1점이에요. 점수는 순서에만 사용해요.
                 </p>
                 <p className="mt-2 text-2xs text-muted-foreground">
-                  추천 근거와 대기 시간을 기준으로 초안을 담습니다. 저장 전 프로필과 순서를
-                  검토하세요.
+                  자동 소개를 켜면 호감이 도착한 회원 중 진행 중인 소개가 없고 공개 답변이 두 영역
+                  이상 맞는 경우에 한해 한 장만 보냅니다. 아래 수동 채우기는 저장 전까지 초안이에요.
                 </p>
                 <p className="mt-2 text-2xs text-muted-foreground">
                   {recommendations?.batch
@@ -741,6 +836,15 @@ function Workbench({
                       <p className="mt-0.5 text-2xs text-muted-foreground">
                         <TimeFit count={overlap(p.id)} />
                       </p>
+                      {recommendationById.has(p.id) && (
+                        <p className="mt-1 text-xs font-semibold tabular-nums text-primary-strong">
+                          추천 {(ranks.get(p.id) ?? 0) + 1}순위 ·{" "}
+                          {recommendationById.get(p.id)?.score}점
+                        </p>
+                      )}
+                      {recommendationById.get(p.id)?.shadow_pick && (
+                        <Tag tone="muted">직전 SHADOW 추천</Tag>
+                      )}
                       {recommendationById.get(p.id)?.preference_dimensions ? (
                         <p className="mt-1 text-2xs leading-relaxed text-muted-foreground">
                           선호 {recommendationById.get(p.id)!.preference_dimensions}개 영역 일치

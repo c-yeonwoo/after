@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { offlineAdvice } from "../../../supabase/functions/_shared/assistant-guidance";
+import { privateAssistantSafety } from "../../../supabase/functions/_shared/assistant-private";
 import { Send } from "lucide-react";
 import { askTemporaryAssistant, type TemporaryExchange } from "@/lib/privateAssistant";
 import { Button } from "@/components/ui/button";
@@ -61,6 +63,14 @@ export function TemporaryConsultation({
   const send = async () => {
     const text = input.trim();
     if (!available || !text || pending.current) return;
+    const safety = privateAssistantSafety(text, { execution: false });
+    if (safety) {
+      setError("");
+      setTurns((previous) => [...previous, { question: text, answer: safety }]);
+      request.current = null;
+      setInput("");
+      return;
+    }
     const controller = new AbortController();
     pending.current = controller;
     if (request.current?.text !== text) request.current = { text, id: crypto.randomUUID() };
@@ -69,7 +79,8 @@ export function TemporaryConsultation({
     try {
       const answer = await askTemporaryAssistant(
         text,
-        turns,
+        // A local safety response is not context for the next model request.
+        turns.filter((turn) => !privateAssistantSafety(turn.question, { execution: false })),
         request.current.id,
         revision,
         controller.signal,
@@ -83,12 +94,15 @@ export function TemporaryConsultation({
       const code = cause instanceof Error ? cause.message : "";
       // A lost response cannot be replayed because its content was never saved.
       if (code === "duplicate_request") request.current = null;
+      const basic = offlineAdvice(text);
       setError(
-        code === "daily_limit"
-          ? "오늘 상담 한도를 모두 사용했어요."
-          : code === "duplicate_request"
-            ? "이 답변은 보관하지 않아 다시 열 수 없어요. 새로 물어볼 수 있어요."
-            : "답변을 받지 못했어요. 질문은 이 화면에만 남아 있어요.",
+        basic && ["daily_limit", "generation_failed", "not_configured"].includes(code)
+          ? "맞춤 답변 대신 기본 팁을 드릴게요. " + basic
+          : code === "daily_limit"
+            ? "오늘 상담 한도를 모두 사용했어요."
+            : code === "duplicate_request"
+              ? "이 답변은 보관하지 않아 다시 열 수 없어요. 새로 물어볼 수 있어요."
+              : "답변을 받지 못했어요. 질문은 이 화면에만 남아 있어요.",
       );
     } finally {
       if (pending.current === controller) {

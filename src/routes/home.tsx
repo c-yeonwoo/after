@@ -54,18 +54,32 @@ const checkDate = new Intl.DateTimeFormat("ko-KR", {
   minute: "2-digit",
 });
 
+function waitMessage(wait: FirstIntroWait) {
+  const reviewed = wait.reviewed_at && wait.review_step;
+  return reviewed === "profile"
+    ? "운영팀이 공개 프로필을 확인했어요."
+    : reviewed === "preferences"
+      ? "운영팀이 만남 선호를 확인했어요."
+      : wait.stage === "photo"
+        ? "사진이 도착했어요. 운영팀은 24시간 안에 첫 검토를 목표로 해요."
+        : "프로필 준비가 끝났어요. 첫 소개를 기다리는 중이에요.";
+}
+
+function waitReply(wait: FirstIntroWait, now: number | null) {
+  const next = wait.next_check_at;
+  const update = !next
+    ? "다음 확인 시각은 아직 정해지지 않았어요."
+    : now !== null && Date.parse(next) <= now
+      ? "예정된 확인 시각이 지나 운영팀의 재확인을 기다리고 있어요."
+      : "다음 확인은 " + checkDate.format(new Date(next)) + " 예정이에요.";
+  return waitMessage(wait) + " " + update;
+}
+
 function ManagerWaitUpdate({ wait, now }: { wait: FirstIntroWait; now: number | null }) {
+  const message = waitMessage(wait);
   const next = wait.next_check_at;
   const overdue = next && now !== null && Date.parse(next) <= now;
   const reviewed = wait.reviewed_at && wait.review_step;
-  const message =
-    reviewed === "profile"
-      ? "운영팀이 공개 프로필을 확인했어요."
-      : reviewed === "preferences"
-        ? "운영팀이 만남 선호를 확인했어요."
-        : wait.stage === "photo"
-          ? "사진이 도착했어요. 운영팀은 24시간 안에 첫 검토를 목표로 해요."
-          : "프로필 준비가 끝났어요. 첫 소개를 기다리는 중이에요.";
   return (
     <div
       className="text-sm leading-normal text-muted-foreground"
@@ -556,6 +570,17 @@ function HomePage() {
       <AssistantDock
         key={me.id}
         showIdentity={false}
+        payments={live.isError || live.isPaused ? null : introPaymentsEnabled}
+        introReason={
+          live.isError || live.isPaused
+            ? null
+            : (serverState?.intro_evidence?.reason ?? serverState?.viewer_intro_reason)
+        }
+        waitUpdate={
+          !waitingForRequest && !holding && serverState?.first_intro_wait
+            ? waitReply(serverState.first_intro_wait, now)
+            : undefined
+        }
         hasMeeting={
           loading || loadError || live.isError || live.isPaused ? undefined : Boolean(meeting)
         }
