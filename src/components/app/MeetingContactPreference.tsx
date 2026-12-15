@@ -5,10 +5,17 @@ import { supabase } from "@/lib/supabase";
 
 export function MeetingContactPreference() {
   const id = useId();
+  const receiptId = `meeting-contact-${id}`;
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
+  useEffect(
+    () => () => {
+      toast.dismiss(receiptId);
+    },
+    [receiptId],
+  );
   useEffect(() => {
     let active = true;
     void supabase.rpc("my_meeting_contact_preference").then((r) => {
@@ -65,9 +72,10 @@ export function MeetingContactPreference() {
             if (r.error) throw r.error;
             toast.success(
               allowed ? "운영 연락 동의를 저장했어요." : "운영 연락 동의를 해제했어요.",
+              { id: receiptId },
             );
           } catch {
-            toast.error("설정을 저장하지 못했어요. 다시 시도해 주세요.");
+            toast.error("설정을 저장하지 못했어요. 다시 시도해 주세요.", { id: receiptId });
           } finally {
             setBusy(false);
           }
