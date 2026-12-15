@@ -1,3 +1,5 @@
+import { offlineAdvice, serviceGuides } from "../../supabase/functions/_shared/assistant-guidance";
+import { profileCoachSources } from "../../supabase/functions/_shared/profile-coach";
 import type { AssistantIntent } from "./assistant";
 import { assistantServiceReply } from "../../supabase/functions/_shared/assistant-workflow";
 
@@ -24,6 +26,10 @@ export type AssistantContext = {
   gender: "male" | "female" | null;
   complete: boolean;
   status?: string;
+  payments?: boolean | null;
+  introReason?: string | null;
+  waitUpdate?: string;
+  ownProfile?: unknown;
   state?: string;
   counterpartId?: string | null;
   hasMeeting?: boolean;
@@ -31,6 +37,7 @@ export type AssistantContext = {
   schedule: boolean;
   memory: boolean;
   profileEdit?: boolean;
+  introduction?: boolean;
 };
 
 /** A small welcome, not an AI call or a claim about the member's mood. */
@@ -67,12 +74,73 @@ export function visibleAssistantActions(
 }
 
 /** Routes to a bounded structured step; never executes a consequential action. */
-export function assistantReply(intent: AssistantIntent, context: AssistantContext): AssistantReply {
+export function assistantReply(
+  intent: AssistantIntent,
+  context: AssistantContext,
+  question = "",
+): AssistantReply {
   const generic = (query: string, actions: AssistantAction[]): AssistantReply => ({
     text: assistantServiceReply(query, undefined, context.gender)!,
     actions,
   });
   switch (intent) {
+    case "ticket_open":
+      return {
+        text:
+          context.gender === "female" || context.payments === false
+            ? "지금은 프로필을 무료로 열 수 있어요. 소개 티켓이 차감되지 않아요."
+            : context.payments && context.gender === "male"
+              ? "프로필을 열면 소개 티켓 1장을 써요. 열람 후에는 돌려받을 수 없어요."
+              : serviceGuides.ticket_open,
+        actions: ["intro"],
+      };
+    case "ticket_return":
+      if (context.gender === "female")
+        return {
+          text: "만남 요청을 거절해도 내 티켓이 차감되지 않아요. 요청한 분이 쓴 만남 티켓만 돌아가요.",
+          actions: ["requests"],
+        };
+      return {
+        text:
+          (context.payments === false ? "지금 무료로 진행하는 요청에는 티켓을 쓰지 않아요. " : "") +
+          serviceGuides.ticket_return,
+        actions: context.payments === false ? ["intro"] : ["store"],
+      };
+    case "time_change":
+      if (context.state === "meeting_confirmed")
+        return {
+          text: serviceGuides.time_change,
+          actions: context.schedule ? ["schedule"] : ["appointments"],
+        };
+      return assistantReply("schedule", context);
+    case "block_visibility":
+      return { text: serviceGuides.block_visibility, actions: ["support"] };
+    case "employer_visibility":
+      return {
+        text: serviceGuides.employer_visibility,
+        actions: [context.complete ? "profile" : "account"],
+      };
+    case "feedback_visibility":
+      return {
+        text: serviceGuides.feedback_visibility,
+        actions: context.state === "meeting_outcome_required" ? ["appointments"] : [],
+      };
+    case "intro_reason":
+      return {
+        text:
+          (context.state === "intro_available" || context.state === "intro_delivered") &&
+          context.introReason
+            ? context.introReason
+            : "확인된 공통점이 없어 잘 맞는다고 단정하긴 어려워요. 소개에서 상대가 직접 쓴 이야기를 살펴볼까요?",
+        actions: ["intro"],
+      };
+    case "preference":
+      return {
+        text: /술|음주/.test(question)
+          ? "첫 만남에 술을 마시지 않는 자리와 평소에 술을 안 마시는 분 중 어느 쪽이 더 중요한가요? 아직 소개 조건은 바뀌지 않았어요."
+          : serviceGuides.preference,
+        actions: [],
+      };
     case "identity":
       return generic("너는 누구야?", []);
     case "consult_visibility":
@@ -81,7 +149,10 @@ export function assistantReply(intent: AssistantIntent, context: AssistantContex
       return generic("운영팀에 문의", ["support"]);
     case "status":
       return {
-        text: context.status ?? "홈에서 실제 진행 상황과 다음 단계를 확인해 주세요.",
+        text:
+          (context.state === "waiting" ? context.waitUpdate : undefined) ??
+          context.status ??
+          "홈에서 실제 진행 상황과 다음 단계를 확인해 주세요.",
         actions:
           context.state === "request_received"
             ? ["requests"]
@@ -106,12 +177,38 @@ export function assistantReply(intent: AssistantIntent, context: AssistantContex
           }
         : generic("프로필 준비", ["account"]);
     case "edit":
+      if (context.complete && /어디|경로|방법/.test(question))
+        return {
+          text: "프로필 직접 수정에서 사진, 기본 정보, 소개글을 바꿀 수 있어요.",
+          actions: ["edit"],
+        };
       return generic("프로필 수정", context.complete ? ["profile"] : ["account"]);
-    case "coach_profile":
+    case "coach_profile": {
+      const sources = profileCoachSources(context.ownProfile);
+      const line = sources
+        .filter((s) => s.field.startsWith("story.") || s.field === "intro")
+        .flatMap((s) => s.text.split(/(?<=[.!?])\s|\n/u))
+        .map((part) => part.trim())
+        .find(
+          (part) =>
+            part.length >= 8 &&
+            part.length <= 110 &&
+            !/싫|않|별로|안\s*(?:좋아|해|가|봐|하|즐)|못\s*(?:해|가|봐|하)|거절|바라요|분이면|사람이면|싶어요|없어요/.test(
+              part,
+            ) &&
+            /(?:좋아|즐겨|즐기|취미|주말|퇴근|쉴 때|봐요|읽어요|해요|다녀요|가는 편)/.test(part),
+        );
+      const questionIdea =
+        line && /책|영화|작품|전시|음악/.test(line)
+          ? "‘요즘 가장 기억에 남는 작품이 뭐예요?’처럼 취향을 묻기 좋아요."
+          : "‘그 시간에 어떤 순간이 제일 좋아요?’처럼 일상을 묻기 좋아요.";
       return {
-        text: "내 프로필에서 표현을 점검할 수 있어요. AI 상담이 열리면 원문을 함께 읽고 코칭해요.",
+        text: line
+          ? "“" + line + "” 이 대목부터 보여주세요. " + questionIdea
+          : "지금은 구체적인 대목을 짚기 어려워요. 내 프로필에서 좋아하는 일을 한 가지 골라, 가장 즐거웠던 순간을 덧붙여 보세요.",
         actions: [context.complete ? "profile" : "account"],
       };
+    }
     /* General edit preserves the existing confirmation flow. */
     case "edit_photo":
       return generic("사진 바꿔줘", [context.complete ? "edit" : "account"]);
@@ -148,6 +245,11 @@ export function assistantReply(intent: AssistantIntent, context: AssistantContex
             actions: [context.complete ? "intro" : "account"],
           };
     case "payment":
+      if (context.complete && context.payments === false && context.gender === "male")
+        return {
+          text: "지금은 무료 베타라 결제하지 않아도 소개와 만남 요청을 이용할 수 있어요.",
+          actions: ["store"],
+        };
       return context.gender === "male" && context.complete
         ? generic("결제", ["store", "meeting"])
         : {
@@ -158,6 +260,11 @@ export function assistantReply(intent: AssistantIntent, context: AssistantContex
             actions: context.complete ? ["intro", "requests"] : ["account"],
           };
     case "schedule":
+      if (context.state === "meeting_confirmed" && /확인|어디/.test(question))
+        return {
+          text: "약속 상세에서 정해진 시간과 장소를 확인할 수 있어요.",
+          actions: ["appointments"],
+        };
       if (context.complete && context.hasMeeting === false)
         return {
           text:
@@ -183,8 +290,8 @@ export function assistantReply(intent: AssistantIntent, context: AssistantContex
     case "prepare":
       return context.counterpartId && context.state === "meeting_confirmed"
         ? {
-            text: "공개된 프로필에서 대화의 실마리를 찾아드릴게요. 상대의 마음을 추측하지 않아요.",
-            actions: ["prepare"],
+            text: "공개된 프로필에서 취미 하나를 골라 “처음엔 어떻게 시작하셨어요?”라고 물어보세요. 답을 들은 뒤 내 경험도 한 가지 보태면 대화가 자연스럽게 이어져요.",
+            actions: context.introduction === false ? [] : ["prepare"],
           }
         : {
             text: "약속이 확정되면 그분에게 맞는 대화 팁을 준비해요. 일반적인 고민은 자유롭게 물어봐 주세요.",
@@ -194,14 +301,18 @@ export function assistantReply(intent: AssistantIntent, context: AssistantContex
       return context.memory
         ? generic("기억 관리", ["memory"])
         : {
-            text: "기억 저장은 아직 준비 중이에요. 프로필은 기존 수정 화면에서 바꿀 수 있어요.",
-            actions: ["profile"],
+            text: /기억해\s*(?:줘|주세요)|저장/.test(question)
+              ? "지금은 따로 기억을 저장할 수 없어요. 이 내용은 소개 조건이나 공개 프로필에 반영되지 않았어요."
+              : "지금은 지난 대화를 불러올 수 없어요. 가장 중요한 한 가지만 다시 알려주시겠어요?",
+            actions: [],
           };
     case "support":
       return generic("약속 취소", ["appointments", "support"]);
     case "unknown":
       return {
-        text: "소개·프로필·일정·티켓 이용 방법을 안내해드릴 수 있어요. 궁금한 항목을 골라주세요.",
+        text:
+          offlineAdvice(question) ??
+          "지금은 기본 안내만 가능해요. 소개가 궁금한지, 프로필을 수정하고 싶은지 조금만 더 알려주세요.",
         actions: [],
       };
   }

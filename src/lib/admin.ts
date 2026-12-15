@@ -482,11 +482,39 @@ export type PairBrief = {
   };
 };
 
+export type HaruBatchStatus = {
+  mode: "off" | "shadow" | "live";
+  last_run: string | null;
+  reviewed: number | null;
+  ready: number | null;
+  delivered: number | null;
+};
+
+export async function fetchHaruBatchStatus(): Promise<HaruBatchStatus> {
+  const { data, error } = await supabase.rpc("admin_haru_batch_status");
+  if (error || !data) throw error ?? new Error("추천 집계를 불러오지 못했습니다.");
+  return data as unknown as HaruBatchStatus;
+}
+
 export type CurationRecommendations = {
+  automatic?: HaruBatchStatus & {
+    decision:
+      | "ready"
+      | "goal"
+      | "schedule"
+      | "busy"
+      | "evidence"
+      | "review"
+      | "previous"
+      | "empty"
+      | "ineligible";
+    has_automatic_card: boolean;
+  };
   as_of: string;
   batch: { last_success_at: string; pair_count: number } | null;
   items: {
     female_id: string;
+    shadow_pick?: boolean;
     score: number;
     preference_dimensions: number;
     shared_interests: number;

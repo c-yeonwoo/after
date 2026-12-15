@@ -51,6 +51,9 @@ export function AssistantDock(props: Omit<ComponentProps<typeof LegacyAssistantD
 
 function LegacyAssistantDock({
   status,
+  payments,
+  waitUpdate,
+  introReason,
   counterpartId,
   state,
   hasMeeting,
@@ -59,6 +62,9 @@ function LegacyAssistantDock({
   flags,
 }: {
   status: string;
+  payments?: boolean | null;
+  waitUpdate?: string;
+  introReason?: string | null;
   counterpartId?: string | null;
   state?: string;
   hasMeeting?: boolean;
@@ -71,6 +77,8 @@ function LegacyAssistantDock({
   const [input, setInput] = useState("");
   const [intent, setIntent] = useState<AssistantIntent | null>(null);
   const [lastQuestion, setLastQuestion] = useState<string | null>(null);
+  const [answeredFor, setAnsweredFor] = useState<string>();
+  const cardKey = JSON.stringify([state, counterpartId, introReason]);
   const [safety, setSafety] = useState<string | null>(null);
   const replyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -79,20 +87,30 @@ function LegacyAssistantDock({
   const inputIntent = assistantIntent(input.trim());
   const awaitingCapabilities =
     flags.isPending && ["unknown", "edit", "edit_story", "coach_profile"].includes(inputIntent);
-  const reply = intent
-    ? assistantReply(intent, {
-        gender: me?.gender ?? null,
-        complete: Boolean(me && me.onboarding_step >= 7),
-        status,
-        state,
-        counterpartId,
-        hasMeeting,
-        hasOpenIntro,
-        schedule: Boolean(flags.data?.schedule && !flags.isError && !flags.isPaused),
-        memory: Boolean(flags.data?.memory && !flags.isError && !flags.isPaused),
-        profileEdit: Boolean(flags.data?.profileEdit && !flags.isError && !flags.isPaused),
-      })
-    : null;
+  const reply =
+    intent && (intent !== "intro_reason" || answeredFor === cardKey)
+      ? assistantReply(
+          intent,
+          {
+            gender: me?.gender ?? null,
+            complete: Boolean(me && me.onboarding_step >= 7),
+            status,
+            state,
+            payments,
+            introReason,
+            waitUpdate,
+            ownProfile: me,
+            counterpartId,
+            hasMeeting,
+            hasOpenIntro,
+            schedule: Boolean(flags.data?.schedule && !flags.isError && !flags.isPaused),
+            introduction: Boolean(flags.data?.introduction && !flags.isError && !flags.isPaused),
+            memory: Boolean(flags.data?.memory && !flags.isError && !flags.isPaused),
+            profileEdit: Boolean(flags.data?.profileEdit && !flags.isError && !flags.isPaused),
+          },
+          lastQuestion ?? "",
+        )
+      : null;
   return (
     <section className="assistant-dock" aria-label="하루에게 물어보기">
       {showIdentity ? (
@@ -166,6 +184,7 @@ function LegacyAssistantDock({
               // lead to explicit structured confirmation, never an automatic write.
               const refusal = privateAssistantSafety(text, { execution: false });
               if (refusal) {
+                setLastQuestion(null);
                 setSafety(refusal);
                 setIntent(null);
                 setInput("");
@@ -199,6 +218,7 @@ function LegacyAssistantDock({
               } else {
                 setSafety(null);
                 setLastQuestion(text);
+                setAnsweredFor(next === "intro_reason" ? cardKey : undefined);
                 setIntent(next);
               }
               setInput("");
@@ -207,7 +227,7 @@ function LegacyAssistantDock({
         >
           <input
             aria-label="하루에게 물어볼 내용"
-            placeholder="하루에게 물어보세요"
+            placeholder="소개·약속·연애 팁 물어보기"
             value={input}
             maxLength={300}
             enterKeyHint="send"

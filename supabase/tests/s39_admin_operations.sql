@@ -41,6 +41,8 @@ select throws_ok(
 );
 reset role;
 
+create temp table expected_recent_runs as select least(count(*),20)::integer as n from ai_runs;
+grant select on expected_recent_runs to authenticated;
 set local role authenticated;
 set local request.jwt.claims =
   '{"aal":"aal2","sub":"39000000-0000-0000-0000-000000000001","role":"authenticated"}';
@@ -54,7 +56,7 @@ select is(
 );
 select is(
   jsonb_array_length(admin_system_overview() #> '{ai}'),
-  1, 'T5 최근 AI 실행 목록을 원문 없이 조회한다'
+  (select n from expected_recent_runs), 'T5 최근 AI 실행 목록은 원장 기준 최대 20개다'
 );
 select throws_ok(
   $$ select admin_retry_notifications(array['39000000-0000-0000-0000-000000000003'::uuid], ' ') $$,

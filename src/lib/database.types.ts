@@ -1078,7 +1078,7 @@ export type Database = {
       intro_queue: {
         Row: {
           created_at: string
-          curated_by: string
+          curated_by: string | null
           delivered_at: string | null
           expires_at: string | null
           female_id: string
@@ -1091,7 +1091,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
-          curated_by: string
+          curated_by?: string | null
           delivered_at?: string | null
           expires_at?: string | null
           female_id: string
@@ -1104,7 +1104,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          curated_by?: string
+          curated_by?: string | null
           delivered_at?: string | null
           expires_at?: string | null
           female_id?: string
@@ -3494,6 +3494,7 @@ export type Database = {
       }
       admin_policy_preview: { Args: never; Returns: Json }
       admin_preview_ops_backfill: { Args: never; Returns: Json }
+      admin_haru_batch_status: { Args: never; Returns: Json }
       admin_curation_recommendations: { Args: { p_male: string }; Returns: Json }
       admin_apply_pair_reason: { Args: { p_male: string; p_female: string; p_source_hash: string; p_run_id: number }; Returns: string }
       admin_profile_preferences: { Args: { p_user: string }; Returns: Json }

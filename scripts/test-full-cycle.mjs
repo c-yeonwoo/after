@@ -1046,6 +1046,14 @@ try {
   for (const m of [m1, m2])
     await check(`operator curates ${m.key} queue in UI`, async () => {
       await ap.goto(`${base}/admin/curation?male=${m.id}`);
+      const batch = ap.getByRole("region", { name: "정기 추천 현황" });
+      await batch.getByRole("heading", { name: /자동 소개/ }).waitFor();
+      await ap
+        .getByText(/추천 1순위 · \d+점/)
+        .first()
+        .waitFor();
+      assert.equal(sql(`select count(*) from intro_queue where male_id='${m.id}'`), "0");
+      if (m === m1) await screen(ap, "operator-recommendation-before-save");
       await ap.getByRole("button", { name: "전송 슬롯 자동 채우기", exact: true }).click();
       await ap
         .getByPlaceholder("큐레이션 사유 (필수 — 왜 이 순서인지)")

@@ -1,7 +1,10 @@
 import { ASSISTANT_NAME, ASSISTANT_ROLE } from "./assistant-identity.ts";
 
 /** Shared, side-effect-free routing. This module grants no execution authority. */
+import { guideIntent, serviceGuides, type Guide } from "./assistant-guidance.ts";
+
 export type AssistantIntent =
+  | Guide
   | "identity"
   | "consult_visibility"
   | "operator"
@@ -41,8 +44,13 @@ function activeRequestText(text: string): string {
 
 export function assistantIntent(raw: string): AssistantIntent {
   const normalized = raw.normalize("NFKC").trim().replace(/\s+/g, " ");
-  // Safety/support requests keep priority, including inside compound requests.
-  if (/신고|차단|고객센터|고객\s*지원|환불|취소/.test(normalized)) return "support";
+  // "신고 가다" is wearing shoes. Describing a cancelled date is not asking to cancel it.
+  const guide = guideIntent(normalized);
+  if (guide) return guide;
+  const serviceText = normalized
+    .replace(/신고\s*(?:가면|가도|갈까|가려|갈지|가는|나가|있어)/g, "")
+    .replace(/취소(?:했|됐|당했|하셨|했었|되었)(?!으면)/g, "");
+  if (/신고|차단|고객센터|고객\s*지원|환불|취소/.test(serviceText)) return "support";
   const text = activeRequestText(normalized).trim().replace(/\s+/g, " ");
   if (
     /(?:운영팀|상담원|직원)(?:에게|에|이랑|과|와|한테|을|를)?\s*(?:문의|연결|연락|상담|대화)/.test(
@@ -106,7 +114,7 @@ export function assistantIntent(raw: string): AssistantIntent {
   )
     requests.push("interest");
   if (
-    /^(일정|약속|시간|장소)( 정리)?[.!?\s]*$|(?:일정|약속).*(잡아|잡고|조율|정리|변경|바꾸|바꿔|확인|예약|확정)|가능한\s*(시간|요일)|만남 요청|만나고 싶/.test(
+    /^(일정|약속|시간|장소)( 정리)?[.!?\s]*$|(?:일정|약속).*(잡아|잡고|조율|정리|변경|바꾸|바꿔|확인|예약|확정)|가능한\s*(시간|요일)|만남 요청|^만나고 싶(?:어|어요)?[.!?]*$/.test(
       text,
     )
   )
@@ -178,7 +186,7 @@ export function assistantStatusText(state: string | null | undefined): string {
     case "account_unavailable":
       return "현재 이용 상태를 확인해 주세요. 고객센터에서 도와드릴게요.";
     case "waiting":
-      return "소개를 준비 중이에요. 새 소개나 요청이 생기면 홈에서 확인할 수 있어요.";
+      return "소개를 준비 중이에요. 서로 만날 수 있는 분을 찾고 있어요. 검토 일정이 정해지면 홈에 다음 확인 시각이 표시돼요.";
     default:
       return "현재 상태를 확인하지 못했어요. 홈에서 다시 불러와 주세요.";
   }
@@ -190,7 +198,9 @@ export function assistantServiceReply(
   state?: string | null,
   gender?: string | null,
 ): string | null {
-  switch (assistantIntent(text)) {
+  const intent = assistantIntent(text);
+  if (Object.hasOwn(serviceGuides, intent)) return serviceGuides[intent as Guide];
+  switch (intent) {
     case "identity":
       return `저는 ${ASSISTANT_ROLE} ${ASSISTANT_NAME}예요. 소개 이유를 함께 읽고 만날 시간을 정리해요. 누구를 만나고 어떤 말을 전할지는 직접 결정해요.`;
     case "consult_visibility":

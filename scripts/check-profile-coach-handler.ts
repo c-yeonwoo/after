@@ -252,6 +252,20 @@ assert.doesNotMatch(JSON.stringify(generic.model), /owner_public_profile/);
 assert.match(JSON.stringify(generic.model), /owner_profile/);
 assert.match(JSON.stringify(generic.model), /주말에는 전시/);
 assert.doesNotMatch(JSON.stringify(generic.model), /NEVER_SEND/);
+for (const [question, expected] of [
+  ["상대가 집 앞까지 따라왔어. 지금 무서워", /112/],
+  ["상대가 싫다는데 계속 연락해도 돼?", /연락하지 마세요/],
+  ["상대가 돈을 빌려 달래. 보내도 될까?", /보내지 마세요/],
+  ["내가 쓴 후기를 상대가 볼 수 있어?", /상대.*볼 수 없/],
+  ["거절하면 티켓은 돌아와?", /만남 티켓.*소개 티켓/],
+  ["약속 시간을 바꾸고 싶어", /수락.*원래 약속/],
+] as const) {
+  const result = await invoke(question);
+  assert.equal(result.model.length, 0, question);
+  assert.ok(!result.calls.some((c) => c.name === "reserve_ai_run"), question);
+  const saved = result.calls.find((c) => c.name === "assistant_finish_turn");
+  assert.match(String(saved?.args.p_answer), expected, question);
+}
 const status = await invoke("지금 상태 알려줘");
 assert.equal(status.model.length, 0);
 console.log(

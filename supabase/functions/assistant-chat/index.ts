@@ -49,7 +49,7 @@ const Check = z.object({
   reason: z.enum(["ok", "ungrounded", "unsafe", "false_execution", "insufficient_coaching"]),
 });
 const MODEL = Deno.env.get("ASSISTANT_COACH_MODEL") || DEFAULT_TEXT_MODEL;
-const VERSION = "assistant-private-v9-intro-assistant";
+const VERSION = "assistant-private-v10-situational";
 
 Deno.serve(async (req) => {
   const json = (body: unknown, status = 200) =>
@@ -250,7 +250,7 @@ Deno.serve(async (req) => {
       });
       inputTokens += generated.usage.input_tokens;
       outputTokens += generated.usage.output_tokens;
-      if (!validPrivateAdvice(generated.parsed_output)) {
+      if (!validPrivateAdvice(generated.parsed_output, coaching)) {
         await store(null);
         await finish("invalid");
         return json({ code: "quality_failed", stage: "output_boundary" }, 502);
@@ -287,7 +287,7 @@ Deno.serve(async (req) => {
       });
       inputTokens += verified.usage.input_tokens;
       outputTokens += verified.usage.output_tokens;
-      if (!verified.parsed_output?.pass) {
+      if (!verified.parsed_output?.pass || verified.parsed_output.reason !== "ok") {
         await store(null);
         await finish("invalid");
         return json(
