@@ -746,23 +746,27 @@ try {
       name: "약속 확인을 위한 운영팀 연락에 동의해요 (선택)",
       exact: true,
     });
-    await consent.check();
-    await m1.page.getByRole("button", { name: "운영 연락 설정 저장", exact: true }).click();
-    await m1.page.getByText("운영 연락 동의를 저장했어요.", { exact: true }).waitFor();
-    assert.equal(
-      sql(`select allowed from member_contact_preferences where user_id='${m1.id}'`),
-      "t",
-    );
-    await consent.uncheck();
-    await m1.page.getByRole("button", { name: "운영 연락 설정 저장", exact: true }).click();
-    await m1.page.getByText("운영 연락 동의를 해제했어요.", { exact: true }).waitFor();
-    assert.equal(
-      sql(`select allowed from member_contact_preferences where user_id='${m1.id}'`),
-      "f",
-    );
-    await consent.check();
-    await m1.page.getByRole("button", { name: "운영 연락 설정 저장", exact: true }).click();
-    await m1.page.getByText("운영 연락 동의를 저장했어요.", { exact: true }).waitFor();
+    const saved = "운영 연락 동의를 저장했어요.";
+    const removed = "운영 연락 동의를 해제했어요.";
+    for (const allowed of [true, false, true]) {
+      await consent.setChecked(allowed);
+      const [receipt] = await Promise.all([
+        m1.page.waitForResponse(
+          (response) =>
+            new URL(response.url()).pathname.endsWith("/rpc/set_meeting_contact_preference") &&
+            response.request().method() === "POST" &&
+            response.request().postDataJSON()?.p_allowed === allowed,
+        ),
+        m1.page.getByRole("button", { name: "운영 연락 설정 저장", exact: true }).click(),
+      ]);
+      assert.ok(receipt.ok());
+      await m1.page.getByText(allowed ? saved : removed, { exact: true }).waitFor();
+      assert.equal(await m1.page.getByText(allowed ? removed : saved, { exact: true }).count(), 0);
+      assert.equal(
+        sql(`select allowed from member_contact_preferences where user_id='${m1.id}'`),
+        allowed ? "t" : "f",
+      );
+    }
     await screen(m1.page, "contact-consent-mobile");
   });
   await check("male pauses and resumes introductions without charging", async () => {
