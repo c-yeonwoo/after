@@ -56,7 +56,8 @@ export function IntroductionReason({
       : Boolean(evidence?.discounted);
   const [error, setError] = useState("");
   const reason = introReasonCopy(original, evidence && { ...evidence, discounted }, pair);
-  const label = portrait ? "매니저가 본 이분" : "매니저의 소개 이유";
+  const label =
+    portrait && evidence?.source !== "curated" ? "하루가 읽은 프로필" : "이분을 소개한 이유";
   const collapsed = Boolean(evidence && me && (detailsOnly || evidence.source === "selection"));
   const words = collapsed ? (
     <span className="flex items-center gap-2 text-sm font-medium">
@@ -167,7 +168,7 @@ export function IntroductionReason({
                 className="pr-9 text-xl leading-snug tracking-tight outline-none"
               >
                 {evidence.source === "curated"
-                  ? "매니저가 남긴 소개 이유"
+                  ? "운영팀이 확인한 소개 이유"
                   : evidence.source === "selection"
                     ? "다음 소개 취향"
                     : "소개에서 눈여겨본 점"}
@@ -177,7 +178,11 @@ export function IntroductionReason({
               </SheetDescription>
               {(evidence.source !== "selection" || evidence.quote) && (
                 <div className="reason-source">
-                  <p className="text-xs font-medium text-muted-foreground">{evidence.label}</p>
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {evidence.source === "curated"
+                      ? "애프터 운영팀이 이번 소개를 위해 확인한 내용이에요."
+                      : evidence.label}
+                  </p>
                   {evidence.quote && (
                     <blockquote className="mt-1.5 break-keep text-base leading-snug [overflow-wrap:anywhere]">
                       <span>“{evidence.quote}”</span>

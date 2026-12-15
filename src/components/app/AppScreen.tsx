@@ -112,7 +112,7 @@ export function AppScreen({
   return (
     <div
       className={cn(
-        "flex h-full flex-col overflow-hidden bg-background",
+        "app-screen flex h-full flex-col overflow-hidden bg-background",
         fill && "app-conversation-screen",
         keyboardAware && "app-form-screen",
       )}
@@ -124,7 +124,7 @@ export function AppScreen({
       style={hideTabs && !footer ? { paddingBottom: "var(--safe-bottom)" } : undefined}
     >
       <header
-        className="z-20 shrink-0 bg-background pb-3"
+        className="z-20 shrink-0 pb-3"
         style={{
           paddingTop: "var(--safe-top)",
           paddingLeft: "max(env(safe-area-inset-left, 0px), 1.25rem)",
@@ -193,7 +193,7 @@ export function AppScreen({
 
       {footer ? (
         <div
-          className="app-footer z-30 shrink-0 border-t border-border/70 bg-background px-5 pt-3"
+          className="app-footer z-30 shrink-0 bg-card px-5 pt-3"
           /*
             탭바와의 간격. 0.75rem 이면 실측 12.3pt 라 대화 화면 입력창(15.3pt)
             보다 좁았다 — 티켓을 쓰는 자리라 더 후하게 둔다.

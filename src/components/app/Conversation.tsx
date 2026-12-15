@@ -223,7 +223,7 @@ export function Conversation({
           <section
             aria-label="약속 정보와 참석 확인"
             tabIndex={0}
-            className="chat-itinerary max-h-[38%] min-h-0 overflow-y-auto overscroll-contain rounded-surface bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+            className="chat-itinerary max-h-[38%] min-h-0 overflow-y-auto overscroll-contain rounded-surface bg-card shadow-control focus-visible:outline-2 focus-visible:outline-ring"
           >
             {meeting.scheduled_at ? (
               <MeetingSummary scheduledAt={meeting.scheduled_at} placeName={meeting.place_name} />
@@ -236,14 +236,14 @@ export function Conversation({
         ) : null}
         {channelOpen ? (
           <aside
-            aria-label="나만 보는 매니저 안내"
-            className="chat-manager-note flex shrink-0 items-center gap-2.5 px-1 py-2.5"
+            aria-label="나만 보는 조언"
+            className="chat-manager-note mt-2 flex shrink-0 items-center gap-2.5 rounded-surface bg-reading-paper px-3 py-2.5 text-reading-ink"
           >
             <AssistantMark className="chat-manager-avatar" />
             <div className="min-w-0 flex-1">
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold">
                 <Lock aria-hidden="true" className="size-3" />
-                나만 보는 매니저
+                하루 · 나만 보는 조언
               </span>
               <p className="reading-body mt-0.5">
                 {hasFollowup
@@ -272,7 +272,7 @@ export function Conversation({
                     className="inline-flex min-h-11 items-center gap-0.5 text-sm font-medium"
                     to="/assistant"
                     search={{ panel: "chat" }}
-                    aria-label="내 매니저에게 물어보기"
+                    aria-label="하루에게 물어보기"
                   >
                     물어보기
                     <ChevronRight aria-hidden="true" className="size-4" />
@@ -303,7 +303,9 @@ export function Conversation({
                 className={cn(
                   "pressable min-h-11 flex-1 rounded-control px-3.5 text-sm font-medium",
                   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                  channel === c.id ? "bg-foreground text-background" : "text-muted-foreground",
+                  channel === c.id
+                    ? "bg-card text-primary-strong shadow-control"
+                    : "text-muted-foreground",
                 )}
               >
                 {c.label}
@@ -391,7 +393,7 @@ export function Conversation({
                       "chat-message min-w-0 max-w-[76%] px-3.5 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]",
                       row.mine
                         ? "rounded-2xl bg-bubble-mine text-bubble-mine-foreground"
-                        : "rounded-2xl bg-muted text-foreground",
+                        : "rounded-2xl bg-card text-card-foreground shadow-control",
                       // 덩어리의 마지막만 꼬리를 뾰족하게 — 이어진 말은 둥글게 둔다
                       row.lastOfGroup && (row.mine ? "rounded-br-sm" : "rounded-bl-sm"),
                     )}

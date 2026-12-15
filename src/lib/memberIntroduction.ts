@@ -40,8 +40,8 @@ export async function introduceMember(target: string, requestId: string) {
 export const memberIntroductionError = (code: string) =>
   ({
     engine_changed: "새 소개 설명을 불러오지 못했어요. 다시 준비해 주세요.",
-    consent_required: "매니저 개인정보 동의 상태를 설정에서 확인해 주세요.",
-    disabled: "매니저 설명은 준비 중이에요. 아래 프로필을 먼저 읽어보세요.",
+    consent_required: "맞춤 상담 동의 상태를 설정에서 확인해 주세요.",
+    disabled: "프로필 해설은 준비 중이에요. 아래 프로필을 먼저 읽어보세요.",
     unavailable: "지금은 이 프로필을 확인할 수 없어요. 소개 화면을 다시 확인해 주세요.",
     unauthorized: "로그인을 다시 확인해 주세요.",
     changed: "프로필이 바뀌었어요. 새 내용으로 다시 살펴볼게요.",
@@ -50,5 +50,5 @@ export const memberIntroductionError = (code: string) =>
     in_progress: "이미 설명을 준비 중이에요. 잠시 후 다시 확인해 주세요.",
     duplicate_request: "요청을 이미 받았어요. 잠시 후 다시 확인해 주세요.",
     quality_failed: "소개 설명의 정확성을 확인하지 못해 표시하지 않았어요.",
-    not_configured: "매니저 설명을 점검하고 있어요. 잠시 후 다시 이용해 주세요.",
+    not_configured: "프로필 해설을 점검하고 있어요. 잠시 후 다시 이용해 주세요.",
   })[code] ?? "설명을 마치지 못했어요. 연결을 확인하고 다시 시도해 주세요.";

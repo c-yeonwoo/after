@@ -1,14 +1,5 @@
-# After AI concierge characters
+# 하루의 심볼
 
-User-approved detailed character illustrations (2026-10-25).
+B안의 말풍선과 ft 모노그램 형태를 유지한다. 2.0에서는 블룸 핑크(#FF5D84)와 흰색으로 표시한다. 남녀 회원과 프로필을 아직 준비 중인 회원 모두 같은 `after-voice.svg`를 사용한다. `AssistantMark`에서 한 번 가져와 홈과 대화에 공유한다. 첫인사는 “나의 AI 연애 비서, 하루”, 이후 발화 이름은 “하루”다.
 
-- `female.webp`: displayed for male members.
-- `male.webp`: displayed for female members.
-- Both are 512 × 512 transparent WebP delivery versions of the approved generated PNGs. Only resizing/encoding was applied. Their facial features, drawing style and wardrobe have not been reinterpreted by UI tooling.
-- Use the shared `AssistantMark` beside an AI utterance (40px default, 56px welcome exception). Label the speaker as After AI. Never use these assets as a member profile or the subject of an appointment card.
-- Both characters share the same assistant behavior and permissions. No AI capability is enabled by selecting an avatar.
-- Import through `AssistantMark`, never reconstruct a public URL. The build emits content-hashed `/assets/` URLs with the existing one-year immutable cache policy. Updating the image changes its URL; repeated utterances and route changes reuse the same browser resource. Prompt records stay in source, not in the public asset directory.
-
-The female illustration was generated from the portrait supplied by the user in this conversation. The male illustration used that approved drawing as its style reference. Both were produced with the built-in image generation tool. The original reference photograph is not shipped.
-
-Exact generation prompts are preserved in the adjacent `female.prompt.txt` and `male.prompt.txt` files. Earlier flat-character and photographic concepts are superseded.
+`female.webp`, `male.webp`와 각 프롬프트는 이전 캐릭터안의 원본 기록이다.

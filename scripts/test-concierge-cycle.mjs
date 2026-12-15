@@ -230,8 +230,8 @@ async function login(role) {
 }
 async function ask(page, text, name) {
   await go(page, "/home");
-  await page.getByLabel("매니저에게 물어볼 내용").fill(text);
-  await page.getByRole("button", { name: "매니저에게 질문하기" }).click();
+  await page.getByLabel("하루에게 물어볼 내용").fill(text);
+  await page.getByRole("button", { name: "하루에게 질문하기" }).click();
   const action = page.locator(".assistant-reply").getByRole("link", { name, exact: true });
   await action.waitFor();
   return action;
@@ -295,7 +295,7 @@ async function showIntroduction(page, result, name) {
   try {
     await go(page, "/intro");
     assert.equal(
-      await page.getByRole("button", { name: "매니저와 함께 읽기", exact: true }).count(),
+      await page.getByRole("button", { name: "하루와 함께 읽기", exact: true }).count(),
       0,
     );
     await page.getByText(result.portrait[0].text, { exact: true }).waitFor();
@@ -647,7 +647,7 @@ try {
     await male.getByLabel("만날 곳", { exact: true }).fill("합성 QA 카페 · 실제 예약 없음");
     await male.getByRole("button", { name: /후보 1개로 요청하기/ }).click();
     await male.getByText("답변을 기다리는 중입니다", { exact: true }).waitFor();
-    await (await ask(female, "약속 잡아줘", "매니저와 일정 정리")).click();
+    await (await ask(female, "약속 잡아줘", "하루와 일정 정리")).click();
     await female.getByRole("radio").first().check();
     await female.getByRole("button", { name: "전달 전 초안 보기", exact: true }).click();
     await female.getByRole("region", { name: "일정 초안", exact: true }).waitFor();

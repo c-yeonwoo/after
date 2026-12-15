@@ -1,9 +1,6 @@
 import type { ReactNode } from "react";
 import { AssistantMark } from "@/components/assistant/AssistantMark";
 
-/** 안내자 「애프터」 — 전환 지점에서만 등장하는 목소리 */
-export const GUIDE_NAME = "애프터";
-
 /**
  * 자동 안내 문구는 문장마다 줄을 바꾼다.
  * 안내문은 보통 "상황 + 다음 행동" 두 문장인데, 이어 붙이면 어디까지가 상황이고
@@ -20,9 +17,6 @@ function splitSentences(node: ReactNode): string[] | null {
   return parts.length > 1 ? parts : null;
 }
 
-/** PRD F6·D11: 애프터는 사람이 아니라 기능이다. 이 사실을 숨기지 않는다. */
-export const GUIDE_ROLE = "자동 안내";
-
 /**
  * 애프터 자동 안내 카드.
  *
@@ -32,8 +26,7 @@ export const GUIDE_ROLE = "자동 안내";
  * 버튼까지 카드 안에 들어갔다.
  *
  * 그 조합이 정확히 **챗봇 위젯의 생김새**다. 아바타 원과 이름 배지는 "여기 봇이
- * 있습니다" 를 그림으로 말하는 장치이고, 우리는 그 말을 이미 글자로 하고 있다
- * (아래 GUIDE_ROLE). 같은 말을 두 번 하면서 화면만 시끄러워졌다.
+ * 있습니다" 를 그림으로 말하는 장치이고, 우리는 그 말을 이미 글자로 하고 있다.
  *
  * 게다가 홈 화면에서 이 카드가 가장 큰 요소라, 분홍 틴트가 화면 절반을 덮었다.
  * 브랜드 색이 큰 면적을 먹으면 색이 기억되는 게 아니라 싸 보인다.
@@ -69,7 +62,7 @@ export function GuideNote({
     /*
       안내 문장은 바탕에 직접 두고, 행동만 별도 버튼으로 구분한다.
     */
-    <div className="space-y-4" aria-label={assistant ? "매니저 안내" : undefined}>
+    <div className="space-y-4" aria-label={assistant ? "하루 안내" : undefined}>
       <div className={assistant ? "flex items-start gap-3" : undefined}>
         {assistant ? <AssistantMark className="shrink-0" /> : null}
         <div className="min-w-0">
@@ -87,7 +80,7 @@ export function GuideNote({
 
           {introduce ? (
             <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
-              {GUIDE_NAME} {GUIDE_ROLE}는 약속 조율을 돕지만, 예약을 대신 잡지는 않습니다.
+              하루가 두 분의 일정을 정리해요. 장소 예약은 직접 해주세요.
             </p>
           ) : null}
         </div>

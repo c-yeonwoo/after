@@ -237,7 +237,7 @@ function DashboardTab() {
 
       {work.length === 0 ? (
         <div className="mt-5 flex items-center gap-3 rounded-surface border border-border bg-card px-5 py-5">
-          <CheckCircle2 className="size-5 text-emerald-700" aria-hidden="true" />
+          <CheckCircle2 className="size-5 text-success" aria-hidden="true" />
           <div>
             <p className="text-sm font-semibold">지금 바로 처리할 일이 없습니다.</p>
             <p className="mt-0.5 text-xs text-muted-foreground">

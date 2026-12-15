@@ -49,7 +49,7 @@ function MeetingsPage() {
       ) : null}
       <ul className="mt-5 space-y-4">
         {live.data?.map(({ meeting, counterpart }) => (
-          <li key={meeting.id} className="rounded-surface border border-border bg-card p-4">
+          <li key={meeting.id} className="rounded-surface bg-card p-4 shadow-card">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-lg font-semibold">
                 {counterpart.name ?? "상대"}

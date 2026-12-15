@@ -126,7 +126,7 @@ function LoginPage() {
       }
       if (result.kind === "incomplete") {
         const checked = accountChecksComplete(result.profile, carrierIdentityEnabled);
-        toast(checked ? "내 매니저와 프로필 준비를 이어가세요." : "남은 계정 확인을 마쳐주세요.");
+        toast(checked ? "하루와 프로필 준비를 이어가세요." : "남은 계정 확인을 마쳐주세요.");
         await goTo(checked ? "/home" : "/signup");
         return;
       }
@@ -248,7 +248,7 @@ function LoginPage() {
   const allowPhone = (carrierIdentityEnabled || method === "phone") && !onCode;
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-background px-6">
+    <div className="app-screen flex h-full flex-col overflow-hidden bg-background px-6">
       <header className="flex shrink-0 items-center" style={{ paddingTop: "var(--safe-top)" }}>
         <Logo size="sm" />
       </header>

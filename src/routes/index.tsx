@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { BUSINESS_LINES } from "@/lib/policy";
 import { paymentsEnabled } from "@/lib/paymentMode";
 
-const OG_IMAGE = `https://${BRAND.domain}/og-image.png?v=${BRAND_LOGO.revision}`;
+const OG_IMAGE = `https://${BRAND.domain}/og-image.png?v=${BRAND_LOGO.revision}-haru`;
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -80,11 +80,8 @@ function Landing() {
   }
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-background">
-      <header
-        className="z-20 shrink-0 bg-background px-5 pb-3"
-        style={{ paddingTop: "var(--safe-top)" }}
-      >
+    <div className="app-screen flex h-full flex-col overflow-hidden bg-background">
+      <header className="z-20 shrink-0 px-5 pb-3" style={{ paddingTop: "var(--safe-top)" }}>
         <div className="flex min-w-0 items-center justify-between gap-2">
           <Logo size="sm" className="min-w-0 shrink" />
           <Link
@@ -104,9 +101,8 @@ function Landing() {
             <span className="text-primary-strong">설레는 시작.</span>
           </h1>
           <p className="mt-4 text-[0.9375rem] leading-relaxed text-muted-foreground">
-            나와 잘 맞는 사람을 한 명씩.
-            <br />
-            소개부터 만날 약속까지 함께해요.
+            {BRAND.assistantIntro}
+            <br />내 이야기를 듣고, 잘 맞을 만한 한 사람을 소개해요.
           </p>
           <div className="landing-photo mt-6 overflow-hidden rounded-surface bg-surface-subtle">
             <img
@@ -141,8 +137,8 @@ function Landing() {
           </h2>
           <ol className="mt-5 space-y-5">
             {[
-              ["나를 소개해요", "사진과 짧은 이야기로, 내 매니저에게 나를 알려요."],
-              ["한 사람씩 소개받아요", "운영팀이 확인한 소개를 읽고, 더 알아갈지 결정해요."],
+              ["나를 소개해요", "내가 들려준 이야기로 프로필을 만들고, 공개할 내용을 직접 골라요."],
+              ["한 사람씩 소개받아요", "상대의 이야기와 소개 이유를 읽고, 더 알아갈지 결정해요."],
               ["만날 시간을 정해요", "서로 가능한 날짜를 확인하고, 만날 시간과 장소를 정해요."],
             ].map(([title, body], i) => (
               <li key={title} className="grid grid-cols-[2rem_1fr] gap-x-3">
@@ -231,7 +227,7 @@ function Landing() {
  */
 function SampleIntro() {
   return (
-    <figure className="mt-5 rounded-surface border border-border bg-card p-5">
+    <figure className="mt-5 rounded-surface bg-card p-5 shadow-card">
       <figcaption className="text-xs font-medium text-muted-foreground">
         소개 예시 · 가상의 프로필
       </figcaption>
@@ -243,7 +239,7 @@ function SampleIntro() {
         “처음 보는 날엔 가볍게 저녁을 먹으면서 이야기하는 게 편해요.”
       </blockquote>
       <div className="mt-5 rounded-control bg-surface-subtle p-4">
-        <p className="text-sm font-semibold text-foreground">매니저가 고른 이유</p>
+        <p className="text-sm font-semibold text-foreground">이분을 소개한 이유</p>
         <p className="mt-1 break-keep text-sm leading-relaxed text-foreground">
           퇴근길에 맛있는 곳을 발견하면 누군가와 다시 가고 싶다고 하셨죠. 지원님도 첫 만남은 저녁
           식사로 시작하고 싶대요.

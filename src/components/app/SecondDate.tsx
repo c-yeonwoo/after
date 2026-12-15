@@ -90,7 +90,7 @@ export function SecondDate({ meetingId, userId }: { meetingId: string; userId: s
               ? "두 분이 확인한 일정이에요."
               : d.mine
                 ? "내 일정을 확인했어요. 상대도 확인하면 약속이 정해져요."
-                : "매니저의 제안이에요. 편한 일정인지 확인해 주세요."}
+                : "두 분에게 제안된 일정이에요. 편한 시간인지 확인해 주세요."}
           </p>
           <p>
             <time dateTime={d.proposedAt}>{dateLabel.format(new Date(d.proposedAt))}</time>

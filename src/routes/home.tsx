@@ -3,7 +3,7 @@ import { NotificationBell } from "@/components/app/NotificationBell";
 import { comparePublicSignals } from "../../supabase/functions/_shared/profile-signals";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronDown, Clock, PenLine, UserRound } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Clock, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { MeetingSummary } from "@/components/app/MeetingSummary";
@@ -25,6 +25,7 @@ import {
 } from "@/lib/api";
 import { useMe } from "@/lib/me";
 import { useMemberHome } from "@/lib/useMemberHome";
+import { AssistantMark } from "@/components/assistant/AssistantMark";
 import { AssistantDock } from "@/components/assistant/AssistantDock";
 import { ProfilePreparationHome } from "@/components/assistant/ProfilePreparationHome";
 import { photoUrl } from "@/lib/photo";
@@ -59,17 +60,17 @@ function ManagerWaitUpdate({ wait, now }: { wait: FirstIntroWait; now: number | 
   const reviewed = wait.reviewed_at && wait.review_step;
   const message =
     reviewed === "profile"
-      ? "공개 프로필을 읽어봤어요."
+      ? "운영팀이 공개 프로필을 확인했어요."
       : reviewed === "preferences"
-        ? "어떤 만남을 선호하는지 살펴봤어요."
+        ? "운영팀이 만남 선호를 확인했어요."
         : wait.stage === "photo"
-          ? "사진을 접수했어요. 24시간 안에 첫 검토를 목표로 해요."
-          : "프로필 준비가 끝났어요. 이제 매니저가 첫 소개를 살펴볼 차례예요.";
+          ? "사진이 도착했어요. 운영팀은 24시간 안에 첫 검토를 목표로 해요."
+          : "프로필 준비가 끝났어요. 첫 소개를 기다리는 중이에요.";
   return (
     <div
       className="text-sm leading-normal text-muted-foreground"
       role="region"
-      aria-label="매니저 확인 소식"
+      aria-label="첫 소개 준비 소식"
     >
       <p className="text-foreground">{message}</p>
       {reviewed && wait.reviewed_at && (
@@ -110,7 +111,6 @@ function remaining(deadlineIso: string, now: number) {
 
 function stateHeadline(
   state: HomeStateV2["primary_state"],
-  isMale: boolean,
   firstWait?: FirstIntroWait | null,
 ): string {
   switch (state) {
@@ -143,9 +143,8 @@ function stateHeadline(
     case "request_waiting":
       return "마음을 전했어요.";
     case "intro_available":
-      return isMale ? "새로운 분이 도착했어요." : "어떤 분인지 살펴볼까요?";
     case "intro_delivered":
-      return "소개가 도착했어요.";
+      return "새 소개가 왔어요.";
     case "paused":
       return "소개를 잠시 쉬고 있어요.";
     case "waiting":
@@ -237,7 +236,7 @@ function HomePage() {
         ? "오늘의 만남에 집중해 보세요."
         : waitingForRequest
           ? "호감을 보냈어요."
-          : stateHeadline(primaryState, isMale, serverState?.first_intro_wait)
+          : stateHeadline(primaryState, serverState?.first_intro_wait)
       : "지금 상태를 확인하고 있어요.";
   const hasPriorityContent = Boolean(
     loading ||
@@ -268,12 +267,12 @@ function HomePage() {
     >
       <section
         className="home-greeting assistant-home-greeting"
-        aria-label="애프터 매니저 안내"
+        aria-label="하루 안내"
         aria-busy={loading}
       >
         <span className="home-manager-signature">
-          <PenLine size={15} aria-hidden="true" />
-          애프터 매니저
+          <AssistantMark />
+          {BRAND.assistantName}
         </span>
         <h1>{headline}</h1>
         {!loading && !loadError ? (
@@ -451,7 +450,6 @@ function HomePage() {
                   reason={serverState.intro_evidence?.reason ?? serverState.viewer_intro_reason}
                   evidence={serverState.intro_evidence}
                   priority={serverState.intro_priority}
-                  preview
                 />
               ) : null}
               {introTickets > 0 || introPaymentsEnabled === false ? (
@@ -625,7 +623,7 @@ function CandidatePreview({
           resonated: evidence?.resonated,
           reason: managerReading,
           source: "reading",
-          label: "소개 후 매니저가 읽은 상대의 공개 답변",
+          label: "상대가 공개한 답변에서 읽은 점",
           quote: quotation ?? null,
         }
       : evidence;
@@ -643,35 +641,27 @@ function CandidatePreview({
     };
   }, [path]);
   return (
-    <section aria-label="도착한 소개" className="introduction-arrival intro-cover">
-      <div className="intro-portrait-line">
-        <div className="intro-portrait">
-          {src ? (
-            <img
-              src={src}
-              alt={`${candidate.name ?? "상대"} 프로필 사진`}
-              onError={() => setSrc(null)}
-              className="size-full object-cover"
-            />
-          ) : (
-            <span className="grid size-full place-items-center text-muted-foreground">
-              <UserRound className="size-7" aria-hidden="true" />
-            </span>
-          )}
-        </div>
-        <div className="min-w-0">
-          <h2 className="text-xl leading-tight font-semibold tracking-tight">
+    <section
+      aria-label="도착한 소개"
+      className="introduction-arrival intro-cover intro-with-portrait"
+    >
+      <div className="intro-portrait">
+        {src ? (
+          <img
+            src={src}
+            alt={`${candidate.name ?? "상대"} 프로필 사진`}
+            onError={() => setSrc(null)}
+            className="absolute inset-0 size-full object-cover"
+          />
+        ) : (
+          <UserRound className="m-auto size-10" aria-hidden="true" />
+        )}
+        <div className="intro-identity">
+          <h2>
             {candidate.name}
-            {candidate.age !== null ? (
-              <span className="ml-2 text-sm font-normal text-muted-foreground">
-                {candidate.age}
-              </span>
-            ) : null}
+            {candidate.age !== null ? <span>{candidate.age}</span> : null}
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">{candidate.job}</p>
-          <Link to="/intro" className="intro-preview-action pressable mt-2 w-fit">
-            {isMale ? "프로필 이어보기" : "프로필 읽어보기"}
-          </Link>
+          {candidate.job ? <p>{candidate.job}</p> : null}
         </div>
       </div>
       {showMemberPreview && previewQuote ? (
@@ -683,7 +673,7 @@ function CandidatePreview({
         <p className="mt-3 text-sm text-muted-foreground">두 분 모두 고른 취향 · {shared}</p>
       ) : null}
       {managerReading ? (
-        <div className="mt-3">
+        <div className="intro-reading">
           <IntroductionReason
             reason={managerReading}
             portrait={useAi && !aiConnection}
@@ -694,6 +684,9 @@ function CandidatePreview({
           />
         </div>
       ) : null}
+      <Link to="/intro" className="intro-preview-action pressable">
+        {isMale ? "프로필 이어보기" : "프로필 읽어보기"}
+      </Link>
     </section>
   );
 }
@@ -715,7 +708,7 @@ function WaitingCard({
   const left = now === null || deadlineAt === null ? null : remaining(deadlineAt, now);
 
   return (
-    <div className="rounded-surface border border-border bg-card px-5 py-5 shadow-card">
+    <div className="rounded-surface bg-card px-5 py-5 shadow-card">
       <p className="flex items-center gap-1.5 text-3xs font-semibold text-muted-foreground">
         <Clock className="size-3.5" aria-hidden="true" />
         만남 요청
@@ -762,7 +755,7 @@ function AfterMeetingCard({
   const who = counterpart?.name ? `${counterpart.name}님과` : "";
 
   return (
-    <div className="overflow-hidden rounded-surface border border-border bg-card shadow-card">
+    <div className="overflow-hidden rounded-surface bg-card shadow-card">
       <div className="px-5 pt-5 pb-4">
         <p className="text-3xs font-semibold text-muted-foreground">지난 만남</p>
         <p className="headline mt-2 text-xl">{who ? `${who} 만나셨나요?` : "만나셨나요?"}</p>

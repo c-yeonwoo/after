@@ -77,6 +77,7 @@ for (const [engine, browserType] of [
         viewport: { width, height: 844 },
         colorScheme: theme,
         reducedMotion: "reduce",
+        serviceWorkers: "block",
       });
       await context.addInitScript(
         ({ session, theme }) => {
@@ -101,15 +102,39 @@ for (const [engine, browserType] of [
         turns: [] as Record<string, unknown>[],
       };
       let sends = 0;
-      await context.route("http://127.0.0.1:55321/**", async (route) => {
-        const path = new URL(route.request().url()).pathname;
-        let data: unknown = [];
-        if (path === "/auth/v1/user") data = user;
-        else if (path === "/rest/v1/profiles") data = profile;
-        else if (path === "/rest/v1/profile_interview_drafts") data = null;
-        else if (path.endsWith("/assistant_capabilities")) data = flags;
-        else if (path.endsWith("/my_assistant_state")) data = state;
-        else if (path.endsWith("/assistant-chat")) {
+      const unexpected: string[] = [];
+      await context.routeWebSocket("**", (socket) => socket.close());
+      await context.route("**/*", async (route) => {
+        const request = route.request();
+        const url = new URL(request.url());
+        const path = url.pathname;
+        const method = request.method();
+        const reject = () => {
+          unexpected.push(`${method} ${url.origin}${path}`);
+          return route.abort();
+        };
+        if (url.hostname !== "127.0.0.1") return reject();
+        if (!/^\/(?:auth|rest|storage|functions)\/v1\//.test(path)) {
+          const asset = ["script", "stylesheet", "image", "font"].includes(request.resourceType());
+          const localPage = path === "/profile" || path === "/profile-edit";
+          return url.origin === new URL(base).origin && method === "GET" && (asset || localPage)
+            ? route.continue()
+            : reject();
+        }
+        const headers = {
+          "access-control-allow-origin": new URL(base).origin,
+          "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
+          "access-control-allow-headers":
+            route.request().headers()["access-control-request-headers"] ?? "*",
+        };
+        if (method === "OPTIONS") return route.fulfill({ status: 204, headers });
+        let data: unknown;
+        if (method === "GET" && path === "/auth/v1/user") data = user;
+        else if (method === "GET" && path === "/rest/v1/profiles") data = profile;
+        else if (method === "GET" && path === "/rest/v1/profile_interview_drafts") data = null;
+        else if (method === "POST" && path === "/rest/v1/rpc/assistant_capabilities") data = flags;
+        else if (method === "POST" && path === "/rest/v1/rpc/my_assistant_state") data = state;
+        else if (method === "POST" && path === "/functions/v1/assistant-chat") {
           sends++;
           const request = route.request().postDataJSON();
           assert.equal(request.purpose, "profile_coaching");
@@ -122,10 +147,11 @@ for (const [engine, browserType] of [
             created_at: new Date().toISOString(),
           });
           data = { state: "complete" };
-        }
-        await route.fulfill({ status: 200, json: data });
+        } else return reject();
+        await route.fulfill({ status: 200, headers, json: data });
       });
       const page = await context.newPage();
+      await page.clock.install();
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
       page.setDefaultTimeout(15000);
@@ -139,11 +165,11 @@ for (const [engine, browserType] of [
       await page.getByRole("link", { name: "프로필 수정", exact: true }).click();
       const job = page.getByLabel("직업", { exact: true });
       await job.fill("저장 전 변경한 직업");
-      const trigger = page.getByRole("button", { name: "프로필 매니저에게 물어보기" });
+      const trigger = page.getByRole("button", { name: "프로필 쓰면서 하루에게 물어보기" });
       await trigger.click();
       const dialog = page.getByRole("dialog");
       await dialog.waitFor();
-      const input = dialog.getByRole("textbox", { name: "매니저에게 상담할 내용" });
+      const input = dialog.getByRole("textbox", { name: "하루에게 상담할 내용" });
       await input.fill("이 문장 어때? 동네 수영장에서 운동해요.");
       await dialog.getByRole("button", { name: "닫기", exact: true }).click();
       assert.equal(await job.inputValue(), "저장 전 변경한 직업");
@@ -168,9 +194,18 @@ for (const [engine, browserType] of [
       assert.equal(await input.inputValue(), "후속 질문은 아직 보내지 않았어요");
       await dialog.getByRole("button", { name: "닫기", exact: true }).click();
       flags.chat = false;
-      await page.reload();
-      await page.waitForLoadState("networkidle");
-      assert.equal(await trigger.count(), 0, "OFF gate hides chat entry");
+      // Observe the visible control disappear after the regular capability refresh.
+      await trigger.waitFor();
+      const capabilityLoaded = page.waitForResponse(
+        (r) => r.request().method() === "POST" && r.url().endsWith("/rpc/assistant_capabilities"),
+      );
+      await page.clock.fastForward(61_000);
+      const response = await capabilityLoaded;
+      assert.equal(response.status(), 200);
+      assert.equal((await response.json()).chat, false);
+      await trigger.waitFor({ state: "hidden" });
+      assert.equal(await job.inputValue(), "저장 전 변경한 직업");
+      assert.deepEqual(unexpected, []);
       assert.deepEqual(errors, []);
       checks.push({
         engine,

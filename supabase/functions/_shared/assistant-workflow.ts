@@ -1,5 +1,10 @@
+import { ASSISTANT_NAME, ASSISTANT_ROLE } from "./assistant-identity.ts";
+
 /** Shared, side-effect-free routing. This module grants no execution authority. */
 export type AssistantIntent =
+  | "identity"
+  | "consult_visibility"
+  | "operator"
   | "status"
   | "signup"
   | "profile"
@@ -39,6 +44,29 @@ export function assistantIntent(raw: string): AssistantIntent {
   // Safety/support requests keep priority, including inside compound requests.
   if (/신고|차단|고객센터|고객\s*지원|환불|취소/.test(normalized)) return "support";
   const text = activeRequestText(normalized).trim().replace(/\s+/g, " ");
+  if (
+    /(?:운영팀|상담원|직원)(?:에게|에|이랑|과|와|한테|을|를)?\s*(?:문의|연결|연락|상담|대화)/.test(
+      text,
+    )
+  )
+    return "operator";
+  const identityText = text.replace(/^하루야[,!]?\s*/u, "");
+  const directIdentity =
+    /^(?:혹시\s*)?(?:(?:너|당신|하루|애프터)(?:는|가)?\s*)?(?:누구|사람|ai|인공지능)(?:야|이야|인가요|세요|이세요|예요|이에요|에요)?[.!? ]*$/i;
+  const asksWhoReplies =
+    /^(?:혹시\s*)?(?:사람|ai)(?:이|가)\s*(?:직접\s*)?답(?:하는\s*거|하나요|해요|해줘|하니|해\?)/i;
+  const asksName =
+    /^(?:(?:너|당신|비서)(?:의)?\s*)?이름(?:은|이)?\s*(?:뭐야|뭐예요|뭔가요|뭔데|알려\s*줘)[.!? ]*$/u;
+  if (directIdentity.test(identityText) || asksName.test(identityText) || asksWhoReplies.test(text))
+    return "identity";
+  const aboutConsultation =
+    /상담(?:\s*(?:내용|기록))?|여기서\s*(?:한|나눈)\s*(?:말|얘기|이야기)/.test(text);
+  const asksVisibility =
+    /볼\s*수\s*있|보(?:이|이나|나요|는지|여|여지)|봐(?:요|[?？])|읽(?:을\s*수|나|나요|어요)|(?:공개|공유|전달|전송)(?:가|이)?\s*(?:되|돼|하나요|해요)/.test(
+      text,
+    );
+  if (aboutConsultation && asksVisibility && /상대|누가|누구|운영팀|직원|ai|인공지능/i.test(text))
+    return "consult_visibility";
   const preparation =
     /대화\s*(주제|준비|팁|거리)|대화거리|무슨 (얘기|이야기)|할 (얘기|이야기)|맞춤.*(조언|질문)|만남.*(팁|조언)/.test(
       text,
@@ -163,10 +191,16 @@ export function assistantServiceReply(
   gender?: string | null,
 ): string | null {
   switch (assistantIntent(text)) {
+    case "identity":
+      return `저는 ${ASSISTANT_ROLE} ${ASSISTANT_NAME}예요. 소개 이유를 함께 읽고 만날 시간을 정리해요. 누구를 만나고 어떤 말을 전할지는 직접 결정해요.`;
+    case "consult_visibility":
+      return "상담은 상대에게 보이지 않고 공개 프로필에도 자동으로 올라가지 않아요. 맞춤 상담에 동의하면 답변에 필요한 내용은 Anthropic에 보내요. 자세한 처리 범위는 개인정보 처리방침에서 확인할 수 있어요.";
+    case "operator":
+      return "사람의 도움이 필요하면 고객센터에 문의를 남겨주세요. 애프터 운영팀의 답변은 내 문의에서 볼 수 있어요.";
     case "status":
       return assistantStatusText(state);
     case "signup":
-      return "가입은 약관과 인증부터 진행해요. 확인을 마치면 매니저와 프로필을 준비할 수 있어요. 홈에서 필요한 단계를 이어가 주세요.";
+      return "가입은 약관과 인증부터 진행해요. 확인을 마치면 하루와 프로필을 준비할 수 있어요. 홈에서 필요한 단계를 이어가 주세요.";
     case "profile":
       return "사진·기본 정보와 짧은 인터뷰로 프로필을 준비해요. 작성안을 직접 확인하고 저장해야 공개돼요. 내 프로필에서 이어갈 수 있어요.";
     case "edit":

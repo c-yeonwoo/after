@@ -14,6 +14,7 @@ export type AssistantAction =
   | "requests"
   | "appointments"
   | "memory"
+  | "privacy"
   | "support"
   | "settings"
   | "prepare"
@@ -72,6 +73,12 @@ export function assistantReply(intent: AssistantIntent, context: AssistantContex
     actions,
   });
   switch (intent) {
+    case "identity":
+      return generic("너는 누구야?", []);
+    case "consult_visibility":
+      return generic("상담 내용은 상대도 보나요?", ["privacy"]);
+    case "operator":
+      return generic("운영팀에 문의", ["support"]);
     case "status":
       return {
         text: context.status ?? "홈에서 실제 진행 상황과 다음 단계를 확인해 주세요.",
@@ -167,7 +174,7 @@ export function assistantReply(intent: AssistantIntent, context: AssistantContex
         : context.schedule
           ? generic("일정", ["schedule", "availability"])
           : {
-              text: "매니저의 일정 조율은 준비 중이에요. 약속 화면에서 직접 조율할 수 있어요.",
+              text: "비서의 일정 조율은 준비 중이에요. 약속 화면에서 직접 조율할 수 있어요.",
               actions:
                 context.gender === "female"
                   ? ["requests", "appointments", "availability"]

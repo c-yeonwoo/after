@@ -54,9 +54,9 @@ export function StepShell({
   }, [contentKey]);
 
   return (
-    <div className="onboarding-screen flex h-full flex-col overflow-hidden bg-background">
+    <div className="app-screen onboarding-screen flex h-full flex-col overflow-hidden bg-background">
       <header
-        className="z-20 shrink-0 bg-background pb-2"
+        className="z-20 shrink-0 pb-2"
         style={{
           paddingTop: "var(--safe-top)",
           paddingLeft: "max(env(safe-area-inset-left, 0px), 1.25rem)",
@@ -114,7 +114,7 @@ export function StepShell({
       </main>
 
       {footer && !keyboardOpen ? (
-        <footer className="shrink-0 bg-background">
+        <footer className="app-footer shrink-0 bg-card">
           <div
             className="mx-auto px-5 pt-4"
             style={{ paddingBottom: "calc(var(--safe-bottom) + 0.5rem)" }}

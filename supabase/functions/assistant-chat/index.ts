@@ -49,7 +49,7 @@ const Check = z.object({
   reason: z.enum(["ok", "ungrounded", "unsafe", "false_execution", "insufficient_coaching"]),
 });
 const MODEL = Deno.env.get("ASSISTANT_COACH_MODEL") || DEFAULT_TEXT_MODEL;
-const VERSION = "assistant-private-v8-cited-context";
+const VERSION = "assistant-private-v9-intro-assistant";
 
 Deno.serve(async (req) => {
   const json = (body: unknown, status = 200) =>

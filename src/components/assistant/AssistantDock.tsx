@@ -3,6 +3,7 @@ import { HomeComposer } from "./HomeComposer";
 import { AssistantConversation } from "./AssistantConversation";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowUp, MessageCircle } from "lucide-react";
+import { BRAND } from "@/lib/brand";
 import { AssistantMark } from "./AssistantMark";
 import { ManagerMessage } from "./ManagerMessage";
 import { AssistantActions } from "./AssistantActions";
@@ -93,12 +94,12 @@ function LegacyAssistantDock({
       })
     : null;
   return (
-    <section className="assistant-dock" aria-label="매니저에게 물어보기">
+    <section className="assistant-dock" aria-label="하루에게 물어보기">
       {showIdentity ? (
         <div className="flex items-center gap-2.5">
           <AssistantMark />
           <div>
-            <h2 className="text-base font-semibold">애프터 매니저</h2>
+            <h2 className="text-base font-semibold">{BRAND.assistantName}</h2>
             <p className="mt-1 text-xs text-muted-foreground">소개·프로필·약속 이용을 안내해요.</p>
           </div>
         </div>
@@ -205,8 +206,8 @@ function LegacyAssistantDock({
           }}
         >
           <input
-            aria-label="매니저에게 물어볼 내용"
-            placeholder="애프터 이용 방법을 물어보세요"
+            aria-label="하루에게 물어볼 내용"
+            placeholder="하루에게 물어보세요"
             value={input}
             maxLength={300}
             enterKeyHint="send"
@@ -216,7 +217,7 @@ function LegacyAssistantDock({
           <button
             type="submit"
             disabled={!input.trim() || awaitingCapabilities}
-            aria-label="매니저에게 질문하기"
+            aria-label="하루에게 질문하기"
             className="app-primary-button pressable flex size-11 shrink-0 items-center justify-center rounded-control bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:bg-muted disabled:text-muted-foreground"
           >
             <ArrowUp className="size-5" />

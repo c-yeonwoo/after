@@ -171,8 +171,8 @@ function MeetingFeedback({ meetingId }: { meetingId?: string }) {
             <div className="assistant-reply mt-6 text-left">
               <h2 className="font-medium">다음 만남에 기억하고 싶은 점은?</h2>
               <p className="mt-2 text-sm leading-relaxed">
-                편했던 대화 속도나 장소처럼, 내 선호만 따로 남길 수 있어요. 방금 쓴 후기는
-                매니저에게 자동으로 보내지 않아요.
+                편했던 대화 속도나 장소처럼, 내 선호만 따로 남길 수 있어요. 방금 쓴 후기는 AI
+                상담으로 보내지 않아요.
               </p>
               <Link
                 to="/assistant"
@@ -248,7 +248,7 @@ function MeetingFeedback({ meetingId }: { meetingId?: string }) {
           <p className="mt-1 flex items-start gap-1.5 text-sm leading-snug text-muted-foreground">
             <LockKeyhole aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
             <span>
-              둘 다 원하면 매니저가 약속을 제안해요.
+              두 분 모두 원하면 하루가 다음 약속을 제안해요.
               <br />
               한쪽만 원하면 그 마음은 전하지 않아요.
             </span>
@@ -300,7 +300,7 @@ function MeetingFeedback({ meetingId }: { meetingId?: string }) {
         {result && !noShow ? (
           <>
             <fieldset className="min-w-0">
-              <legend className="font-medium">매니저가 소개한 이유, 만나 보니 맞았나요?</legend>
+              <legend className="font-medium">소개받은 이유가 실제 만남과 맞았나요?</legend>
               <p className="mt-1 text-sm text-muted-foreground">
                 선택 사항이에요. 이 답과 후기 내용은 상대에게 보이지 않아요.
               </p>
