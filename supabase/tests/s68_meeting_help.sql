@@ -35,7 +35,7 @@ select lives_ok($$ select create_meeting_help_request('68000000-0000-0000-0000-0
 select throws_ok($$ select create_meeting_help_request('68000000-0000-0000-0000-0000000000c1',
   '이번 주에 다시 연락 주세요') $$, '23505', null, '같은 만남에 미답변 문의를 중복 접수하지 않는다');
 
-set local request.jwt.claims = '{"sub":"68000000-0000-0000-0000-0000000000ad","role":"authenticated"}';
+set local request.jwt.claims = '{"aal":"aal2","sub":"68000000-0000-0000-0000-0000000000ad","role":"authenticated"}';
 select is((admin_support_page()->'items'->0->>'meeting_id'),
   '68000000-0000-0000-0000-0000000000c1', '운영자 문의 목록에서 관련 만남으로 이동할 수 있다');
 select lives_ok($$ select respond_support_request(

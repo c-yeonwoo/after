@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
+import { supabase } from "@/lib/supabase";
 import { NoteAction } from "@/components/admin/NoteAction";
 import { Tag } from "@/components/admin/ui";
 import { hubLabel } from "@/components/admin/labels";
@@ -97,9 +98,10 @@ function MemberDetail({ id }: { id: string }) {
         {p.paused_at ? <Tag tone="muted">쉬는 중</Tag> : null}
         {p.onboarding_step < 7 ? <Tag tone="muted">가입 {p.onboarding_step}/7</Tag> : null}
         <span className="break-all text-sm text-muted-foreground">
-          {p.gender === "female" ? "여성" : "남성"} · {hubLabel(p.hub_id)} · {p.company_email}
+          {p.gender === "female" ? "여성" : "남성"} · {hubLabel(p.hub_id)}
         </span>
       </header>
+      {p.account_state !== "withdrawn" && <EmailReveal id={id} />}
 
       {banned && p.banned_reason ? (
         <p className="mt-2 rounded-surface bg-selection px-3 py-2 text-sm text-primary-strong">
@@ -514,4 +516,84 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function Empty({ children }: { children: React.ReactNode }) {
   return <p className="text-sm text-muted-foreground">{children}</p>;
+}
+
+// The address is never part of the list, query cache, detail or a URL.
+function EmailReveal({ id }: { id: string }) {
+  const [purpose, setPurpose] = useState("");
+  const [address, setAddress] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const active = useRef(0);
+  useEffect(() => {
+    if (!address) return;
+    const timer = window.setTimeout(() => setAddress(null), 30000);
+    return () => window.clearTimeout(timer);
+  }, [address]);
+  useEffect(
+    () => () => {
+      ++active.current;
+    },
+    [],
+  );
+  async function reveal() {
+    if (!purpose || busy) return;
+    const request = ++active.current;
+    setBusy(true);
+    setMessage("");
+    try {
+      const { data, error } = await supabase.rpc("admin_reveal_email", {
+        p_user: id,
+        p_purpose: purpose,
+      });
+      if (request !== active.current) return;
+      if (error) throw error;
+      setAddress(data);
+      if (!data) setMessage("확인할 가입 이메일이 없어요.");
+    } catch {
+      if (request === active.current) setMessage("이메일을 확인하지 못했어요.");
+    } finally {
+      if (request === active.current) {
+        setBusy(false);
+        setPurpose("");
+      }
+    }
+  }
+  return (
+    <section aria-label="가입 이메일" className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+      {address ? (
+        <>
+          <span className="break-all">{address}</span>
+          <Button size="sm" variant="outline" onClick={() => setAddress(null)}>
+            가리기
+          </Button>
+          <span>30초 후 자동으로 가려져요.</span>
+        </>
+      ) : (
+        <>
+          <select
+            aria-label="이메일 확인 목적"
+            className="min-h-11 rounded-control bg-card px-3"
+            value={purpose}
+            onChange={(e) => setPurpose(e.target.value)}
+            disabled={busy}
+          >
+            <option value="">확인 목적 선택</option>
+            <option value="support">고객 문의</option>
+            <option value="safety">안전 신고</option>
+          </select>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy || !purpose}
+            onClick={() => void reveal()}
+          >
+            가입 이메일 확인
+          </Button>
+          <span className="text-xs text-muted-foreground">열람 목적과 시각이 기록돼요.</span>
+        </>
+      )}
+      {message && <p role="status">{message}</p>}
+    </section>
+  );
 }

@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet, useMatches, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { AdminSearch } from "@/lib/adminSearch";
+import { useContext, useCallback, useEffect, useRef, useState } from "react";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,6 @@ type MemberSearch = {
   state?: AccountState;
   hub?: string;
   paused?: boolean;
-  q?: string;
 };
 
 export const Route = createFileRoute("/admin/members")({
@@ -32,22 +32,12 @@ export const Route = createFileRoute("/admin/members")({
       s.state === "active" || s.state === "banned" || s.state === "withdrawn" ? s.state : undefined,
     hub: HUBS.some((h) => h.id === s.hub) ? (s.hub as string) : undefined,
     paused: typeof s.paused === "boolean" ? s.paused : s.paused === "true" ? true : undefined,
-    // URL 은 공유·브라우저 기록에 남는다. 기존 이름 검색만 호환한다.
-    q:
-      typeof s.q === "string" && s.q.trim() && !s.q.includes("@") && !/\d{7,}/.test(s.q)
-        ? s.q
-        : undefined,
   }),
   component: MembersTab,
 });
 
 function MembersTab() {
-  const search = Route.useSearch();
-  // Keep private email searches in memory while the detail route is open, never in the URL.
-  const [q, setQ] = useState(search.q ?? "");
-  useEffect(() => {
-    setQ(search.q ?? "");
-  }, [search.q]);
+  const { value: q, set: setQ } = useContext(AdminSearch);
   /*
     상세는 자식 라우트다. 목록이 있는 자리에 상세를 겹쳐 놓으면 "목록으로
     돌아가기" 가 브라우저 뒤로가기에만 의존하게 되는데, 운영자는 목록 ↔ 상세를
@@ -64,25 +54,37 @@ function MemberList({ q, setQ }: { q: string; setQ: (value: string) => void }) {
   const [rows, setRows] = useState<AdminMember[] | null>(null);
   // 검색어만 로컬에 둔다 — 타이핑마다 URL 을 갈면 뒤로가기 이력이 글자 수만큼 쌓인다.
   const loadSequence = useRef(0);
+  const rowsCount = useRef(0);
+  const [more, setMore] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const set = (patch: Partial<MemberSearch>) =>
     void navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true });
 
   const [loadError, setLoadError] = useState(false);
-  const load = useCallback(async (s: MemberSearch, query: string) => {
+  const load = useCallback(async (s: MemberSearch, query: string, cursor?: AdminMember) => {
     const sequence = ++loadSequence.current;
     setLoading(true);
     setLoadError(false);
     try {
-      const result = await fetchMembers({
-        gender: s.gender,
-        state: s.state,
-        hub: s.hub,
-        paused: s.paused,
-        query,
-      });
-      if (sequence === loadSequence.current) setRows(result);
+      const result = await fetchMembers(
+        {
+          gender: s.gender,
+          state: s.state,
+          hub: s.hub,
+          paused: s.paused,
+          query,
+        },
+        cursor,
+      );
+      if (sequence === loadSequence.current) {
+        setRows((prev) => (cursor && prev ? [...prev, ...result] : result));
+        setMore(
+          result.length === 30 &&
+            result[0].total_count > (cursor ? rowsCount.current + result.length : result.length),
+        );
+        rowsCount.current = (cursor ? rowsCount.current : 0) + result.length;
+      }
     } catch {
       if (sequence === loadSequence.current) setLoadError(true);
     } finally {
@@ -159,9 +161,11 @@ function MemberList({ q, setQ }: { q: string; setQ: (value: string) => void }) {
         />
         <Input
           className="col-span-2 min-h-11 w-full sm:w-64"
-          placeholder="이름 · 가입 이메일"
+          placeholder="이름 또는 전체 이메일"
           aria-label="회원 검색 — 이메일은 주소에 남기지 않습니다"
           value={q}
+          autoComplete="off"
+          maxLength={254}
           onChange={(e) => setQ(e.target.value)}
         />
         {active ? (
@@ -205,7 +209,9 @@ function MemberList({ q, setQ }: { q: string; setQ: (value: string) => void }) {
         <p className="mt-6 text-sm text-muted-foreground">조건에 맞는 회원이 없습니다.</p>
       ) : (
         <>
-          <p className="mt-5 text-sm text-muted-foreground tabular-nums">{rows.length}명</p>
+          <p className="mt-5 text-sm text-muted-foreground tabular-nums">
+            {rows[0].total_count ?? rows.length}명
+          </p>
           {/*
             표로 눕힌다. 카드로 쌓으면 한 화면에 다섯 명밖에 안 들어와서 "누가
             밀려 있나" 를 훑을 수 없다. 열을 고정하면 같은 정보가 같은 자리에
@@ -237,7 +243,7 @@ function MemberList({ q, setQ }: { q: string; setQ: (value: string) => void }) {
                     티켓 {m.unused_tickets}장 · 미처리 신고 {m.pending_reports_against}건
                   </p>
                   <p className="mt-1 break-all text-xs text-muted-foreground">
-                    {maskEmail(m.company_email)}
+                    {m.email_hint ?? "—"}
                   </p>
                 </Link>
               </li>
@@ -294,23 +300,26 @@ function MemberList({ q, setQ }: { q: string; setQ: (value: string) => void }) {
                         <span className="text-muted-foreground">—</span>
                       )}
                     </Td>
-                    <Td className="text-muted-foreground">{maskEmail(m.company_email)}</Td>
+                    <Td className="text-muted-foreground">{m.email_hint ?? "—"}</Td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          {more && (
+            <Button
+              className="mt-4 w-full"
+              variant="outline"
+              disabled={loading}
+              onClick={() => void load(search, q, rows.at(-1))}
+            >
+              다음 회원 보기
+            </Button>
+          )}
         </>
       )}
     </>
   );
-}
-
-function maskEmail(email: string | null) {
-  if (!email) return "—";
-  const [local, domain] = email.split("@");
-  if (!local || !domain) return "—";
-  return `${local.slice(0, 2)}***@${domain}`;
 }
 
 function Th({ children, className = "" }: { children: React.ReactNode; className?: string }) {

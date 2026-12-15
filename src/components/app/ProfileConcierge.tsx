@@ -100,7 +100,7 @@ function MemberManagerIntroduction({
     "unavailable",
     "unauthorized",
   ].includes(failure);
-  if (!context?.enabled || !context.profiles) return null;
+  if (!context?.enabled || !context.fingerprint) return null;
   return (
     <aside aria-labelledby={id} className="manager-reading" aria-busy={brief.isFetching}>
       <div className="flex items-center gap-2.5">

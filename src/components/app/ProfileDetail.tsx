@@ -75,6 +75,7 @@ export function ProfileDetail({
   assistantSignature,
   introductionNote,
   introductionTarget,
+  readingFirst = false,
 }: {
   p: ProfileView;
   viewer?: ConciergeProfile;
@@ -82,7 +83,18 @@ export function ProfileDetail({
   assistantSignature?: ReactNode;
   introductionNote?: ReactNode;
   introductionTarget?: string;
+  readingFirst?: boolean;
 }) {
+  // Keep one subscription. Without a specific reason, lead with the verified reading, if available.
+  const reading =
+    viewer && !own ? (
+      <ProfileConcierge
+        profile={p}
+        viewer={viewer}
+        signature={assistantSignature}
+        targetId={introductionTarget}
+      />
+    ) : null;
   const paragraphs = (p.intro || "")
     .split(/\n\s*\n/)
     .map((x) => x.trim())
@@ -157,6 +169,7 @@ export function ProfileDetail({
         ) : null}
       </header>
 
+      {readingFirst ? reading : introductionNote}
       <ProfilePhotos key={p.photos.join("|")} paths={p.photos} name={p.name} />
 
       {facts.length > 0 ? (
@@ -173,16 +186,8 @@ export function ProfileDetail({
       ) : null}
 
       {own ? meetingStyle : null}
-      {introductionNote}
 
-      {viewer && !own ? (
-        <ProfileConcierge
-          profile={p}
-          viewer={viewer}
-          signature={assistantSignature}
-          targetId={introductionTarget}
-        />
-      ) : null}
+      {readingFirst ? introductionNote : reading}
 
       {p.story?.sections.length ? (
         <div className="profile-stories space-y-5">

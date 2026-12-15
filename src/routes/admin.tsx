@@ -28,6 +28,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useKeepFieldVisible } from "@/lib/keyboard";
 import { useMe } from "@/lib/me";
+import { AdminSecurity } from "@/components/admin/AdminSecurity";
+import { AdminSearch } from "@/lib/adminSearch";
+import { useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/lib/supabase";
 import { amIAdmin } from "@/lib/admin";
 
 export const Route = createFileRoute("/admin")({
@@ -104,55 +108,113 @@ const MOBILE_MORE = FLAT_NAV.filter((item) => !MOBILE_NAV.includes(item));
 function AdminLayout() {
   const { me, ready } = useMe();
   const navigate = useNavigate();
-  const [permission, setPermission] = useState<{ actor: string; allowed: boolean } | null>(null);
-  const [error, setError] = useState(false);
+  const client = useQueryClient();
+  const actor = ready && me?.role === "admin" ? me.id : null;
+  const [permission, setPermission] = useState<{
+    actor: string;
+    state: "allowed" | "challenge" | "denied" | "error";
+  } | null>(null);
   const [retry, setRetry] = useState(0);
-  const actor = me?.id;
-
+  const [term, setTerm] = useState("");
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   useEffect(() => {
-    if (ready && !me) navigate({ to: "/login" });
+    if (ready && !me) void navigate({ to: "/login" });
   }, [ready, me, navigate]);
 
   useEffect(() => {
-    if (!ready || !actor) return;
-    let active = true;
-    setError(false);
-    void amIAdmin()
-      .then((allowed) => {
-        if (active) setPermission({ actor, allowed });
-      })
-      .catch(() => {
-        if (active) setError(true);
-      });
-    return () => {
-      active = false;
+    setTerm("");
+    setPermission(null);
+    if (!actor) return;
+    let generation = 0;
+    let stopped = false;
+    function clear() {
+      ++generation;
+      setPermission(null);
+      setTerm("");
+      client.removeQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("admin") });
+    }
+    async function check() {
+      const id = ++generation;
+      const current = () => !stopped && generation === id;
+      try {
+        const allowed = await amIAdmin();
+        if (!current()) return;
+        if (allowed) {
+          setPermission({ actor: actor!, state: "allowed" });
+          return;
+        }
+        const setup = await supabase.rpc("admin_setup_state");
+        if (!current()) return;
+        clear();
+        setPermission({ actor: actor!, state: setup.error ? "denied" : "challenge" });
+      } catch {
+        if (!current()) return;
+        clear();
+        setPermission({ actor: actor!, state: "error" });
+      }
+    }
+    const resume = () => {
+      if (document.visibilityState === "visible") void check();
     };
-  }, [ready, actor, retry]);
+    const hide = () => {
+      // Keep the challenge itself mounted when switching to the authenticator.
+      ++generation;
+      setPermission((p) => (p?.state === "challenge" ? p : null));
+      setTerm("");
+    };
+    const visibility = () => (document.hidden ? hide() : resume());
+    const denied = () => {
+      clear();
+      setPermission({ actor: actor!, state: "error" });
+    };
+    void check();
+    const timer = window.setInterval(resume, 30_000);
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", resume);
+    window.addEventListener("after:access-denied", denied);
+    window.addEventListener("offline", hide);
+    window.addEventListener("online", resume);
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("pageshow", resume);
+      window.removeEventListener("after:access-denied", denied);
+      window.removeEventListener("offline", hide);
+      window.removeEventListener("online", resume);
+      document.removeEventListener("visibilitychange", visibility);
+    };
+  }, [actor, client, retry]);
+  useEffect(() => {
+    if (!pathname.startsWith("/admin/members")) setTerm("");
+  }, [pathname]);
 
-  /*
-    여기서 하는 권한 확인은 화면을 감추는 것이지 보안이 아니다. 실제 방어는
-    서버의 is_admin() 이고, 그걸 통과 못 하면 자식 화면의 모든 호출이 42501 로
-    튕긴다. 클라이언트가 PostgREST 를 직접 부르는 구조라 프론트 가드는 우회된다.
-  */
-  const allowed =
-    permission?.actor === actor && permission?.allowed === true && me?.role === "admin";
+  const state = actor && permission?.actor === actor ? permission.state : null;
+  const allowed = state === "allowed";
+  const recheck = () => setRetry((n) => n + 1);
   return (
-    <Shell showTabs={allowed}>
-      {error ? (
+    <Shell key={allowed ? actor : "locked"} showTabs={allowed} onSearch={setTerm}>
+      {state === "error" ? (
         <div role="alert" className="app-elevated rounded-surface bg-card p-5">
           <p className="text-sm text-muted-foreground">운영 권한을 확인하지 못했어요.</p>
-          <Button variant="outline" className="mt-3" onClick={() => setRetry((n) => n + 1)}>
+          <Button variant="outline" className="mt-3" onClick={recheck}>
             다시 확인하기
           </Button>
         </div>
-      ) : !ready || !me || permission?.actor !== actor ? (
+      ) : !ready || !me || (actor && !state) ? (
         <p role="status" className="text-sm text-muted-foreground">
-          불러오는 중…
+          운영 권한을 확인하고 있어요.
         </p>
-      ) : allowed ? (
-        <div key={actor}>
-          <Outlet />
+      ) : state === "challenge" ? (
+        <div key={actor} className="mx-auto max-w-md">
+          <h1 className="text-xl font-semibold">운영자 2단계 인증</h1>
+          <AdminSecurity onVerified={recheck} />
         </div>
+      ) : allowed ? (
+        <AdminSearch.Provider value={{ value: term, set: setTerm }}>
+          <Outlet />
+        </AdminSearch.Provider>
       ) : (
         <p className="text-sm text-muted-foreground">운영자만 볼 수 있는 화면입니다.</p>
       )}
@@ -160,7 +222,15 @@ function AdminLayout() {
   );
 }
 
-function Shell({ children, showTabs }: { children: React.ReactNode; showTabs: boolean }) {
+function Shell({
+  children,
+  showTabs,
+  onSearch,
+}: {
+  children: React.ReactNode;
+  showTabs: boolean;
+  onSearch: (q: string) => void;
+}) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [searchError, setSearchError] = useState(false);
@@ -182,7 +252,9 @@ function Shell({ children, showTabs }: { children: React.ReactNode; showTabs: bo
       return;
     }
     setSearchError(false);
-    void navigate({ to: "/admin/members", search: { q } });
+    onSearch(q);
+    setQuery("");
+    void navigate({ to: "/admin/members", search: {} });
   }
 
   /*

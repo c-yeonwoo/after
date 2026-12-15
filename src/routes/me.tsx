@@ -246,7 +246,9 @@ function MePage() {
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">{label}</span>
+                  <span className="block text-sm font-semibold">
+                    {to === "/store" && paid === false ? "무료 베타 이용 안내" : label}
+                  </span>
                   <span className="block text-xs text-muted-foreground">{hint}</span>
                 </span>
                 <ChevronRight

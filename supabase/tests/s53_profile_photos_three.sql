@@ -57,14 +57,14 @@ select is(
   (select cardinality(photo_paths) from get_public_profile('53000000-0000-0000-0000-0000000000a1')),
   3, 'T7 상대에게 사진 세 장이 보인다');
 
-set local request.jwt.claims = '{"sub":"53000000-0000-0000-0000-0000000000ad","role":"authenticated"}';
+set local request.jwt.claims = '{"aal":"aal2","sub":"53000000-0000-0000-0000-0000000000ad","role":"authenticated"}';
 reset role;
 update profiles set phone_verified_at = now(), photo_paths = array['53000000-0000-0000-0000-0000000000f1/1.webp',
                                         '53000000-0000-0000-0000-0000000000f1/2.webp',
                                         '53000000-0000-0000-0000-0000000000f1/3.webp']
  where id = '53000000-0000-0000-0000-0000000000f1';
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"53000000-0000-0000-0000-0000000000ad","role":"authenticated"}';
+set local request.jwt.claims = '{"aal":"aal2","sub":"53000000-0000-0000-0000-0000000000ad","role":"authenticated"}';
 select is(
   (select cardinality(photo_paths) from admin_photo_queue('pending')
     where id = '53000000-0000-0000-0000-0000000000f1'),

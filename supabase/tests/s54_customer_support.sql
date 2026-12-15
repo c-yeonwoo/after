@@ -36,7 +36,7 @@ select throws_ok(
 set local request.jwt.claims = '{"sub":"54000000-0000-0000-0000-000000000002","role":"authenticated"}';
 select is((select count(*)::int from my_support_requests()), 0, 'T6 다른 회원 문의는 보이지 않는다');
 
-set local request.jwt.claims = '{"sub":"54000000-0000-0000-0000-000000000003","role":"authenticated"}';
+set local request.jwt.claims = '{"aal":"aal2","sub":"54000000-0000-0000-0000-000000000003","role":"authenticated"}';
 select is((select count(*)::int from admin_support_requests('open')), 1, 'T7 운영함에 미답변 문의가 보인다');
 select lives_ok(
   $$ select respond_support_request((select id from admin_support_requests('open') limit 1), '발급 내역을 확인했습니다.') $$,

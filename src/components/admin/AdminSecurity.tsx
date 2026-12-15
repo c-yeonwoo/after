@@ -8,7 +8,7 @@ type Factor = { id: string; friendly_name?: string };
 type Pending = { id: string; qr: string; secret: string };
 
 /** Secrets live only in this component until verified/cancelled. Never logged or persisted. */
-export function AdminSecurity() {
+export function AdminSecurity({ onVerified }: { onVerified?: () => void }) {
   const [factors, setFactors] = useState<Factor[]>([]);
   const [selected, setSelected] = useState("");
   const [required, setRequired] = useState<boolean | null>(null);
@@ -28,15 +28,20 @@ export function AdminSecurity() {
     const [list, level, settings] = await Promise.all([
       supabase.auth.mfa.listFactors(),
       supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
-      supabase.from("app_settings").select("admin_mfa_required").single(),
+      supabase.rpc("admin_setup_state"),
     ]);
-    if (list.error || level.error || settings.error) throw Error("security unavailable");
+    if (list.error || level.error || settings.error || typeof settings.data !== "boolean") {
+      setRequired(null);
+      setAal2(false);
+      setFactors([]);
+      throw Error("security unavailable");
+    }
     setFactors(list.data.totp);
     setSelected((id) =>
       list.data.totp.some((f) => f.id === id) ? id : (list.data.totp[0]?.id ?? ""),
     );
     setAal2(level.data.currentLevel === "aal2");
-    setRequired(settings.data.admin_mfa_required);
+    setRequired(settings.data);
   }, []);
   useEffect(() => {
     void load()
@@ -74,16 +79,16 @@ export function AdminSecurity() {
           보안 상태 새로고침
         </Button>
       </div>
-      <p className="mt-2 text-sm text-muted-foreground">
-        인증앱{" "}
-        {required === null ? "확인 필요" : factors.length ? `${factors.length}개 등록` : "미등록"} ·
-        현재 세션 {aal2 ? "2단계 인증 완료" : "추가 인증 필요"} · 중요 조치 MFA{" "}
-        {required === null ? "확인 중" : required ? "필수" : "아직 선택"}
-      </p>
+      {required !== null && (
+        <p className="mt-2 text-sm text-muted-foreground">
+          인증앱 {factors.length ? `${factors.length}개 등록` : "미등록"} · 현재 세션{" "}
+          {aal2 ? "2단계 인증 완료" : "추가 인증 필요"} · 중요 조치 MFA{" "}
+          {required ? "필수" : "추가 정책 미설정"}
+        </p>
+      )}
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-        전체 운영자의 연락처 조회·이용 제한 등 중요 조치에 적용됩니다. 먼저 인증앱을 등록하고, 별도
-        안전한 백업이나 예비 인증앱을 확인한 뒤 필수로 켜세요. QR·설정키·인증코드를 채팅이나 운영
-        메모에 남기지 마세요.
+        운영 화면을 열려면 인증앱 확인이 필요해요. 휴대폰을 잃어버렸다면 예비 인증앱을 사용하거나
+        프로젝트 소유자에게 복구를 요청하세요. QR과 설정키, 인증코드는 공유하지 마세요.
       </p>
       {pending ? (
         <div className="mt-4 space-y-3">
@@ -115,7 +120,8 @@ export function AdminSecurity() {
               if (result.error) throw result.error;
               setCode("");
               setPending(null);
-              await load();
+              if (onVerified) onVerified();
+              else await load();
               toast.success("현재 세션의 2단계 인증을 확인했습니다.");
             });
           }}
@@ -215,7 +221,7 @@ export function AdminSecurity() {
           {factors.length ? "예비 인증앱 추가" : "인증앱 등록 시작"}
         </Button>
       ) : null}
-      {!pending && !loading && required !== null ? (
+      {!onVerified && !pending && !loading && required !== null ? (
         <div className="mt-5 border-t border-border pt-4">
           {!required ? (
             <label className="flex min-h-11 items-center gap-3 text-sm">
@@ -230,8 +236,8 @@ export function AdminSecurity() {
             </label>
           ) : null}
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            강제를 켠 뒤에는 로그인할 때 이 화면에서 다시 인증할 수 있어요. 유일한 인증앱을 삭제하지
-            마세요. 분실 시 프로젝트 소유자의 본인 확인 후 별도 복구가 필요합니다.
+            운영 화면은 이 설정과 관계없이 2단계 인증이 필요해요. 이 설정은 중요 조치에 적용되는
+            추가 보호 정책이에요. 유일한 인증앱을 삭제하지 마세요.
           </p>
           <Button
             className="mt-3"

@@ -116,44 +116,46 @@ export async function pruneMyPhotos(keep: string[]): Promise<void> {
   if (stale.length > 0) await supabase.storage.from(BUCKET).remove(stale);
 }
 
-/**
- * 표시용 서명 URL. 비공개 버킷이라 매번 받아야 한다.
- *
- * 이미 http(s) 로 시작하면 그대로 돌려준다 — 예전 데이터(외부 URL)와
- * 섞여 있을 수 있다. data: 로 시작하는 옛 base64 값도 그대로 통과시켜
- * 마이그레이션 전 프로필이 깨져 보이지 않게 한다.
- */
+/** Allow local previews and legacy inline images, never request an arbitrary third-party host. */
 export async function photoUrl(pathOrUrl: string | null | undefined): Promise<string | null> {
   if (!pathOrUrl) return null;
-  if (/^(https?:|data:|blob:)/.test(pathOrUrl)) return pathOrUrl;
+  if (/^data:image\/(?:jpeg|png|gif|webp|avif|svg\+xml)[;,]/i.test(pathOrUrl)) return pathOrUrl;
+  if (/^(?:[a-z][a-z0-9+.-]*:|[\\/])/i.test(pathOrUrl)) {
+    try {
+      const url = new URL(pathOrUrl, location.origin);
+      if (url.origin === location.origin && ["blob:", "https:", "http:"].includes(url.protocol))
+        return url.href;
+      if (
+        url.origin === new URL(import.meta.env.VITE_SUPABASE_URL).origin &&
+        url.pathname.startsWith("/storage/v1/object/sign/profile-photos/")
+      )
+        return url.href;
+    } catch {
+      return null;
+    }
+    return null;
+  }
 
-  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(pathOrUrl, 60 * 60);
-  if (error) return null;
-  return data.signedUrl;
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(pathOrUrl, 5 * 60);
+  return error ? null : data.signedUrl;
 }
 
-/**
- * 경로 → 서명 URL 을 컴포넌트에서 쓰기 위한 훅.
- *
- * 사진을 그리는 곳이 여러 화면이라 각자 서명 URL 을 만들면 규칙이 흩어진다.
- * 여기 한 곳만 통과하게 한다.
- */
 export function usePhotoUrl(pathOrUrl: string | null | undefined): string | null {
-  const [url, setUrl] = useState<string | null>(null);
-
+  const [result, setResult] = useState<{ path: string; url: string | null } | null>(null);
   useEffect(() => {
-    let cancelled = false;
+    let active = true;
     if (!pathOrUrl) {
-      setUrl(null);
+      setResult(null);
       return;
     }
-    photoUrl(pathOrUrl).then((u) => {
-      if (!cancelled) setUrl(u);
-    });
+    void photoUrl(pathOrUrl)
+      .catch(() => null)
+      .then((url) => {
+        if (active) setResult({ path: pathOrUrl, url });
+      });
     return () => {
-      cancelled = true;
+      active = false;
     };
   }, [pathOrUrl]);
-
-  return url;
+  return result && result.path === pathOrUrl ? result.url : null;
 }

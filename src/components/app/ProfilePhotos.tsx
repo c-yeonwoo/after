@@ -6,14 +6,14 @@ import { Button } from "@/components/ui/button";
 import { photoUrl } from "@/lib/photo";
 
 function useProfilePhoto(path: string) {
-  const [src, setSrc] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<{ path: string; url: string | null } | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let cancelled = false;
     photoUrl(path)
       .then((url) => {
         if (cancelled) return;
-        setSrc(url);
+        setLoaded({ path, url });
         setFailed(!url);
       })
       .catch(() => {
@@ -23,7 +23,7 @@ function useProfilePhoto(path: string) {
       cancelled = true;
     };
   }, [path]);
-  return { src, failed, onError: () => setFailed(true) };
+  return { src: loaded?.path === path ? loaded.url : null, failed, onError: () => setFailed(true) };
 }
 
 function PhotoTile({

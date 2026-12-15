@@ -19,7 +19,7 @@ select throws_ok($$select public.admin_marketplace_health_v2('gangnam',7)$$,'425
 reset role;
 set local role authenticated;
 set local request.jwt.claims =
- '{"sub":"65100000-0000-0000-0000-000000000001","role":"authenticated"}';
+ '{"aal":"aal2","sub":"65100000-0000-0000-0000-000000000001","role":"authenticated"}';
 select throws_ok($$select public.admin_marketplace_health_v2('gangnam',3)$$,'22023',null,
  'unsupported period is rejected');
 select ok((public.admin_marketplace_health_v2('gangnam',7)->>'as_of') is not null,
@@ -29,7 +29,7 @@ select is((public.admin_marketplace_health_v2('gangnam',7)#>>'{first_intro_7d,ra
 reset role;
 
 set local request.jwt.claims =
- '{"sub":"65100000-0000-0000-0000-000000000001","role":"authenticated"}';
+ '{"aal":"aal2","sub":"65100000-0000-0000-0000-000000000001","role":"authenticated"}';
 create temporary table s65c_before as
  select (public.admin_marketplace_health_v2('gangnam',7)#>>'{pending_request,count}')::integer pending,
         (public.admin_marketplace_health_v2('gangnam',7)#>>'{completed_response,sample}')::integer completed;
@@ -48,7 +48,7 @@ values ('65100000-0000-0000-0000-000000000006',
  '65100000-0000-0000-0000-000000000005');
 set local role authenticated;
 set local request.jwt.claims =
- '{"sub":"65100000-0000-0000-0000-000000000001","role":"authenticated"}';
+ '{"aal":"aal2","sub":"65100000-0000-0000-0000-000000000001","role":"authenticated"}';
 select is((public.admin_marketplace_health_v2('gangnam',7)#>>'{pending_request,count}')::integer,
  (select pending+1 from s65c_before),'pending request adds to the current waiting population');
 select ok((public.admin_marketplace_health_v2('gangnam',7)#>>'{pending_request,oldest_hours}')::numeric>=0,
@@ -58,7 +58,7 @@ update public.meetings set prefs_submitted_at=now()
  where id='65100000-0000-0000-0000-000000000006';
 set local role authenticated;
 set local request.jwt.claims =
- '{"sub":"65100000-0000-0000-0000-000000000001","role":"authenticated"}';
+ '{"aal":"aal2","sub":"65100000-0000-0000-0000-000000000001","role":"authenticated"}';
 select is((public.admin_marketplace_health_v2('gangnam',7)#>>'{pending_request,count}')::integer,
  (select pending from s65c_before),'answered request exits current waiting count');
 select is((public.admin_marketplace_health_v2('gangnam',7)#>>'{completed_response,sample}')::integer,

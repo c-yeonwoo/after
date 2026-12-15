@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { createHmac, randomUUID } from "node:crypto";
+import { enrollLocalOperator, localTotp } from "./lib/local-operator.mjs";
+import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
@@ -168,18 +169,6 @@ async function finishFeedback(page) {
     await page.getByRole("button", { name: "홈으로", exact: true }).click();
   await waitForHome(page);
 }
-function localTotp(secret) {
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  const bits = [...secret.replace(/=+$/, "").toUpperCase()]
-    .map((c) => alphabet.indexOf(c).toString(2).padStart(5, "0"))
-    .join("");
-  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => parseInt(byte, 2)));
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
-  const hmac = createHmac("sha1", key).update(counter).digest();
-  return String((hmac.readUInt32BE(hmac[19] & 15) & 0x7fffffff) % 1000000).padStart(6, "0");
-}
-
 async function setPaymentsInUI(page, enabled) {
   await page.goto(`${base}/admin/orders`);
   await page
@@ -647,6 +636,31 @@ try {
   );
   const ap = await pageFor(1440);
   await login(ap, admin);
+  let mfaSecret;
+  await check(
+    "operator enrolls real local TOTP and explicitly enables sensitive-action MFA",
+    async () => {
+      await ap.goto(`${base}/admin/settings`);
+      const security = ap.getByRole("region", { name: "관리자 보안", exact: true });
+      mfaSecret = await enrollLocalOperator(ap);
+      await security.getByText(/현재 세션 2단계 인증 완료/).waitFor();
+      await security
+        .getByRole("checkbox", { name: "본인 복구수단을 별도로 확인했어요", exact: true })
+        .check();
+      await security
+        .getByRole("button", { name: "중요 조치 MFA 필수로 켜기", exact: true })
+        .click();
+      await security.getByText(/중요 조치 MFA 필수$/).waitFor();
+      assert.equal(sql("select admin_mfa_required from app_settings"), "t");
+      assert.equal(
+        await security.getByRole("img").count(),
+        0,
+        "verified setup no longer exposes its QR",
+      );
+      await screen(ap, "operator-security-verified");
+    },
+  );
+
   const [m1, m2, f1, f2, f3] = personas;
   async function revisitFirstWait(person, step, message, image) {
     const page = person.page;
@@ -726,41 +740,6 @@ try {
     await m1.page.getByText("다음 확인 시각은 아직 정해지지 않았어요.").waitFor();
     await m1.page.getByText("운영팀이 만남 선호를 확인했어요.").waitFor();
   });
-  let mfaSecret;
-  await check(
-    "operator enrolls real local TOTP and explicitly enables sensitive-action MFA",
-    async () => {
-      await ap.goto(`${base}/admin/settings`);
-      const security = ap.getByRole("region", { name: "관리자 보안", exact: true });
-      await security.getByRole("button", { name: "인증앱 등록 시작", exact: true }).waitFor();
-      const enrolled = ap.waitForResponse(
-        (r) =>
-          new URL(r.url()).pathname === "/auth/v1/factors" &&
-          r.request().method() === "POST" &&
-          r.ok(),
-      );
-      await security.getByRole("button", { name: "인증앱 등록 시작", exact: true }).click();
-      mfaSecret = (await (await enrolled).json()).totp.secret;
-      assert.ok(mfaSecret);
-      await security.getByLabel("인증앱 6자리 코드", { exact: true }).fill(localTotp(mfaSecret));
-      await security.getByRole("button", { name: "2단계 인증 확인", exact: true }).click();
-      await security.getByText(/현재 세션 2단계 인증 완료/).waitFor();
-      await security
-        .getByRole("checkbox", { name: "본인 복구수단을 별도로 확인했어요", exact: true })
-        .check();
-      await security
-        .getByRole("button", { name: "중요 조치 MFA 필수로 켜기", exact: true })
-        .click();
-      await security.getByText(/중요 조치 MFA 필수$/).waitFor();
-      assert.equal(sql("select admin_mfa_required from app_settings"), "t");
-      assert.equal(
-        await security.getByRole("img").count(),
-        0,
-        "verified setup no longer exposes its QR",
-      );
-      await screen(ap, "operator-security-verified");
-    },
-  );
   await check("operational phone contact is separately opt-in and can be revoked", async () => {
     await m1.page.goto(`${base}/settings`);
     const consent = m1.page.getByRole("checkbox", {
@@ -967,7 +946,7 @@ try {
           await f.page.unroute("**/rest/v1/affinities*");
         }
         await f.page
-          .getByRole("button", { name: verdict === "like" ? "좋아요" : "관심 없어요", exact: true })
+          .getByRole("button", { name: verdict === "like" ? "좋아요" : "소개 넘기기", exact: true })
           .click();
         if (verdict === "pass") {
           const dialog = f.page.getByRole("alertdialog");
@@ -981,7 +960,7 @@ try {
           );
           await dialog.getByRole("button", { name: "취소", exact: true }).click();
           await f.page.waitForFunction(() =>
-            document.activeElement?.textContent?.includes("관심 없어요"),
+            document.activeElement?.textContent?.includes("소개 넘기기"),
           );
           await f.page.getByText(current.name).first().waitFor();
           assert.equal(
@@ -990,7 +969,7 @@ try {
             ),
             "0",
           );
-          await f.page.getByRole("button", { name: "관심 없어요", exact: true }).click();
+          await f.page.getByRole("button", { name: "소개 넘기기", exact: true }).click();
           await f.page.route("**/rest/v1/affinities*", (route) =>
             route.fulfill({
               status: 503,
@@ -1023,7 +1002,7 @@ try {
       );
       await f.page.goto(`${base}/home`);
       await f.page.getByRole("heading", { name: "호감을 보냈어요.", exact: true }).waitFor();
-      await f.page.getByText(/만남 요청은 앱 알림함에서 확인하고 날짜를 보고 결정해요/).waitFor();
+      await f.page.getByText(/상대가 만남을 요청하면 소개 탭에서 날짜를 보고 결정하세요/).waitFor();
       await f.page
         .getByRole("navigation", { name: "주요 메뉴", exact: true })
         .getByRole("link", { name: "소개", exact: true })
@@ -1292,7 +1271,7 @@ try {
     const waitingFemale = personas.find((p) => p.id === firstId);
     await waitingFemale.page.goto(`${base}/intro`);
     await waitingFemale.page
-      .getByText(/만남 요청은 앱 알림함에서 확인하고 날짜를 보고 결정해요/)
+      .getByText(/상대가 만남을 요청하면 소개 탭에서 날짜를 보고 결정하세요/)
       .waitFor();
     assert.equal(
       await waitingFemale.page.getByRole("link", { name: "만남 요청 보기", exact: true }).count(),
@@ -1771,7 +1750,7 @@ try {
       await extra.page.getByRole("button", { name: "좋아요", exact: true }).waitFor();
       const current = (await extra.page.getByRole("main").innerText()).includes(m1.name) ? m1 : m2;
       await extra.page
-        .getByRole("button", { name: current === m1 ? "좋아요" : "관심 없어요", exact: true })
+        .getByRole("button", { name: current === m1 ? "좋아요" : "소개 넘기기", exact: true })
         .click();
       if (current !== m1)
         await extra.page
@@ -1862,8 +1841,42 @@ try {
       await security.getByText(/현재 세션 2단계 인증 완료/).waitFor();
       assert.equal(sql("select admin_mfa_required from app_settings"), "t");
       await screen(fresh, "operator-mfa-rechallenge");
+      const detail = await fresh.context().newPage();
+      await detail.goto(`${base}/admin/members/${m1.id}`);
+      const memberName = detail.getByRole("heading", { name: m1.name, exact: true });
+      await memberName.waitFor();
+      await detail.context().setOffline(true);
+      await memberName.waitFor({ state: "detached" });
+      await detail.context().setOffline(false);
+      await memberName.waitFor();
+      await fresh.goto(`${base}/me`);
+      await fresh.getByRole("button", { name: "로그아웃", exact: true }).click();
+      await detail.waitForURL("**/login");
+      assert.equal(await memberName.count(), 0);
+      await detail.close();
     },
   );
+  await check("role revocation clears the operator member page when returning online", async () => {
+    await ap.goto(`${base}/admin/members/${m1.id}`);
+    const label = ap.getByRole("heading", { name: m1.name, exact: true });
+    await label.waitFor();
+    await ap.context().setOffline(true);
+    try {
+      await label.waitFor({ state: "detached" });
+      sql(
+        `update profiles set role='member' where id='${admin.id}' and company_email='${admin.email}'`,
+      );
+      await ap.context().setOffline(false);
+      await ap.getByText("운영자만 볼 수 있는 화면입니다.", { exact: true }).waitFor();
+      assert.equal(await label.count(), 0);
+      assert.equal(await ap.getByLabel("이메일 확인 목적").count(), 0);
+    } finally {
+      await ap.context().setOffline(false);
+      sql(
+        `update profiles set role='admin' where id='${admin.id}' and company_email='${admin.email}'`,
+      );
+    }
+  });
 } catch (e) {
   report.checks.push({ name: "suite execution", status: "FAIL", error: e.message });
   console.error(e);

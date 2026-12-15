@@ -21,7 +21,7 @@ select is((select payment_required from create_ticket_order(1::smallint, 'intro'
           'T1: beta order keeps free mode');
 reset role;
 
-set local "request.jwt.claims" to '{"sub":"aaaa4300-0000-0000-0000-000000000001","role":"authenticated"}';
+set local "request.jwt.claims" to '{"aal":"aal2","sub":"aaaa4300-0000-0000-0000-000000000001","role":"authenticated"}';
 set local role authenticated;
 select is((select payments_enabled from admin_set_payments(true, 'paid mode test')), true,
           'T2: operator enables paid mode');
@@ -33,7 +33,7 @@ select is((select payment_required from create_ticket_order(3::smallint, 'meetin
           'T3: new order requires payment');
 reset role;
 
-set local "request.jwt.claims" to '{"sub":"aaaa4300-0000-0000-0000-000000000001","role":"authenticated"}';
+set local "request.jwt.claims" to '{"aal":"aal2","sub":"aaaa4300-0000-0000-0000-000000000001","role":"authenticated"}';
 set local role authenticated;
 select is((select payments_enabled from admin_set_payments(false, 'switch back test')), false,
           'T4: operator returns to beta mode');

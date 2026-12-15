@@ -253,10 +253,12 @@ function LoginPage() {
         <Logo size="sm" />
       </header>
 
-      <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-12">
+      <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-12 [@media(max-height:680px)]:pt-3">
         <h1 className="headline text-3xl">다시 오셨네요</h1>
         {!codeSent ? (
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          <p
+            className={`mt-3 text-sm leading-relaxed text-muted-foreground ${!next && !onCode ? "[@media(max-height:625px)]:hidden" : ""}`}
+          >
             {next === "/invite"
               ? "로그인 후 이 계정으로 초대에 참여할 수 있어요."
               : next
@@ -278,7 +280,7 @@ function LoginPage() {
             <span className="font-semibold text-foreground">{email}</span> 주소로 코드를 보냈습니다.
           </p>
         ) : (
-          <div className="mt-8">
+          <div className="mt-8 [@media(max-height:680px)]:mt-4">
             <label className="text-sm font-semibold" htmlFor="login-email">
               {allowPhone ? "휴대폰 번호 또는 기존 이메일" : "가입한 이메일"}
             </label>
@@ -299,7 +301,7 @@ function LoginPage() {
         )}
 
         {!onCode ? (
-          <div className="mt-6">
+          <div className="mt-6 [@media(max-height:625px)]:mt-3">
             <label className="text-sm font-semibold" htmlFor="login-password">
               비밀번호
             </label>
@@ -359,7 +361,7 @@ function LoginPage() {
           올라오면 본문이 짧아져 버튼이 스크롤 아래로 밀리는데, 숫자 키패드에는
           완료 키가 없어서 "다 입력했는데 누를 것이 없는" 상태가 된다.
         */}
-        <div ref={actionsRef} className="mt-8">
+        <div ref={actionsRef} className="mt-8 [@media(max-height:680px)]:mt-4">
           {!onCode ? (
             <Button
               className="w-full"
@@ -436,7 +438,10 @@ function LoginPage() {
 
           {!codeSent && !APP_BUILD ? (
             <>
-              <div className="mt-6 flex items-center gap-3" aria-hidden="true">
+              <div
+                className="mt-6 flex items-center gap-3 [@media(max-height:625px)]:hidden"
+                aria-hidden="true"
+              >
                 <span className="h-px flex-1 bg-border" />
                 <span className="text-2xs text-muted-foreground">또는</span>
                 <span className="h-px flex-1 bg-border" />
@@ -446,7 +451,7 @@ function LoginPage() {
                 type="button"
                 disabled={busy || oauthBusy}
                 onClick={startKakao}
-                className="mt-4 flex min-h-13 w-full items-center justify-center gap-2 rounded-control bg-[#FEE500] text-sm font-semibold text-[#191600] transition-opacity focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60"
+                className="mt-4 flex min-h-13 [@media(max-height:625px)]:mt-2 w-full items-center justify-center gap-2 rounded-control bg-[#FEE500] text-sm font-semibold text-[#191600] transition-opacity focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60"
               >
                 <KakaoMark />
                 {oauthBusy ? "카카오로 이동 중…" : "카카오로 로그인"}
@@ -461,7 +466,7 @@ function LoginPage() {
           */}
           <Button
             variant="ghost"
-            className="mt-2 w-full"
+            className="mt-2 w-full [@media(max-height:625px)]:mt-0"
             disabled={busy}
             onClick={() => {
               setError(null);
@@ -497,12 +502,15 @@ function LoginPage() {
       */}
       {!codeSent && !keyboardOpen ? (
         <footer
-          className="shrink-0 pt-8"
+          className="shrink-0 pt-4 [@media(max-height:680px)]:pt-0"
           style={{ paddingBottom: "calc(var(--safe-bottom) + 0.5rem)" }}
         >
           <p className="text-center text-sm text-muted-foreground">
             아직 가입하지 않으셨나요?{" "}
-            <Link to="/signup" className="font-semibold text-primary-strong underline">
+            <Link
+              to="/signup"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center px-1 font-semibold text-primary-strong"
+            >
               가입하기
             </Link>
           </p>

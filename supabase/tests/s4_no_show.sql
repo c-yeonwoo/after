@@ -246,7 +246,7 @@ select ok(
 );
 
 -- 운영자가 양쪽 후기를 확인한 뒤에만 확정 효과가 난다.
-set local "request.jwt.claims" to '{"sub":"cccc0004-0000-0000-0000-000000000004","role":"authenticated"}';
+set local "request.jwt.claims" to '{"aal":"aal2","sub":"cccc0004-0000-0000-0000-000000000004","role":"authenticated"}';
 set local role authenticated;
 select admin_resolve_no_show(
   (select id from admin_no_show_reports('pending')

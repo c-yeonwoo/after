@@ -54,15 +54,16 @@ export function MeProvider({ children }: { children: ReactNode }) {
     if (generation !== loadGeneration.current) return;
     if (!session) {
       paymentModeCache.clear();
-      client.removeQueries({ queryKey: ["assistant-capabilities"] });
+      client.clear();
       identity.current = null;
       setMe(null);
       setReady(true);
       return;
     }
     if (identity.current !== session.user.id) {
+      if (identity.current) clearLocalOnboardingDraft();
       paymentModeCache.clear();
-      client.removeQueries({ queryKey: ["assistant-capabilities"] });
+      client.clear();
       identity.current = session.user.id;
       setMe(null);
       setReady(false);
@@ -104,7 +105,7 @@ export function MeProvider({ children }: { children: ReactNode }) {
       if (event === "SIGNED_OUT") {
         clearLocalOnboardingDraft();
         paymentModeCache.clear();
-        client.removeQueries({ queryKey: ["assistant-capabilities"] });
+        client.clear();
         loadGeneration.current++;
         identity.current = null;
         setMe(null);
@@ -112,8 +113,9 @@ export function MeProvider({ children }: { children: ReactNode }) {
       } else if (event === "SIGNED_IN" || event === "USER_UPDATED") {
         loadGeneration.current++;
         if (identity.current !== session?.user.id) {
+          if (identity.current) clearLocalOnboardingDraft();
           paymentModeCache.clear();
-          client.removeQueries({ queryKey: ["assistant-capabilities"] });
+          client.clear();
           identity.current = session?.user.id ?? null;
           setReady(false);
           setMe(null);

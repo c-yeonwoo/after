@@ -10,6 +10,20 @@ if (!url || !anonKey) {
 }
 
 export const supabase = createClient<Database>(url, anonKey, {
+  global: {
+    fetch: async (input, init) => {
+      const response = await fetch(input, init);
+      if (
+        typeof window !== "undefined" &&
+        (response.status === 401 || response.status === 403) &&
+        response.url.startsWith(url + "/rest/v1/") &&
+        !response.url.endsWith("/rpc/is_admin") &&
+        !response.url.endsWith("/rpc/admin_setup_state")
+      )
+        window.dispatchEvent(new Event("after:access-denied"));
+      return response;
+    },
+  },
   auth: {
     /*
       PKCE 로 고정한다. supabase-js 의 기본값은 아직 implicit 인데, implicit 는

@@ -28,7 +28,7 @@ import { useMemberHome } from "@/lib/useMemberHome";
 import { AssistantMark } from "@/components/assistant/AssistantMark";
 import { AssistantDock } from "@/components/assistant/AssistantDock";
 import { ProfilePreparationHome } from "@/components/assistant/ProfilePreparationHome";
-import { photoUrl } from "@/lib/photo";
+import { usePhotoUrl } from "@/lib/photo";
 import { introductionSignals } from "@/lib/introductionSignals";
 import { useMemberIntroduction } from "@/lib/useMemberIntroduction";
 import { validProfileStory } from "@/lib/profileStory";
@@ -290,7 +290,7 @@ function HomePage() {
                       ? "다음 소개는 만남 당일이 지난 뒤 다시 준비해요. 후기는 나중에 남겨도 괜찮아요."
                       : waitingForRequest
                         ? AFTER_LIKE_GUIDE
-                        : "프로필 준비가 끝났어요. 잘 맞는 분의 소개가 준비되면 여기서 알려드릴게요."}
+                        : "지금은 기다리셔도 돼요. 새 소개가 도착하면 여기와 알림함에 표시돼요."}
                   </p>
                 </div>
               )
@@ -453,9 +453,18 @@ function HomePage() {
                 />
               ) : null}
               {introTickets > 0 || introPaymentsEnabled === false ? (
-                <Link to="/intro" className="intro-preview-action pressable">
-                  소개 미리보기
-                </Link>
+                <>
+                  <p className="text-xs text-muted-foreground">
+                    {introPaymentsEnabled === false
+                      ? "베타 기간에는 무료로 열 수 있어요."
+                      : introPaymentsEnabled === true
+                        ? "미리보기는 무료예요. 전체 프로필을 열 때 소개 티켓 1장을 써요."
+                        : "전체 프로필을 열기 전에 이용 조건을 확인해 주세요."}
+                  </p>
+                  <Link to="/intro" className="intro-preview-action pressable">
+                    소개 미리보기
+                  </Link>
+                </>
               ) : (
                 <>
                   <p className="text-sm text-muted-foreground">
@@ -590,8 +599,9 @@ function CandidatePreview({
     intro?: string | null;
   } | null;
 }) {
-  const [src, setSrc] = useState<string | null>(null);
   const path = candidate.photo_paths?.[0] ?? candidate.photo_url;
+  const src = usePhotoUrl(path);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const { visible } = useMemberIntroduction(candidate.id ?? "");
   const signals = introductionSignals(viewer ?? {}, candidate);
   const styles = comparePublicSignals(
@@ -627,30 +637,17 @@ function CandidatePreview({
           quote: quotation ?? null,
         }
       : evidence;
-  useEffect(() => {
-    let active = true;
-    setSrc(null);
-    if (path)
-      void photoUrl(path)
-        .then((url) => {
-          if (active) setSrc(url);
-        })
-        .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [path]);
   return (
     <section
       aria-label="도착한 소개"
       className="introduction-arrival intro-cover intro-with-portrait"
     >
       <div className="intro-portrait">
-        {src ? (
+        {src && src !== failedSrc ? (
           <img
             src={src}
             alt={`${candidate.name ?? "상대"} 프로필 사진`}
-            onError={() => setSrc(null)}
+            onError={() => setFailedSrc(src)}
             className="absolute inset-0 size-full object-cover"
           />
         ) : (

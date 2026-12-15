@@ -39,7 +39,7 @@ reset role;
 
 set local role authenticated;
 set local request.jwt.claims =
-  '{"sub":"64000000-0000-0000-0000-000000000001","role":"authenticated"}';
+  '{"aal":"aal2","sub":"64000000-0000-0000-0000-000000000001","role":"authenticated"}';
 select is((select x->>'rule_mode' from jsonb_array_elements(
   public.admin_system_overview()->'jobs') x where x->>'jobname'='automation_reminder_tick'),
   'off','system health distinguishes intentionally off rule');
@@ -68,7 +68,7 @@ reset role;
 
 set local role authenticated;
 set local request.jwt.claims =
-  '{"sub":"64000000-0000-0000-0000-000000000001","role":"authenticated"}';
+  '{"aal":"aal2","sub":"64000000-0000-0000-0000-000000000001","role":"authenticated"}';
 select throws_ok($$select public.admin_update_automation_rule(2,'auto',20,24,null,
  '관찰 없이 자동화',gen_random_uuid())$$,'PT409',null,'auto requires observation window');
 select is((public.admin_update_automation_rule(2,'approval',20,24,null,
@@ -78,7 +78,7 @@ select is(public.automation_tick(),1,'approval creates a versioned preview');
 update public.meetings set cancelled_at=now() where id='64000000-0000-0000-0000-000000000006';
 set local role authenticated;
 set local request.jwt.claims =
-  '{"sub":"64000000-0000-0000-0000-000000000001","role":"authenticated"}';
+  '{"aal":"aal2","sub":"64000000-0000-0000-0000-000000000001","role":"authenticated"}';
 select is(public.admin_approve_automation(
   (select (x->>'id')::uuid from jsonb_array_elements(public.admin_automation_overview()->'runs') x
     where x->>'status'='approval_required' limit 1),
@@ -94,7 +94,7 @@ select is((select count(*)::integer from public.notifications
 update public.meetings set cancelled_at=null where id='64000000-0000-0000-0000-000000000006';
 set local role authenticated;
 set local request.jwt.claims =
-  '{"sub":"64000000-0000-0000-0000-000000000001","role":"authenticated"}';
+  '{"aal":"aal2","sub":"64000000-0000-0000-0000-000000000001","role":"authenticated"}';
 select is((public.admin_update_automation_rule(3,'off',20,24,'',
  '이전 미리보기 폐기',gen_random_uuid())).version,4,'rule version invalidates old previews');
 select is((public.admin_update_automation_rule(4,'approval',20,24,'',
@@ -103,7 +103,7 @@ reset role;
 select is(public.automation_tick(),1,'new version records a fresh preview');
 set local role authenticated;
 set local request.jwt.claims =
-  '{"sub":"64000000-0000-0000-0000-000000000001","role":"authenticated"}';
+  '{"aal":"aal2","sub":"64000000-0000-0000-0000-000000000001","role":"authenticated"}';
 select is(public.admin_approve_automation(
   (select (x->>'id')::uuid from jsonb_array_elements(public.admin_automation_overview()->'runs') x
     where x->>'status'='approval_required' limit 1),

@@ -41,8 +41,8 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"50000000-0000-0000-0000-00000000000b"}';
 select is(is_admin(), false, 'T1 일반 회원은 운영자가 아니다');
 
-set local request.jwt.claims = '{"sub":"50000000-0000-0000-0000-00000000000c"}';
-select is(is_admin(), true,  'T2 role=admin 은 운영자다');
+set local request.jwt.claims = '{"aal":"aal2","sub":"50000000-0000-0000-0000-00000000000c"}';
+select is(is_admin(), true,  'T2 추가 인증한 활성 운영자다');
 
 -- ─────────────── 차단 ───────────────
 
@@ -116,7 +116,7 @@ select is(
   테스트가 틀린 게 아니라 세는 범위가 틀린 것이었고, 그 차이를 읽어 내는 데
   시간이 든다. "빨간 줄인데 코드는 멀쩡" 이 반복되면 결국 아무도 안 본다.
 */
-set local request.jwt.claims = '{"sub":"50000000-0000-0000-0000-00000000000c"}';
+set local request.jwt.claims = '{"aal":"aal2","sub":"50000000-0000-0000-0000-00000000000c"}';
 select is(
   (select count(*)::int from content_reports
     where accused_id = '50000000-0000-0000-0000-00000000000b'),
@@ -134,7 +134,7 @@ select throws_ok(
   'T15 일반 회원은 신고를 처리할 수 없다'
 );
 
-set local request.jwt.claims = '{"sub":"50000000-0000-0000-0000-00000000000c"}';
+set local request.jwt.claims = '{"aal":"aal2","sub":"50000000-0000-0000-0000-00000000000c"}';
 select throws_ok(
   format($$ select resolve_content_report(%L, true, '   ') $$,
          (select id from content_reports where accused_id = '50000000-0000-0000-0000-00000000000b')),
@@ -197,7 +197,7 @@ select throws_ok(
   'T23 일반 회원은 승인된 사진을 내릴 수 없다'
 );
 
-set local request.jwt.claims = '{"sub":"50000000-0000-0000-0000-00000000000c"}';
+set local request.jwt.claims = '{"aal":"aal2","sub":"50000000-0000-0000-0000-00000000000c"}';
 select throws_ok(
   $$ select admin_reset_photo('50000000-0000-0000-0000-00000000000a', '   ') $$,
   '22023', null,

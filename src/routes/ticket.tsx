@@ -48,19 +48,27 @@ function TicketPage() {
   const [busy, setBusy] = useState(false);
   const [paid, setPaid] = useState<boolean | null>(null);
 
+  const [loadFailed, setLoadFailed] = useState(false);
   async function load() {
-    const opened = await getOpenIntroWithCandidate();
-    setIntroId(opened?.intro.id ?? null);
-    setCounterpartName(opened?.candidate.name ?? null);
-    setMeeting(opened ? await getMeetingByIntro(opened.intro.id) : null);
-    // 종류를 반드시 넘긴다(s19). 안 넘기면 소개 티켓까지 세어, 만남 티켓이
-    // 0장인데 "보유 1장" 이 뜨고 사용 버튼을 눌러야 P0002 를 만난다.
-    setTickets(await unusedTicketCount("meeting"));
-    const payments = await paymentsEnabled();
-    const pending = await myPendingTicketOrder("meeting", payments);
-    setOrder(pending);
-    setPaid(payments);
-    setLoading(false);
+    setLoadFailed(false);
+    setLoading(true);
+    try {
+      const opened = await getOpenIntroWithCandidate();
+      setIntroId(opened?.intro.id ?? null);
+      setCounterpartName(opened?.candidate.name ?? null);
+      setMeeting(opened ? await getMeetingByIntro(opened.intro.id) : null);
+      // 종류를 반드시 넘긴다(s19). 안 넘기면 소개 티켓까지 세어, 만남 티켓이
+      // 0장인데 "보유 1장" 이 뜨고 사용 버튼을 눌러야 P0002 를 만난다.
+      setTickets(await unusedTicketCount("meeting"));
+      const payments = await paymentsEnabled();
+      const pending = await myPendingTicketOrder("meeting", payments);
+      setOrder(pending);
+      setPaid(payments);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -70,6 +78,17 @@ function TicketPage() {
   const waiting = Boolean(meeting) && !meeting?.prefs_submitted_at;
   const readyToSchedule = Boolean(meeting?.prefs_submitted_at) && !meeting?.confirmed_at;
 
+  if (loadFailed)
+    return (
+      <AppScreen title="만남 준비" hideTabs back="/intro">
+        <p role="alert" className="mt-8 text-sm">
+          만남 요청과 티켓을 확인하지 못했어요.
+        </p>
+        <Button className="mt-3" variant="outline" onClick={() => void load()}>
+          다시 확인하기
+        </Button>
+      </AppScreen>
+    );
   if (loading || paid === null) {
     return (
       <AppScreen title="만남 준비" hideTabs back="/intro">
@@ -160,7 +179,7 @@ function TicketPage() {
           ) : null}
           <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
             {paid
-              ? "상대가 후보 하나를 고르면 약속이 정해집니다. 거절하거나 24시간 안에 답이 없으면 티켓은 자동으로 반환됩니다."
+              ? TICKET_RETURN.meeting
               : "상대가 후보 하나를 고르면 약속이 정해집니다. 답이 없으면 이 요청은 종료돼요."}
           </p>
         </div>

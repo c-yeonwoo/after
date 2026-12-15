@@ -113,7 +113,7 @@ reset role;
 
 set local role authenticated;
 set local request.jwt.claims =
-  '{"sub":"63000000-0000-0000-0000-000000000001","role":"authenticated"}';
+  '{"aal":"aal2","sub":"63000000-0000-0000-0000-000000000001","role":"authenticated"}';
 select is((admin_notification_health()->>'unknown')::integer >= 1, true,
           'admin sees unknown count');
 select is(admin_retry_notifications(
@@ -150,7 +150,7 @@ reset role;
 
 set local role authenticated;
 set local request.jwt.claims =
-  '{"sub":"63000000-0000-0000-0000-000000000001","role":"authenticated"}';
+  '{"aal":"aal2","sub":"63000000-0000-0000-0000-000000000001","role":"authenticated"}';
 select is((admin_notification_health()->>'worker_stale')::boolean, false,
           'recent completed run clears stale-worker warning');
 reset role;

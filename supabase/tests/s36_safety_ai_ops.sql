@@ -53,7 +53,7 @@ values
 
 set local role authenticated;
 set local request.jwt.claims =
-  '{"sub":"36000000-0000-0000-0000-000000000001","role":"authenticated"}';
+  '{"aal":"aal2","sub":"36000000-0000-0000-0000-000000000001","role":"authenticated"}';
 select lives_ok(
   $$ select admin_operational_health() $$,
   'T5 운영자는 안전·일정·알림·AI 품질 지표를 읽을 수 있다'
