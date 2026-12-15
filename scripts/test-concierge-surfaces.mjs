@@ -99,6 +99,7 @@ const member = {
 };
 const other = {
   ...member,
+  headline: "퇴근 후엔 동네를 걸으며 하루를 정리하고 주말엔 영화 이야기를 나눠요.",
   id: otherId,
   gender: "male",
   name: "합성 도윤",
@@ -791,6 +792,15 @@ try {
               pending_no_show: null,
               has_open_intro: hasMeeting,
               queued_intros: current.name === "home-locked" ? 1 : 0,
+              intro_evidence:
+                current.name === "home-arrival"
+                  ? {
+                      source: "selection",
+                      reason: "이번에 소개할 분이에요. 프로필에서 직접 알아보세요.",
+                      label: "다음 소개 취향",
+                      quote: null,
+                    }
+                  : null,
               viewer_intro_reason:
                 current.name === "home-locked" ? "두 분 모두 동네 책방을 좋아해요." : null,
               intro_tickets: 0,
@@ -1118,6 +1128,7 @@ try {
             const cover = page.getByRole("region", { name: "도착한 소개" });
             const portrait = cover.locator(".intro-portrait");
             const action = cover.getByRole("link", { name: "프로필 읽어보기" });
+            await cover.getByRole("button", { name: "다음 소개 취향 설정" }).waitFor();
             // The light button depends on its inset edge for contrast on white.
             const hasEdge = await action.evaluate((el) =>
               getComputedStyle(el).boxShadow.includes("inset"),
@@ -1142,10 +1153,10 @@ try {
             if (width === 320 || width === 390) {
               const original = page.viewportSize();
               try {
-                await page.setViewportSize(
-                  width === 320 ? { width, height: 568 } : { width: 375, height: 667 },
-                );
-                await checkVisibleAction();
+                for (const height of width === 320 ? [568, 660] : [667, 844]) {
+                  await page.setViewportSize({ width: height === 667 ? 375 : width, height });
+                  await checkVisibleAction();
+                }
               } finally {
                 await page.setViewportSize(original);
               }

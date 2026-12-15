@@ -426,7 +426,8 @@ main:has(> .home-greeting):has(> .assistant-dock) > * {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  min-height: clamp(10.5rem, 32.5dvh, 18.5rem);
+  --portrait-height: clamp(10.5rem, 32.5dvh, 18.5rem);
+  min-height: var(--portrait-height);
   margin-inline: -1rem;
   overflow: hidden;
   border-radius: 1.375rem 1.375rem 0 0;
@@ -435,6 +436,10 @@ main:has(> .home-greeting):has(> .assistant-dock) > * {
 }
 .intro-portrait img {
   object-position: center 12%;
+}
+.intro-portrait > svg {
+  position: absolute;
+  inset: 0;
 }
 .intro-identity {
   position: relative;
@@ -842,7 +847,7 @@ main:has(> .home-greeting):has(> .assistant-dock) > * {
     padding-top: 0;
   }
   .intro-portrait {
-    min-height: clamp(10rem, 29dvh, 15rem);
+    --portrait-height: clamp(10rem, 29dvh, 15rem);
   }
   .home-profile-excerpt,
   .intro-reading,
@@ -850,8 +855,16 @@ main:has(> .home-greeting):has(> .assistant-dock) > * {
     margin-block-start: 0.625rem;
   }
 }
-@media (max-height: 40rem) {
-  main:has(.intro-with-portrait) > .assistant-home-greeting {
+/* Size the photo against the space between the header and composer. Leave
+   the two-line preview, preference control and primary action at full size. */
+main:has(.intro-with-portrait) {
+  container: intro-feed / size;
+}
+.intro-with-portrait:has(.intro-reading) .intro-portrait {
+  min-height: clamp(7.5rem, 100cqh - 18.5rem, var(--portrait-height));
+}
+@container intro-feed (max-height: 29rem) {
+  .assistant-home-greeting {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -862,6 +875,12 @@ main:has(> .home-greeting):has(> .assistant-dock) > * {
   }
   .assistant-home-greeting + div:has(> .intro-with-portrait) {
     margin-top: 0.75rem;
+  }
+  .intro-with-portrait:has(.intro-reading) .intro-portrait {
+    min-height: clamp(7.25rem, 100cqh - 13.25rem, var(--portrait-height));
+  }
+  .intro-identity {
+    padding-block: 3rem 0.75rem;
   }
 }
 .photo-coach {
