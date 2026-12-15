@@ -1170,6 +1170,18 @@ try {
           if (fixture.name === "home-locked") {
             const cover = page.getByRole("region", { name: "도착한 소개" });
             await cover.getByText("두 분 모두 동네 책방을 좋아해요.").waitFor();
+            await cover.getByText("베타 기간에는 무료로 열 수 있어요.", { exact: true }).waitFor();
+            const offerReads = summary.backendRequests.slice(backendStart);
+            assert.equal(
+              offerReads.filter((r) => r.path.endsWith("/rpc/public_payment_mode")).length,
+              1,
+              "queued offer reads payment display mode once",
+            );
+            assert.equal(
+              offerReads.filter((r) => r.path.endsWith("/rpc/my_meet_window")).length,
+              0,
+              "opening the teaser does not load the schedule editor",
+            );
             assert.equal(await cover.locator("img, .intro-portrait").count(), 0);
             assert.equal(
               await cover.locator(".line-clamp-2").count(),

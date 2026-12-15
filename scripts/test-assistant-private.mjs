@@ -365,11 +365,12 @@ try {
     reducedMotion: "reduce",
   });
   const page = await context.newPage();
-  const sharedReads = { flags: 0, payments: 0, avatarUrls: new Set() };
+  const sharedReads = { flags: 0, payments: 0, windows: 0, avatarUrls: new Set() };
   page.on("request", (request) => {
     const url = new URL(request.url());
     if (url.pathname.endsWith("/rpc/assistant_capabilities")) sharedReads.flags++;
     if (url.pathname.endsWith("/rpc/public_payment_mode")) sharedReads.payments++;
+    if (url.pathname.endsWith("/rpc/my_meet_window")) sharedReads.windows++;
     if (
       request.resourceType() === "image" &&
       url.pathname.includes("/assets/concierge/after-voice.svg")
@@ -414,7 +415,7 @@ try {
   assert.equal(await greeting.locator("[data-assistant-symbol]").count(), 1);
   await page.getByLabel("하루에게 상담할 내용").waitFor();
   assert.equal(sharedReads.flags, 1, "one capability observer, not nested duplicate readers");
-  assert.equal(sharedReads.payments, 1);
+  assert.equal(sharedReads.payments, 0, "no payment query before an offer is queued");
   await page.getByRole("link", { name: "전체 대화" }).click();
   await page.getByRole("heading", { name: "하루와 대화", exact: true }).waitFor();
   await page.getByRole("button", { name: "내 상태", exact: true }).click();
@@ -422,7 +423,12 @@ try {
   await page.goBack();
   await page.getByRole("link", { name: "전체 대화" }).waitFor();
   assert.equal(sharedReads.flags, 1, "returning home reuses the fresh capability snapshot");
-  assert.equal(sharedReads.payments, 1, "home remount reuses the payment display setting");
+  assert.equal(
+    sharedReads.payments,
+    0,
+    "chat and home remount do not need payment display settings",
+  );
+  assert.equal(sharedReads.windows, 0, "chat and home do not read the availability editor");
   // Playwright routing disables HTTP caching in this harness. Assert stable
   // asset identity here; hashed production cache headers are checked in the build.
   assert.equal(sharedReads.avatarUrls.size, 1, "all assistant utterances use one avatar URL");
