@@ -96,6 +96,21 @@ assert.equal(
   "prefilling existing answers never silently expands public consent",
 );
 
+const augmented = newProfileInterviewV3(
+  {
+    profile_preferences: { choices: { first_date: ["함께 걷기"], contact: ["퇴근 후 편하게"] } },
+    profile_public_signals: { first_date: ["짧게 커피"] },
+  } as unknown as Profile,
+  emptyBasics,
+);
+assert.deepEqual(
+  approvedProfileSignals(augmented.choices, augmented.publicIds),
+  {
+    first_date: ["짧게 커피"],
+  },
+  "reopening the interview preserves explicit additions without publishing private answers",
+);
+
 // The public approval boundary and the client must agree on stable option indices.
 const signalMigration = readFileSync(
   new URL("../supabase/migrations/20261031160000_approved_profile_signals.sql", import.meta.url),

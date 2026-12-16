@@ -1,5 +1,5 @@
 import { HUBS } from "@/lib/brand";
-import { CAPITAL_AREAS } from "@/lib/meetingAreas";
+import { CAPITAL_AREAS, SEOUL_AREAS } from "@/lib/meetingAreas";
 import { Chip } from "./Chip";
 
 export function MeetingAreaPicker({
@@ -47,6 +47,15 @@ export function MeetingAreaPicker({
           <p className="mt-1 text-sm text-muted-foreground">
             선택한 지역이 겹치는 분을 소개해요. 가장 편한 지역을 우선해요.
           </p>
+          {CAPITAL_AREAS.includes(primary) && !SEOUL_AREAS.every((id) => areas.includes(id)) && (
+            <button
+              type="button"
+              className="pressable mt-2 min-h-11 text-sm font-semibold text-primary-strong"
+              onClick={() => onChange(primary, [...new Set([...areas, ...SEOUL_AREAS])])}
+            >
+              서울 전역 추가
+            </button>
+          )}
           {CAPITAL_AREAS.includes(primary) ? (
             <label className="mt-3 flex min-h-11 items-center gap-3 text-sm">
               <input

@@ -2,15 +2,8 @@ import { supabase } from "./supabase";
 import type { Profile } from "./api";
 import { HUBS } from "./brand";
 
-export const CAPITAL_AREAS = [
-  "gangnam",
-  "jongno",
-  "yeouido",
-  "seoul",
-  "pangyo",
-  "gyeonggi",
-  "incheon",
-];
+export const SEOUL_AREAS = ["gangnam", "jongno", "yeouido", "seoul"];
+export const CAPITAL_AREAS = [...SEOUL_AREAS, "pangyo", "gyeonggi", "incheon"];
 export const meetingAreaLabel = (id: string) =>
   HUBS.find((area) => area.id === id)?.label ?? "미정";
 

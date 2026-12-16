@@ -1,6 +1,10 @@
 import { AFTER_LIKE_GUIDE } from "@/lib/brand";
 import { NotificationBell } from "@/components/app/NotificationBell";
-import { comparePublicSignals } from "../../supabase/functions/_shared/profile-signals";
+import {
+  comparePublicSignals,
+  publicProfileSignals,
+} from "../../supabase/functions/_shared/profile-signals";
+import { IntroPreferencePrompt } from "@/components/assistant/IntroPreferencePrompt";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, ChevronDown, Clock, UserRound } from "lucide-react";
@@ -273,6 +277,17 @@ function HomePage() {
     );
   }
 
+  const waitingForIntro =
+    !hasPriorityContent &&
+    !live.isError &&
+    !live.isPaused &&
+    !holding &&
+    !waitingForRequest &&
+    primaryState === "waiting" &&
+    !currentProfile?.paused_at;
+  const owner = currentProfile ?? me;
+  const needsPreferences =
+    Object.keys(publicProfileSignals(owner.profile_public_signals)).length < 2;
   return (
     <AppScreen
       action={<NotificationBell />}
@@ -500,13 +515,12 @@ function HomePage() {
         </div>
       ) : null}
 
-      {!hasPriorityContent &&
-      !live.isError &&
-      !live.isPaused &&
-      !holding &&
-      !waitingForRequest &&
-      primaryState === "waiting" &&
-      serverState?.first_intro_wait?.stage === "supply" ? (
+      {waitingForIntro && needsPreferences ? (
+        <IntroPreferencePrompt
+          key={owner.id + JSON.stringify(owner.profile_public_signals)}
+          member={owner}
+        />
+      ) : waitingForIntro && serverState?.first_intro_wait?.stage === "supply" ? (
         <details className="group mt-4 rounded-surface bg-muted px-4">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium">
             첫 인사, 어디서 시작할까요?
@@ -529,6 +543,16 @@ function HomePage() {
           </div>
         </details>
       ) : null}
+
+      {waitingForIntro && serverState?.first_intro_wait?.stage === "supply" && (
+        <Link
+          to="/settings"
+          hash="meeting-areas"
+          className="pressable mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary-strong"
+        >
+          만날 수 있는 지역 더 고르기 <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+      )}
 
       {(needsPhone || needsPhotos) && !loading && !loadError && blocksNewIntro ? (
         <section className="mt-8 rounded-surface bg-muted p-4" aria-labelledby="home-ready-title">

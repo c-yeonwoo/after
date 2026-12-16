@@ -205,6 +205,7 @@ try {
     .getByPlaceholder("큐레이션 사유 (필수 — 왜 이 순서인지)")
     .fill("수동 QA: 같은 지역의 실제 호감을 확인하고 소개 승인");
   await admin.getByRole("button", { name: "큐 저장", exact: true }).click();
+  await admin.getByRole("alertdialog").getByRole("button", { name: "확인하고 처리" }).click();
   await admin.getByText("큐를 저장했습니다.", { exact: true }).waitFor();
   assert.equal(cycleStatus(env, manifest).queue, 1);
   console.log("PASS female like → explicit operator curation");

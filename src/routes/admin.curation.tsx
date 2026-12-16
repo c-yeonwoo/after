@@ -1,3 +1,4 @@
+import { MatchingFunnel } from "@/components/admin/MatchingFunnel";
 import { createFileRoute, Link, useNavigate, useBlocker } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, ChevronDown, Plus, X } from "lucide-react";
@@ -91,14 +92,23 @@ const batchTime = new Intl.DateTimeFormat("ko-KR", {
   hour12: false,
   timeZone: "Asia/Seoul",
 });
-function BatchOverview() {
-  const status = useQuery({
+function useHaruStatus() {
+  return useQuery({
     queryKey: ["admin", "haru-batch-status"],
     queryFn: fetchHaruBatchStatus,
     retry: false,
     refetchInterval: 60_000,
     gcTime: 0,
   });
+}
+
+function BatchOverview({
+  status,
+  refresh,
+}: {
+  status: ReturnType<typeof useHaruStatus>;
+  refresh: () => Promise<void>;
+}) {
   if (status.isError)
     return (
       <p role="alert" className="mb-4 text-sm text-destructive">
@@ -113,7 +123,12 @@ function BatchOverview() {
       </p>
     );
   const batch = status.data;
-  if (!batch) return null;
+  if (!batch)
+    return (
+      <p className="mb-4 text-sm" role="status">
+        최근 추천을 확인하고 있어요.
+      </p>
+    );
   const late = batch.last_run && Date.now() - Date.parse(batch.last_run) > 20 * 60_000;
   return (
     <section
@@ -122,15 +137,28 @@ function BatchOverview() {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">자동 소개 · {batchLabels[batch.mode]}</h2>
-        <span className="text-xs text-muted-foreground">
-          {batch.last_run
-            ? batchTime.format(new Date(batch.last_run)) + " 기준 · 한국시간"
-            : "첫 검사 대기 중"}
-        </span>
+        <div className="flex flex-wrap items-center gap-x-3">
+          <span className="text-xs text-muted-foreground">
+            {batch.last_run
+              ? batchTime.format(new Date(batch.last_run)) + " 기준 · 한국시간"
+              : "첫 검사 대기 중"}
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={status.isFetching}
+            onClick={() => {
+              void status.refetch();
+              void refresh();
+            }}
+          >
+            현황 새로고침
+          </Button>
+        </div>
       </div>
       {batch.last_run && batch.mode !== "off" ? (
         <p className="mt-1 text-sm tabular-nums">
-          검사 {batch.reviewed}명 · 추천 {batch.ready}쌍 · 자동 발송 {batch.delivered}건
+          1순위 검사 {batch.reviewed}명 · 추천 {batch.ready}쌍 · 자동 발송 {batch.delivered}건
         </p>
       ) : null}
       {late ? (
@@ -139,21 +167,30 @@ function BatchOverview() {
         </p>
       ) : batch.mode === "shadow" ? (
         <p className="mt-1 text-xs text-muted-foreground">
-          15분마다 후보를 검토해요. 자동으로 보내지 않지만 아래에서 큐를 직접 저장하면 실제로
-          전송돼요.
+          15분마다 모의 검사해요. 큐를 직접 저장하면 실제로 전송돼요.
         </p>
       ) : null}
+      <MatchingFunnel batch={batch} />
     </section>
   );
 }
 
 function CurationTab() {
+  const status = useHaruStatus();
+  const [refreshIndex, setRefreshIndex] = useState(0);
   const { male } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const [targets, setTargets] = useState<CurationTarget[] | null>(null);
   const [error, setError] = useState(false);
   const active = useRef(false);
   const epoch = useRef(0);
+  const [onlyWaiting, setOnlyWaiting] = useState(false);
+  const [keyword, setKeyword] = useState("");
+  const filtered = targets?.filter(
+    (t) =>
+      (!onlyWaiting || t.pool_count > 0) &&
+      (!keyword.trim() || t.name?.toLowerCase().includes(keyword.trim().toLowerCase())),
+  );
   const work = useRef<HTMLDivElement>(null);
   const previousMale = useRef<string | undefined>(undefined);
 
@@ -197,9 +234,14 @@ function CurationTab() {
     <>
       <header className="mb-5">
         <h1 className="text-2xl font-semibold tracking-tight">매칭 큐레이션</h1>
-        <p className="mt-2 text-sm text-muted-foreground">대상 선택 → 프로필 검토 → 순서 저장</p>
       </header>
-      <BatchOverview />
+      <BatchOverview
+        status={status}
+        refresh={async () => {
+          setRefreshIndex((index) => index + 1);
+          await loadTargets();
+        }}
+      />
       <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <div
           className={cn("min-w-0 lg:sticky lg:top-0 lg:self-start", male && "hidden lg:block")}
@@ -209,6 +251,25 @@ function CurationTab() {
           <h2 className="text-sm font-semibold">
             작업 대상 <span className="font-normal text-muted-foreground">큐가 빈 사람부터</span>
           </h2>
+          {targets && targets.length > 0 && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Input
+                aria-label="작업 대상 이름 검색"
+                placeholder="회원 이름"
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                className="min-w-24 flex-1"
+              />
+              <Button
+                size="sm"
+                variant={onlyWaiting ? "secondary" : "ghost"}
+                aria-pressed={onlyWaiting}
+                onClick={() => setOnlyWaiting((v) => !v)}
+              >
+                호감 대기 {targets.filter((t) => t.pool_count > 0).length}명
+              </Button>
+            </div>
+          )}
           {error ? (
             <div role="alert" className="mt-3 rounded-surface bg-surface-subtle p-4">
               <p className="text-sm">작업 대상을 불러오지 못했어요.</p>
@@ -220,10 +281,25 @@ function CurationTab() {
           {targets === null && !error ? (
             <p className="mt-3 text-sm text-muted-foreground">불러오는 중…</p>
           ) : targets?.length === 0 ? (
-            <p className="mt-3 text-sm text-muted-foreground">활성 남성 회원이 없습니다.</p>
+            <p className="mt-3 text-sm text-muted-foreground">
+              프로필을 완성한 일반 남성 회원이 없어요.
+            </p>
+          ) : filtered?.length === 0 ? (
+            <div className="mt-3 text-sm text-muted-foreground" role="status">
+              조건에 맞는 회원이 없어요.
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setOnlyWaiting(false);
+                  setKeyword("");
+                }}
+              >
+                전체 보기
+              </Button>
+            </div>
           ) : (
             <ul className="app-elevated mt-3 divide-y divide-border overflow-hidden rounded-surface bg-card lg:max-h-[calc(100dvh-10rem)] lg:overflow-y-auto lg:overscroll-contain">
-              {targets?.map((t) => (
+              {filtered?.map((t) => (
                 <li key={t.id}>
                   <button
                     data-target-id={t.id}
@@ -296,7 +372,11 @@ function CurationTab() {
               key={male}
               maleId={male}
               target={targets?.find((t) => t.id === male)}
-              onSaved={loadTargets}
+              status={status}
+              refreshIndex={refreshIndex}
+              onSaved={async () => {
+                await Promise.all([loadTargets(), status.refetch()]);
+              }}
             />
           ) : (
             <p className="text-sm text-muted-foreground">
@@ -309,6 +389,11 @@ function CurationTab() {
   );
 }
 
+const extraLabels = {
+  next: "다음 순위 통과",
+  one_axis: "수동 검토 · 공개 선호 일치",
+  interest: "수동 검토 · 관심사 일치",
+};
 const decisionLabels = {
   ready: "첫 후보가 자동 소개 기준을 충족해요.",
   goal: "관계 목표가 달라 직접 검토가 필요해요.",
@@ -325,10 +410,14 @@ const decisionLabels = {
 function Workbench({
   maleId,
   target,
+  status,
+  refreshIndex,
   onSaved,
 }: {
   maleId: string;
   target?: CurationTarget;
+  status: ReturnType<typeof useHaruStatus>;
+  refreshIndex: number;
   onSaved: () => Promise<void>;
 }) {
   const [pool, setPool] = useState<LikePoolItem[] | null>(null);
@@ -415,6 +504,21 @@ function Workbench({
     };
   }, [load, invalidate]);
 
+  // A scheduler tick or an explicit refresh must not replace an edited queue.
+  const lastRun = status.data?.last_run;
+  const mode = status.data?.mode;
+  const previousStatus = useRef({ lastRun, mode, refreshIndex });
+  useEffect(() => {
+    const previous = previousStatus.current;
+    previousStatus.current = { lastRun, mode, refreshIndex };
+    if (
+      previous.refreshIndex !== refreshIndex ||
+      (previous.mode && (previous.lastRun !== lastRun || previous.mode !== mode))
+    ) {
+      void refreshRecommendations();
+    }
+  }, [lastRun, mode, refreshIndex, refreshRecommendations]);
+
   // 큐에 든 사람의 표시 정보. 이미 저장된 카드거나 방금 풀에서 옮긴 사람이다.
   const cardOf = (id: string) =>
     saved.find((c) => c.female_id === id) ?? (pool ?? []).find((p) => p.id === id) ?? null;
@@ -451,6 +555,22 @@ function Workbench({
       (r) => [r.female_id, r] as const,
     ),
   );
+  const currentMode = !status.isError && mode && mode === recommendations?.automatic?.mode;
+  const freshShadow =
+    currentMode &&
+    mode === "shadow" &&
+    !!lastRun &&
+    lastRun === recommendations?.automatic?.last_run &&
+    Date.now() - Date.parse(lastRun) < 20 * 60_000 &&
+    !recommendationError;
+  const fillable = !currentMode
+    ? []
+    : mode === "shadow"
+      ? available.filter(
+          (p) => freshShadow && ranks.get(p.id) === 0 && recommendationById.get(p.id)?.shadow_pick,
+        )
+      : available;
+  const alternative = freshShadow && recommendations?.items.find((r) => r.shadow_extra);
   const overlap = (femaleId: string) => {
     const maleWindow = windows.get(maleId);
     const femaleWindow = windows.get(femaleId);
@@ -483,7 +603,7 @@ function Workbench({
   function fillDeliveryWindow() {
     const slots = Math.max(0, DELIVER_WINDOW - order.length);
     if (slots === 0) return;
-    setOrder([...order, ...available.slice(0, slots).map((p) => p.id)]);
+    setOrder([...order, ...fillable.slice(0, slots).map((p) => p.id)]);
   }
 
   if (pool === null)
@@ -588,12 +708,19 @@ function Workbench({
           >
             {recommendations?.automatic && !recommendationError && (
               <div className="mb-2 text-sm" role="status">
-                <p className="font-semibold">현재 추천</p>
+                <p className="font-semibold">현재 1순위</p>
                 <p className="mt-1 text-muted-foreground">
                   {recommendations.automatic.has_automatic_card
                     ? "자동으로 보낸 카드가 아직 열리지 않았어요."
                     : decisionLabels[recommendations.automatic.decision]}
                 </p>
+                {alternative && (
+                  <p className="mt-1 font-medium text-primary-strong">
+                    {alternative.shadow_extra === "next"
+                      ? "다음 순위에 같은 기준을 통과한 후보가 있어요."
+                      : "공개된 공통점이 있어 직접 비교할 수 있어요."}
+                  </p>
+                )}
               </div>
             )}
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -636,7 +763,7 @@ function Workbench({
             ) : recommendations?.batch &&
               Date.now() - Date.parse(recommendations.batch.last_success_at) > 20 * 60_000 ? (
               <p role="status" className="mt-2 text-xs text-muted-foreground">
-                정기 배치 지연 · 추천을 다시 검사해 주세요.
+                정기 검사가 늦어지고 있어요. 위 순위는 이 회원만 다시 확인한 결과예요.
               </p>
             ) : null}
           </section>
@@ -647,7 +774,7 @@ function Workbench({
               <p className="text-xs text-muted-foreground">
                 위 {DELIVER_WINDOW}장만 전송됩니다. 나머지는 자리가 비면 올라갑니다.
               </p>
-              {order.length < DELIVER_WINDOW && available.length > 0 ? (
+              {order.length < DELIVER_WINDOW && fillable.length > 0 ? (
                 <Button
                   size="sm"
                   variant="outline"
@@ -658,6 +785,11 @@ function Workbench({
                 </Button>
               ) : null}
             </div>
+            {mode === "shadow" && available.length > fillable.length && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                SHADOW에서는 1순위 통과 후보만 채워요. 다른 후보는 직접 검토하고 추가하세요.
+              </p>
+            )}
             {order.length === 0 ? (
               <p className="mt-3 text-sm text-muted-foreground">
                 큐가 비어 있습니다. 아래 호감 목록에서 추가하세요.
@@ -750,9 +882,9 @@ function Workbench({
                 aria-label="큐 변경사항 저장"
               >
                 <p className="text-sm font-semibold">
-                  변경 {order.length}장
+                  저장할 순서 {order.length}장
                   <span className="ml-2 font-normal text-muted-foreground">
-                    저장 전까지 반영되지 않습니다
+                    저장하면 최대 3장이 실제로 전송될 수 있어요.
                   </span>
                 </p>
                 <NoteAction
@@ -762,6 +894,10 @@ function Workbench({
                     {
                       label: "큐 저장",
                       done: "큐를 저장했습니다.",
+                      confirmation: () =>
+                        order.length
+                          ? `${target?.name ?? "선택한 회원"}님의 소개 순서를 변경해요. 상위 ${Math.min(order.length, DELIVER_WINDOW)}장 중 아직 보내지 않은 카드는 즉시 전송될 수 있어요. SHADOW에서도 실제 발송됩니다.`
+                          : "이 회원의 대기 목록을 비워요. 이미 열린 소개는 유지돼요.",
                       run: async (note) => {
                         setSaving(true);
                         try {
@@ -803,20 +939,23 @@ function Workbench({
             ) : available.length === 0 ? (
               <p className="mt-3 text-sm text-muted-foreground">
                 {(pool ?? []).length === 0
-                  ? "아직 이 회원을 좋다고 한 사람이 없습니다."
+                  ? "현재 검토할 수 있는 새 호감이 없어요."
                   : "호감을 모두 큐에 담았습니다."}
               </p>
             ) : (
-              <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-4">
+              <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 2xl:grid-cols-4">
                 {available.map((p) => (
-                  <li key={p.id} className="app-elevated overflow-hidden rounded-surface bg-card">
+                  <li
+                    key={p.id}
+                    className="app-elevated grid grid-cols-[35%_minmax(0,1fr)] items-start overflow-hidden rounded-surface bg-card sm:block"
+                  >
                     <button
                       onClick={(event) => void showPreview(p, event.currentTarget)}
-                      className="pressable block w-full focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none"
+                      className="pressable block w-full pt-3 pl-3 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none sm:p-0"
                       aria-label={`${p.name ?? "회원"} 프로필 보기`}
                       title="프로필 보기"
                     >
-                      <div className="relative aspect-[4/5] bg-muted">
+                      <div className="relative aspect-[4/5] overflow-hidden rounded-control bg-muted sm:rounded-none">
                         <Cover path={p.photo_url} name={p.name} />
                       </div>
                     </button>
@@ -830,7 +969,11 @@ function Workbench({
                       </p>
                       <p className="mt-0.5 text-2xs text-muted-foreground tabular-nums">
                         {p.waiting_hours !== null
-                          ? `${Math.floor(p.waiting_hours / 24)}일 대기`
+                          ? p.waiting_hours < 1
+                            ? "방금 도착"
+                            : p.waiting_hours < 24
+                              ? `${Math.floor(p.waiting_hours)}시간 대기`
+                              : `${Math.floor(p.waiting_hours / 24)}일 대기`
                           : ""}
                       </p>
                       <p className="mt-0.5 text-2xs text-muted-foreground">
@@ -842,8 +985,13 @@ function Workbench({
                           {recommendationById.get(p.id)?.score}점
                         </p>
                       )}
-                      {recommendationById.get(p.id)?.shadow_pick && (
+                      {freshShadow && recommendationById.get(p.id)?.shadow_pick && (
                         <Tag tone="muted">직전 SHADOW 추천</Tag>
+                      )}
+                      {freshShadow && recommendationById.get(p.id)?.shadow_extra && (
+                        <p className="mt-1 text-xs font-medium text-primary-strong">
+                          {extraLabels[recommendationById.get(p.id)!.shadow_extra!]}
+                        </p>
                       )}
                       {recommendationById.get(p.id)?.preference_dimensions ? (
                         <p className="mt-1 text-2xs leading-relaxed text-muted-foreground">
@@ -854,7 +1002,7 @@ function Workbench({
                       <Button
                         size="sm"
                         variant="outline"
-                        className="mt-2 w-full"
+                        className="mt-2 min-h-11 w-full"
                         onClick={() => {
                           setOrder((current) =>
                             current.includes(p.id) ? current : [...current, p.id],

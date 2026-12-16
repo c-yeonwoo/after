@@ -1,3 +1,4 @@
+import { matchingHint } from "@/lib/matchingHint";
 import { InviteBetaObservations } from "@/components/admin/InviteBetaObservations";
 import { fetchInviteBetaObservations } from "@/lib/betaObservations";
 import { BetaReadiness } from "@/components/admin/BetaReadiness";
@@ -7,11 +8,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 
 import {
-  fetchMarketplaceHealth,
+  fetchHaruBatchStatus,
   fetchOperationalHealth,
   fetchOpsCases,
   fetchOpsOverview,
-  type AdminMarketplaceHealth,
+  type HaruBatchStatus,
   type AdminOperationalHealth,
   type OpsCaseItem,
   type OpsOverview,
@@ -43,7 +44,7 @@ function OperationsHome() {
   const [overview, setOverview] = useState<OpsOverview | null>(null);
   const [cases, setCases] = useState<OpsCaseItem[] | null>(null);
   const [health, setHealth] = useState<AdminOperationalHealth | null>(null);
-  const [market, setMarket] = useState<AdminMarketplaceHealth | null>(null);
+  const [market, setMarket] = useState<HaruBatchStatus | null>(null);
   const [beta, setBeta] = useState<Awaited<ReturnType<typeof fetchInviteBetaObservations>> | null>(
     null,
   );
@@ -66,7 +67,7 @@ function OperationsHome() {
         fetchOpsOverview(),
         fetchOpsCases({ limit: 5 }),
         fetchOperationalHealth(),
-        fetchMarketplaceHealth(),
+        fetchHaruBatchStatus(),
         fetchInviteBetaObservations(),
       ]);
       if (!active.current || id !== request.current) return;
@@ -83,7 +84,10 @@ function OperationsHome() {
       if (result[2].status === "fulfilled") setHealth(result[2].value);
       else failed.push("운영 상태");
       if (result[3].status === "fulfilled") setMarket(result[3].value);
-      else failed.push("수급");
+      else {
+        setMarket(null);
+        failed.push("수급");
+      }
       if (result[4].status === "fulfilled") setBeta(result[4].value);
       else failed.push("초대 베타 관찰");
       setErrors(failed);
@@ -251,10 +255,10 @@ function OperationsHome() {
           </section>
           <section className="app-elevated rounded-surface bg-card p-5">
             <h2 className="text-sm font-semibold">소개 가능한 회원</h2>
-            {market ? (
+            {market?.funnel ? (
               <dl className="mt-4 space-y-3 text-sm">
-                <Metric label="여성" value={market.pool.eligible_female} />
-                <Metric label="남성" value={market.pool.eligible_male} />
+                <Metric label="여성" value={market.funnel.population.female.eligible} />
+                <Metric label="남성" value={market.funnel.population.male.eligible} />
               </dl>
             ) : (
               <p className="mt-4 text-sm text-muted-foreground">
@@ -263,6 +267,17 @@ function OperationsHome() {
                   : "수급을 불러오는 중입니다."}
               </p>
             )}
+            {market?.funnel && (
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                {matchingHint(market.funnel)}
+              </p>
+            )}
+            <Link
+              to="/admin/curation"
+              className="pressable mr-4 inline-flex min-h-11 items-center text-sm font-semibold text-primary-strong"
+            >
+              추천 검토
+            </Link>
             <Link
               to="/admin/insights"
               className="pressable mt-3 inline-flex min-h-11 items-center rounded-control px-1 text-xs text-primary-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
