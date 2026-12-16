@@ -134,7 +134,14 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     // 한국어 제품이다. lang 은 스크린리더 발음뿐 아니라 CJK 줄바꿈 규칙과
     // 폰트 선택에도 영향을 준다 — "en" 이면 한글 줄바꿈이 어색해진다.
-    <html lang="ko">
+    <html
+      lang="ko"
+      className={
+        typeof document !== "undefined" && document.documentElement.classList.contains("dark")
+          ? "dark"
+          : undefined
+      }
+    >
       <head>
         {/*
           첫 페인트 전에 .dark 를 붙인다. React 가 붙기를 기다리면 라이트로

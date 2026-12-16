@@ -67,14 +67,17 @@ export function newProfileInterviewV3(
     | { choices?: Record<string, unknown>; choiceCustom?: Record<string, unknown> }
     | null
     | undefined;
+  const approved = publicProfileSignals(member?.profile_public_signals);
   const choices = Object.fromEntries(
     CHOICE_QUESTIONS.map((question) => {
       const old = preferences?.choices?.[question.id];
+      const previous = Array.isArray(old)
+        ? question.options.filter((option) => old.includes(option))
+        : [];
+      // A member may have explicitly added a public answer from the waiting home.
       return [
         question.id,
-        Array.isArray(old)
-          ? question.options.filter((option) => old.includes(option)).slice(0, question.max)
-          : [],
+        [...new Set([...(approved[question.id] ?? []), ...previous])].slice(0, question.max),
       ];
     }),
   );
@@ -84,7 +87,6 @@ export function newProfileInterviewV3(
       return typeof old === "string" && old.length <= 100 ? [[question.id, old]] : [];
     }),
   );
-  const approved = publicProfileSignals(member?.profile_public_signals);
   const publicChoices = CHOICE_QUESTIONS.flatMap((question) =>
     (approved[question.id] ?? []).map(
       (option) =>

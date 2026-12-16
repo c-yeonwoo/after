@@ -161,6 +161,7 @@ async function upsertAuthUser(person, existing) {
     email: person.email,
     password: person.password,
     email_confirm: true,
+    app_metadata: { after_review_account: true },
     user_metadata: { purpose: "app_store_review" },
   };
   if (existing) {

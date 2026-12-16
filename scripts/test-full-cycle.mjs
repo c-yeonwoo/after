@@ -686,6 +686,25 @@ try {
     assert.ok(await update.getByText(/최근 확인/).isVisible());
     await screen(page, image);
   }
+  async function addStyle(person, option) {
+    const page = person.page;
+    await page.getByText("첫 만남은 어떻게 보내고 싶어요?", { exact: true }).click();
+    await page.getByRole("button", { name: option, exact: true }).click();
+    const read = () =>
+      JSON.parse(sql("select profile_public_signals from profiles where id='" + person.id + "'"));
+    assert.deepEqual(read(), { topics: ["영화·드라마"] });
+    await screen(page, person.key + "-public-style");
+    await page.getByRole("button", { name: "선택한 답 공개하기", exact: true }).click();
+    await page.getByText("고른 답을 프로필에 공개했어요.").waitFor();
+    assert.deepEqual(read().topics, ["영화·드라마"]);
+    assert.equal(Object.keys(read()).length, 2);
+    await page.reload();
+    await waitForHome(page);
+    assert.equal(
+      await page.getByText("첫 만남은 어떻게 보내고 싶어요?", { exact: true }).count(),
+      0,
+    );
+  }
   await check("woman revisits after the worklist records her public profile review", async () => {
     await ap.goto(base + "/admin/photos");
     await approvePhotos(ap, f1);
@@ -696,6 +715,9 @@ try {
       "female-first-intro-wait",
     );
   });
+  await check("female waiting home publishes only her selected style", () =>
+    addStyle(f1, "함께 걷기"),
+  );
   await check("operator approves all five photo sets in UI", async () => {
     await ap.goto(base + "/admin/photos");
     for (const p of [m1, m2, f2, f3]) await approvePhotos(ap, p);
@@ -720,6 +742,7 @@ try {
       "운영팀이 만남 선호를 확인했어요.",
       "male-first-intro-wait",
     );
+    await addStyle(m1, "좋은 사람과 진지한 연애");
     await m1.page.getByText("첫 인사, 어디서 시작할까요?", { exact: true }).click();
     await m1.page.getByText(/요즘 자주 가는 산책길 있어요/).waitFor();
     // Advance only this fixture's reminder to exercise the overdue and cancellation states.
@@ -1053,12 +1076,18 @@ try {
         .first()
         .waitFor();
       assert.equal(sql(`select count(*) from intro_queue where male_id='${m.id}'`), "0");
-      if (m === m1) await screen(ap, "operator-recommendation-before-save");
+      if (m === m1) {
+        await batch.getByText("가입 현황과 보류 사유", { exact: true }).click();
+        await batch.getByText("프로필 작성 완료", { exact: true }).waitFor();
+        await screen(ap, "operator-recommendation-before-save");
+      }
       await ap.getByRole("button", { name: "전송 슬롯 자동 채우기", exact: true }).click();
       await ap
         .getByPlaceholder("큐레이션 사유 (필수 — 왜 이 순서인지)")
         .fill("QA: 직장 지역과 서로의 의사를 확인한 수기 큐레이션");
       await ap.getByRole("button", { name: "큐 저장", exact: true }).click();
+      assert.equal(sql(`select count(*) from intro_queue where male_id='${m.id}'`), "0");
+      await ap.getByRole("alertdialog").getByRole("button", { name: "확인하고 처리" }).click();
       await ap.getByText("큐를 저장했습니다.", { exact: true }).waitFor();
       assert.equal(
         sql(`select count(*) from intro_queue where male_id='${m.id}'`),
@@ -1779,6 +1808,7 @@ try {
       .getByPlaceholder("큐레이션 사유 (필수 — 왜 이 순서인지)")
       .fill("QA: 반복 미응답 검토를 위한 추가 소개");
     await ap.getByRole("button", { name: "큐 저장", exact: true }).click();
+    await ap.getByRole("alertdialog").getByRole("button", { name: "확인하고 처리" }).click();
     await ap.getByText("큐를 저장했습니다.", { exact: true }).waitFor();
     const again = await openAndRequest(m1, true);
     assert.equal(again.female_id, extra.id);

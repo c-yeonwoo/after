@@ -427,6 +427,7 @@ try {
       .getByPlaceholder("큐레이션 사유 (필수 — 왜 이 순서인지)")
       .fill("합성 QA: 같은 지역에서 직접 호감을 남긴 두 회원의 소개를 승인했습니다.");
     await admin.getByRole("button", { name: "큐 저장", exact: true }).click();
+    await admin.getByRole("alertdialog").getByRole("button", { name: "확인하고 처리" }).click();
     await admin.getByText("큐를 저장했습니다.", { exact: true }).waitFor();
     assert.equal(cycleStatus(env, manifest).queue, 1);
     await screen(admin, "operator-curation");

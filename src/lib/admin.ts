@@ -482,7 +482,34 @@ export type PairBrief = {
   };
 };
 
+type MemberCounts = {
+  total: number;
+  completed: number;
+  phone: number;
+  photos: number;
+  pending: number;
+  eligible: number;
+  sufficient: number;
+};
+export type MatchingFunnel = {
+  population: Record<Gender, MemberCounts>;
+  seen: number;
+  likes: number;
+  eligibility: number;
+  area: number;
+  exclusion: number;
+  known: number;
+  pool: number;
+  carrier_required: boolean;
+};
 export type HaruBatchStatus = {
+  funnel?: MatchingFunnel;
+  comparison?: {
+    next: number;
+    manual: number;
+    held: number;
+    reasons: Record<string, number>;
+  } | null;
   mode: "off" | "shadow" | "live";
   last_run: string | null;
   reviewed: number | null;
@@ -515,6 +542,7 @@ export type CurationRecommendations = {
   items: {
     female_id: string;
     shadow_pick?: boolean;
+    shadow_extra?: "next" | "one_axis" | "interest" | null;
     score: number;
     preference_dimensions: number;
     shared_interests: number;
