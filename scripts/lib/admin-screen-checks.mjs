@@ -255,9 +255,23 @@ export async function checkAdminScreens({ page, baseUrl, checkPage, screenshotDi
     poolFails ? unavailable(route) : route.fulfill({ json: [candidate] }),
   );
   await page.route(rpc("admin_queue"), (route) => route.fulfill({ json: saved }));
+  const batch = {
+    mode: "shadow",
+    last_run: new Date().toISOString(),
+    reviewed: 1,
+    ready: 0,
+    delivered: 0,
+  };
+  await page.route(rpc("admin_haru_batch_status"), (route) => route.fulfill({ json: batch }));
   await page.route(rpc("admin_curation_recommendations"), (route) =>
     route.fulfill({
-      json: { items: [{ female_id: female.id, preference_dimensions: 1 }], batch: null },
+      json: {
+        items: [
+          { female_id: female.id, preference_dimensions: 1, shadow_extra: "one_axis", score: 3 },
+        ],
+        automatic: { ...batch, decision: "evidence", has_automatic_card: false },
+        batch: null,
+      },
     }),
   );
   await page.route(rpc("admin_meet_windows"), (route) => route.fulfill({ json: [] }));
@@ -281,6 +295,8 @@ export async function checkAdminScreens({ page, baseUrl, checkPage, screenshotDi
     .waitFor();
   targetFails = false;
   await page.getByRole("button", { name: "다시 불러오기", exact: true }).click();
+  await page.getByLabel("작업 대상 이름 검색").fill(male.name);
+  await page.getByRole("button", { name: /호감 대기 \d+명/ }).click();
   const select = page.locator(`button[data-target-id="${male.id}"]`);
   await select.click();
   await page
@@ -291,6 +307,8 @@ export async function checkAdminScreens({ page, baseUrl, checkPage, screenshotDi
   await page.getByRole("button", { name: "다시 불러오기", exact: true }).click();
   const preview = page.getByRole("button", { name: female.name + " 프로필 보기", exact: true });
   await preview.waitFor();
+  await page.getByText("수동 검토 · 공개 선호 일치", { exact: true }).waitFor();
+  assert.equal(await page.getByRole("button", { name: "전송 슬롯 자동 채우기" }).count(), 0);
   assert.equal(
     await page.getByRole("region", { name: "매칭 작업 대상", exact: true }).isVisible(),
     false,
@@ -332,14 +350,27 @@ export async function checkAdminScreens({ page, baseUrl, checkPage, screenshotDi
   await page
     .getByRole("textbox", { name: "사유", exact: true })
     .fill("합성 QA: 의사와 프로필 검토");
-  await save.dblclick();
+  const confirmSave = dialog.getByRole("button", { name: "확인하고 처리", exact: true });
+  const cancelSave = dialog.getByRole("button", { name: "돌아가기", exact: true });
+  await save.click();
+  await dialog.getByText(/SHADOW에서도 실제 발송됩니다/).waitFor();
+  await dialog.getByText("합성 QA: 의사와 프로필 검토", { exact: true }).waitFor();
+  assert.equal(writes, 0);
+  await cancelSave.click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(writes, 0);
+  await save.click();
+  await confirmSave.dblclick();
   await page.getByText("처리하지 못했습니다.", { exact: true }).waitFor();
   assert.equal(writes, 1);
+  await cancelSave.click();
+  await dialog.waitFor({ state: "hidden" });
   assert.equal(
     await page.getByRole("textbox", { name: "사유", exact: true }).inputValue(),
     "합성 QA: 의사와 프로필 검토",
   );
   await save.click();
+  await confirmSave.click();
   await page.getByText("큐를 저장했습니다.", { exact: true }).waitFor();
   assert.equal(writes, 2);
   await page.getByRole("button", { name: "작업 대상 목록으로", exact: true }).click();
@@ -453,6 +484,7 @@ export async function checkAdminScreens({ page, baseUrl, checkPage, screenshotDi
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
   for (const name of [
     "admin_curation_targets",
+    "admin_haru_batch_status",
     "admin_like_pool",
     "admin_queue",
     "admin_curation_recommendations",
