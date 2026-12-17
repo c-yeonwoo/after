@@ -1,5 +1,6 @@
 import type { ProfileStoryV3, StorySectionId } from "./profileStory";
 import { DRINKING_OPTIONS, SMOKING_OPTIONS } from "../components/onboarding/basics";
+import { isProfileFiller } from "../../supabase/functions/_shared/profile-editing";
 
 /** Only fields already visible on the approved profile may enter this reading. */
 export type ConciergeProfile = {
@@ -202,14 +203,40 @@ const writingPrompts: Record<StorySectionId, string> = {
 export function profileWritingCoaching(profile: ConciergeProfile) {
   // Tags are not prose; a preference or a negative boundary is not a writing defect.
   const sources = publicSources(profile).filter((s) => /^(story\.|intro$|answers\.)/.test(s.field));
-  const populated = sources.filter((s) => s.text.replace(/\s/gu, "").length >= 20);
-  const detailed = populated.some((s) => s.text.replace(/\s/gu, "").length >= 40);
+  const seen = new Set<string>();
+  const populated = sources.filter(({ field, text }) => {
+    const key = compact(text);
+    if (!key || seen.has(key) || isProfileFiller(text)) return false;
+    seen.add(key);
+    // A direct invitation or an explicit boundary can be complete in a few words.
+    if (field === "story.conversation" && key.length >= 6 && /[?？]$/u.test(text)) return true;
+    if (
+      field === "story.getting_closer" &&
+      key.length >= 5 &&
+      /만요|만 가능|어려워요|안 해요|않아요/u.test(text)
+    )
+      return true;
+    return text.replace(/\s/gu, "").length >= 20;
+  });
+  const detailed = populated.some(
+    ({ field, text }) =>
+      text.replace(/\s/gu, "").length >= 40 ||
+      (field === "story.daily_life" &&
+        new Set(
+          text
+            .split(/[.!?。！？]+/u)
+            .map(compact)
+            .filter((part) => part.length >= 5),
+        ).size >= 2),
+  );
   const score =
     (clean(profile.story?.headline ?? profile.headline) ? 15 : 0) +
     (profile.story ? Math.min(populated.length, 3) * 20 : populated.length ? 60 : 0) +
     (detailed ? 25 : 0);
   const ready = score >= 85;
-  const missing = profile.story?.sections.find((s) => s.answer.replace(/\s/gu, "").length < 20);
+  const missing = profile.story?.sections.find(
+    (s) => !populated.some((row) => row.field === `story.${s.id}`),
+  );
   const next =
     missing?.id ??
     (["daily_life", "getting_closer", "conversation"] as const).find(
@@ -217,7 +244,7 @@ export function profileWritingCoaching(profile: ConciergeProfile) {
     );
   const question = next
     ? writingPrompts[next]
-    : "가장 짧게 적은 답변에 최근 경험이나 좋아하는 이유 한 가지를 덧붙여 주세요.";
+    : "상대가 바로 한마디 건넬 수 있게, 기억에 남는 행동이나 의외의 결말 하나를 들려주세요.";
   return {
     score,
     ready,

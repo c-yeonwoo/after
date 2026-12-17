@@ -6,7 +6,7 @@ values('aec60000-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000
 insert into profiles(id,gender,hub_id,company_email,name,onboarding_step)
 values('aec60000-0000-4000-8000-000000000001','female','gangnam','selective-memory@verify.local','합성 회원',7);
 select set_config('request.jwt.claim.sub','aec60000-0000-4000-8000-000000000001',true);
-select assistant_manager_consent(true,'manager-continuity-v2');
+select assistant_manager_consent(true,'haru-openai-v3');
 select assistant_save_memory(null,'녹색 풍차',null,null,assistant_temporary_revision());
 select assistant_save_memory(null,'바다 전시',null,null,assistant_temporary_revision());
 

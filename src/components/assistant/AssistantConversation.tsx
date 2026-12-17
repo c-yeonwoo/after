@@ -1,8 +1,10 @@
+import { HaruCoordination } from "./HaruCoordination";
+import { useHaruCoordination } from "@/lib/useHaruCoordination";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { TemporaryConsultation } from "./TemporaryConsultation";
 import { ConversationFrame } from "./ConversationFrame";
 import { revealInConversation } from "@/lib/assistantScroll";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Send, Trash2 } from "lucide-react";
 import { AssistantMark } from "@/components/assistant/AssistantMark";
@@ -41,6 +43,7 @@ export function AssistantConversation({
   showIdentity = true,
   panel = "chat",
   context,
+  unconsented,
 }: {
   owner: string;
   compact?: boolean;
@@ -50,6 +53,7 @@ export function AssistantConversation({
   showIdentity?: boolean;
   panel?: "chat" | "memory";
   context?: Partial<AssistantContext>;
+  unconsented?: ReactNode;
 }) {
   const { me } = useMe();
   const navigating = useRouterState({ select: (state) => state.isLoading });
@@ -150,6 +154,22 @@ export function AssistantConversation({
     actionContextKey,
     actionContext.introReason,
   ]);
+  const commands = useHaruCoordination({
+    owner,
+    enabled: Boolean(
+      panel === "chat" &&
+      !embedded &&
+      !temporary &&
+      data?.flags.chat &&
+      data.flags.schedule &&
+      data.consented,
+    ),
+    state: actionContext.state,
+    peer: actionContext.counterpartId,
+    allowInterpretation: Boolean(data?.consented && data.flags.chat && !temporary),
+    profileEdit: data?.flags.profileEdit,
+    scope: JSON.stringify([data?.session_id, data?.revision]),
+  });
   const [localMessage, setLocalMessage] = useState<{
     key: string;
     question: string;
@@ -295,7 +315,7 @@ export function AssistantConversation({
   }, [localReply]);
   const send = (question: string) => {
     const text = question.trim();
-    if (!text || !data || sending.current) return;
+    if (!text || !data || sending.current || commands.busy) return;
     const safety = privateAssistantSafety(text, { execution: false });
     const currentCard =
       compact &&
@@ -303,6 +323,7 @@ export function AssistantConversation({
       ["intro_available", "intro_delivered"].includes(actionContext.state ?? "") &&
       assistantIntent(text) === "intro_reason";
     if (safety || currentCard) {
+      commands.clear();
       setLocalMessage({
         key: localKey,
         question: text,
@@ -314,6 +335,12 @@ export function AssistantConversation({
       return;
     }
     setLocalMessage(null);
+    if (commands.submit(text)) {
+      setGuide(null);
+      setError("");
+      setInput("");
+      return;
+    }
     return run(async () => {
       if (
         !pendingRequest.current ||
@@ -412,6 +439,20 @@ export function AssistantConversation({
       />
     );
   }
+  if (compact && unconsented && data?.flags.schedule && !data.consented && panel === "chat") {
+    return (
+      <>
+        <Link
+          to="/consent"
+          search={{ manager: true }}
+          className="inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground"
+        >
+          맞춤 상담 시작 <ChevronRight aria-hidden className="size-4" />
+        </Link>
+        {unconsented}
+      </>
+    );
+  }
   return (
     <ConversationFrame
       compact={compact}
@@ -438,10 +479,10 @@ export function AssistantConversation({
                 보내면 현재 공개 프로필을 AI와 함께 읽어요. 수정은 따로 확인해요.
               </p>
             ) : null}
-            {!suggestionsHidden && input.trim() ? (
+            {!suggestionsHidden && !commands.turns.at(-1)?.plan.draft && input.trim() ? (
               <AssistantPrompts
                 input={input}
-                disabled={busy || navigating}
+                disabled={busy || navigating || commands.busy}
                 onChoose={(text) => {
                   inputEdited.current = true;
                   setInput(text);
@@ -474,8 +515,8 @@ export function AssistantConversation({
                   onKeyDown={(e) => {
                     if (e.key === "Escape") setSuggestionsHidden(true);
                   }}
-                  placeholder="이어서 이야기해 주세요"
-                  disabled={busy || navigating}
+                  placeholder={commands.enabled ? commands.placeholder : "이어서 이야기해 주세요"}
+                  disabled={busy || navigating || commands.busy}
                 />
               </label>
               <Button
@@ -486,6 +527,7 @@ export function AssistantConversation({
                   !input.trim() ||
                   busy ||
                   navigating ||
+                  commands.busy ||
                   data.turns.some((t) => t.state === "pending")
                 }
                 className="size-11 shrink-0"
@@ -541,7 +583,13 @@ export function AssistantConversation({
                   key={text}
                   className="assistant-quick-chip pressable"
                   aria-pressed={guide === text}
-                  onClick={() => setGuide(text)}
+                  onClick={() => {
+                    if (text === "일정 정리" && commands.submit("약속 일정 정리해줘")) {
+                      setGuide(null);
+                      return;
+                    }
+                    setGuide(text);
+                  }}
                 >
                   <span className="assistant-quick-chip-label">{text}</span>
                 </button>
@@ -652,7 +700,8 @@ export function AssistantConversation({
                   {loadingEarlier ? "이전 대화 불러오는 중…" : "이전 대화 보기"}
                 </Button>
               ) : null}
-              {localReply && compact ? null : shownTurns.length === 0 ? (
+              {(localReply || commands.turns.length > 0) && compact ? null : shownTurns.length ===
+                0 ? (
                 !localReply && !compact && data.flags.chat ? (
                   <ManagerMessage
                     label={BRAND.assistantIntro}
@@ -757,6 +806,7 @@ export function AssistantConversation({
                   </ManagerMessage>
                 </div>
               ) : null}
+              <HaruCoordination chat={commands} />
               <div ref={conversationEnd} aria-hidden="true" />
             </>
           ) : (

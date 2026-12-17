@@ -93,6 +93,11 @@ try {
     assert.ok(r.ok && data.access_token, `Local fixture login (${r.status})`);
     return data.access_token;
   };
+  // Synthetic owners only. No account outside this run receives consent.
+  for (const id of ids)
+    sql(`insert into assistant_preferences(owner_id,consented_at,policy_version)
+    values('${id}',now(),'haru-openai-v3') on conflict(owner_id) do update
+    set consented_at=now(),policy_version='haru-openai-v3',revision=assistant_preferences.revision+1`);
   const adminToken = await login(3);
   const call = async (endpoint, body, token) => {
     const started = Date.now();
@@ -104,7 +109,11 @@ try {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(
+        endpoint === "compose-profile-v3"
+          ? { ...body, transferVersion: "openai-2026-12-17" }
+          : body,
+      ),
     });
     return { http: r.status, ms: Date.now() - started, data: await r.json() };
   };

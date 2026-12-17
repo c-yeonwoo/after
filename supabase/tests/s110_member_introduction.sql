@@ -9,7 +9,7 @@ insert into public.profiles(id,gender,hub_id,company_email,name,onboarding_step,
 select id,case when email='manager110-1@verify.local' then 'male'::public.gender else 'female'::public.gender end,
  'gangnam',email,'합성매니저검증',7,now()-interval '1 minute'
 from auth.users where email like 'manager110-%@verify.local';
-insert into public.assistant_preferences(owner_id,consented_at,policy_version) values ('11000000-0000-0000-0000-000000000001',now(),'manager-continuity-v2');
+insert into public.assistant_preferences(owner_id,consented_at,policy_version) values ('11000000-0000-0000-0000-000000000001',now(),'haru-openai-v3');
 create temporary table manager_args as
 select '11000000-0000-0000-0000-000000000001'::uuid owner_id,
  '11000000-0000-0000-0000-000000000002'::uuid target_id,

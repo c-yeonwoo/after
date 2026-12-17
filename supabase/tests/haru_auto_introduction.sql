@@ -143,6 +143,69 @@ select is((select count(*)::int from tickets where user_id=pg_temp.member(6) and
 select is(after_matching.run_batch(),0,'does not stack a second card during an active introduction');
 create temp table first_pair as select id from intros where male_id=pg_temp.member(6) and female_id=pg_temp.member(3);
 grant select on first_pair to authenticated;
+-- Follow one couple through the exact authorized chat writes. Rewind only
+-- these synthetic rows afterwards so the legacy form path is tested as well.
+savepoint before_haru;
+update app_settings set assistant_chat_enabled=true, assistant_schedule_enabled=true, assistant_memory_enabled=true;
+set local role authenticated;
+select pg_temp.as_member(6);
+select assistant_manager_consent(true,'haru-openai-v3');
+select lives_ok($$select haru_coordinate(auth.uid(),'request',jsonb_build_object(
+  'target',(select id from first_pair),'paid',false,'policy',true,'place','여의도역 근처',
+  'slots',jsonb_build_array((date_trunc('week',now() at time zone 'Asia/Seoul')+interval '8 days 19 hours') at time zone 'Asia/Seoul')
+))$$,'Haru proposes the reviewed time and place for the man');
+reset role;
+create temp table haru_meet as select id from meetings where intro_id=(select id from first_pair);
+grant select on haru_meet to authenticated;
+set local role authenticated;
+select pg_temp.as_member(3);
+select assistant_manager_consent(true,'haru-openai-v3');
+select lives_ok($$select haru_coordinate(auth.uid(),'accept',jsonb_build_object('target',id,
+  'slot',0,'at',proposed_slots[1],'place',proposed_place_name,'policy',true)) from meetings where id=(select id from haru_meet)$$,'Haru accepts only the exact slot confirmed by the woman');
+reset role;
+select ok((select confirmed_at is not null from meetings where id=(select id from haru_meet)),'chat action confirmed the real meeting row');
+update meetings set confirmed_at=now()-interval '1 day',scheduled_at=now()+interval '90 minutes',proposed_slots=array[now()+interval '90 minutes'],
+ private_opens_at=now()-interval '1 hour' where id=(select id from haru_meet);
+-- Both attendance replies took place before the two-hour cut-off. Moving
+-- the schedule resets both acknowledgements, so set their earlier timestamps separately.
+update meetings set male_attendance_at=now()-interval '3 hours',female_attendance_at=now()-interval '3 hours'
+ where id=(select id from haru_meet);
+select meeting_lifecycle_tick();
+select meeting_lifecycle_tick();
+select is((select count(*) from notifications where kind='haru_before_date' and meeting_id=(select id from haru_meet)),2::bigint,'both get one private prep reminder');
+update meetings set confirmed_at=now()-interval '4 days',scheduled_at=now()-interval '2 days', private_opens_at=now()-interval '3 days' where id=(select id from haru_meet);
+select meeting_lifecycle_tick();
+select is((select count(*) from notifications where kind='feedback_due' and meeting_id=(select id from haru_meet)),2::bigint,'after the date both get the feedback prompt');
+set local role authenticated;
+select pg_temp.as_member(6);
+select is(home_state_v2()#>>'{haru_followup,state}','review','Haru prompts for my own review');
+select haru_coordinate(auth.uid(),'review',jsonb_build_object('target',(select id from haru_meet),'result','again','again',true,'choice','slow'));
+select pg_temp.as_member(3);
+select is(my_second_date((select id from haru_meet)),null::jsonb,'one-sided answer remains private in chat flow');
+select is(home_state_v2()#>>'{haru_followup,state}','review','other member sees only an independent question');
+select haru_coordinate(auth.uid(),'review',jsonb_build_object('target',(select id from haru_meet),'result','again','again',true,'choice','depth'));
+select is(home_state_v2()#>>'{haru_followup,state}','mutual','mutual interest opens second schedule on home');
+select haru_coordinate(auth.uid(),'second_propose',jsonb_build_object('target',(select id from haru_meet),'revision',1,'at',now()+interval '9 days','place','가상 카페'));
+select pg_temp.as_member(6);
+select throws_ok($$select haru_coordinate(auth.uid(),'second_accept',jsonb_build_object('target',(select id from haru_meet),'revision',1))$$,'PT409',null,'stale chat cannot confirm a changed second date');
+select haru_coordinate(auth.uid(),'second_accept',jsonb_build_object('target',(select id from haru_meet),'revision',2));
+select is(home_state_v2()#>>'{haru_followup,state}','confirmed','mutual second date confirmed after actual approval');
+reset role;
+update profiles set profile_public_signals='{"closeness":["생각을 깊이 나눌 때"]}' where id=pg_temp.member(5);
+update profiles set profile_public_signals='{"relationship_goal":["천천히 알아가는 연애"]}' where id=pg_temp.member(7);
+set local role authenticated;
+select pg_temp.as_member(3);
+-- If home already presented someone while awaiting the review, preserve that
+-- card. The new priority takes effect for the next *unseen* person.
+select is(next_candidate_with_evidence()->>'id',pg_temp.member(1)::text,'do not replace an already-presented introduction');
+select haru_coordinate(auth.uid(),'skip',jsonb_build_object('target',pg_temp.member(1)));
+select is(next_candidate_with_evidence()->>'id',pg_temp.member(5)::text,'private depth preference orders her next candidate');
+select is(next_candidate_with_evidence()#>>'{evidence,quote}','생각을 깊이 나눌 때','evidence quotes only a public choice');
+select pg_temp.as_member(6);
+reset role;
+select alike(feedback_intro_reason(pg_temp.member(7)),'지난 만남 후 서두르지%', 'his reasoning is grounded in pace preference');
+rollback to savepoint before_haru;
+release savepoint before_haru;
 set local role authenticated;
 select pg_temp.as_member(6);
 select lives_ok($$select request_meeting((select id from first_pair),

@@ -2792,7 +2792,7 @@ export type Database = {
           male_ok: boolean
           meeting_id: string
           place: string | null
-          proposed_at: string
+          proposed_at: string | null
           revision: number
         }
         Insert: {
@@ -2802,7 +2802,7 @@ export type Database = {
           male_ok?: boolean
           meeting_id: string
           place?: string | null
-          proposed_at: string
+          proposed_at?: string | null
           revision?: number
         }
         Update: {
@@ -2812,7 +2812,7 @@ export type Database = {
           male_ok?: boolean
           meeting_id?: string
           place?: string | null
-          proposed_at?: string
+          proposed_at?: string | null
           revision?: number
         }
         Relationships: [
@@ -5357,6 +5357,7 @@ export type Database = {
         | "meeting_requested"
         | "prefs_submitted"
         | "meeting_confirmed"
+        | "haru_before_date"
         | "second_date_update"
         | "feedback_due"
         | "notification_email_verify"
@@ -5520,6 +5521,7 @@ export const Constants = {
         "prefs_submitted",
         "meeting_confirmed",
         "feedback_due",
+        "haru_before_date",
         "second_date_update",
         "notification_email_verify",
         "intro_delivered",

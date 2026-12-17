@@ -44,10 +44,14 @@ select ok(not has_function_privilege('authenticated','meeting_lifecycle_tick()',
 select ok(not has_table_privilege('authenticated','meeting_response_warnings','select'),'warning ledger is private');
 select ok(not has_table_privilege('authenticated','no_show_reports','insert'),'client cannot forge accused ID by direct insert');
 select is((select attendance_policy_version from meetings where id=(select meeting_id from specs where code='A')),'checkin-v1','new confirmation enrolls');
+update app_settings set assistant_schedule_enabled=true;
 select lives_ok($$select meeting_lifecycle_tick()$$,'worker generates due reminders');
 select is((select count(*)::int from notifications where meeting_id=(select meeting_id from specs where code='A') and kind='meeting_checkin_reminder'),2,'D-24h asks both participants');
 select is((select count(*)::int from notifications where meeting_id=(select meeting_id from specs where code='B') and kind='meeting_checkin_final'),2,'D-4h sends final reminders');
 select lives_ok($$select meeting_lifecycle_tick()$$,'worker retries safely');
+select is((select count(*) from notifications where kind='haru_before_date' and meeting_id=(select meeting_id from specs where code='C')),2::bigint,'one private prep notice each within two hours, retries safe');
+select is((select count(*) from notifications where kind='haru_before_date' and meeting_id in (select meeting_id from specs where code in('A','B','D','E'))),0::bigint,'no early or unanswered prep notices');
+select ok(not has_function_privilege('authenticated','meeting_lifecycle_before_haru()','execute'),'members cannot invoke previous worker');
 select is((select count(*)::int from notifications where meeting_id=(select meeting_id from specs where code='A') and kind='meeting_checkin_reminder'),2,'reminder is not duplicated');
 select ok((select cancelled_at is null from meetings where id=(select meeting_id from specs where code='C')),'one response never auto-cancels');
 select ok((select cancelled_at is null from meetings where id=(select meeting_id from specs where code='D')),'legacy confirmed meeting is not retroactively enrolled or canceled');

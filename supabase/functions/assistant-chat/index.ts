@@ -1,6 +1,12 @@
-import { budgetedAnthropicFetch } from "../_shared/ai-budget.ts";
-import Anthropic from "npm:@anthropic-ai/sdk@0.124.0";
-import { zodOutputFormat } from "npm:@anthropic-ai/sdk@0.124.0/helpers/zod";
+import { maskScheduleComparison, scheduleSystem } from "../_shared/haru-schedule-reading.ts";
+import {
+  safeScheduleMessage,
+  extractionSystem,
+  scheduleAxes,
+  scheduleHours,
+} from "../_shared/haru-schedule-extraction.ts";
+import { supportedOpenAIModel } from "../_shared/ai-budget.ts";
+import { localScheduleFixture, openAIResponse, openAIText } from "../_shared/haru-openai.ts";
 import { z } from "npm:zod@4.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2.111.0";
 import { corsHeaders } from "../_shared/cors.ts";
@@ -28,7 +34,35 @@ const RequestFields = {
 const Question = z.string().trim().min(1).max(1000);
 // A temporary request deliberately lacks the "question" field required by
 // every older persistent handler. Rolling deployments therefore fail closed.
+const ScheduleOutput = z.strictObject({ choice: z.enum(["A", "B", "ask"]) });
+const Extracted = z.strictObject({
+  days: z.array(z.string()),
+  dayQuote: z.string(),
+  time: z.enum(["", ...scheduleHours] as const),
+  timeQuote: z.string(),
+  from: z.boolean(),
+  placeQuote: z.string(),
+  unclear: z.enum(scheduleAxes),
+});
+const Extraction = z.strictObject({
+  message: z.string().min(1).max(240),
+  draft: z.strictObject({
+    days: z.array(z.iso.date()).max(5),
+    week: z.enum(["", "이번 주", "다음 주"]),
+    time: z.enum(["", ...scheduleHours] as const),
+    from: z.boolean(),
+    hasPlace: z.boolean(),
+    asked: z.enum(scheduleAxes),
+  }),
+});
 const Input = z.union([
+  z.strictObject({
+    requestId: RequestFields.requestId,
+    schedule: z.union([
+      z.strictObject({ owner: z.string().uuid(), hint: z.string().min(7).max(240) }),
+      z.strictObject({ owner: z.string().uuid(), extraction: Extraction }),
+    ]),
+  }),
   z.strictObject({
     ...RequestFields,
     question: Question,
@@ -48,7 +82,7 @@ const Check = z.object({
   pass: z.boolean(),
   reason: z.enum(["ok", "ungrounded", "unsafe", "false_execution", "insufficient_coaching"]),
 });
-const MODEL = Deno.env.get("ASSISTANT_COACH_MODEL") || DEFAULT_TEXT_MODEL;
+const MODEL = Deno.env.get("OPENAI_ASSISTANT_COACH_MODEL") || DEFAULT_TEXT_MODEL;
 const VERSION = "assistant-private-v10-situational";
 
 Deno.serve(async (req) => {
@@ -78,6 +112,115 @@ Deno.serve(async (req) => {
     error: authError,
   } = await caller.auth.getUser();
   if (authError || !user) return json({ code: "unauthorized" }, 401);
+  if ("schedule" in input) {
+    // Neither scheduling path opens a chat turn or retrieves a profile or transcript.
+    const { owner } = input.schedule;
+    const extraction = "extraction" in input.schedule ? input.schedule.extraction : null;
+    const hint = "hint" in input.schedule ? input.schedule.hint : "";
+    // Production uses only the processor named in the assistant consent.
+    const endpoint = Deno.env.get("SUPABASE_URL")!;
+    const fixture = localScheduleFixture(endpoint, user.email);
+    const enabled = Deno.env.get("HARU_SCHEDULE_INTERPRETATION_ENABLED");
+    const hosted = /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(endpoint);
+    if (owner !== user.id || (fixture ? enabled !== "true" : !hosted || enabled === "false"))
+      return json({ code: "disabled_or_no_consent" }, 403);
+    if (
+      (extraction
+        ? safeScheduleMessage(extraction.message) !== extraction.message
+        : maskScheduleComparison(hint) !== hint) ||
+      privateAssistantSafety(extraction?.message ?? hint, { execution: false })
+    )
+      return json({ code: "invalid_request" }, 400);
+    const revision = async () => {
+      const gate = await caller.rpc("assistant_temporary_revision");
+      if (gate.error || !Number.isSafeInteger(gate.data) || gate.data < 1) return null;
+      const flags = await caller.rpc("assistant_capabilities");
+      return !flags.error && flags.data?.schedule === true && flags.data?.chat === true
+        ? gate.data
+        : null;
+    };
+    const initial = await revision();
+    if (initial === null) return json({ code: "disabled_or_no_consent" }, 403);
+    const key = Deno.env.get("OPENAI_API_KEY")?.trim();
+    const scheduleModel = Deno.env.get("HARU_SCHEDULE_OPENAI_MODEL")?.trim() || DEFAULT_TEXT_MODEL;
+    if (!key || !supportedOpenAIModel(scheduleModel)) return json({ code: "not_configured" }, 503);
+    const db = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+      { auth: { persistSession: false } },
+    );
+    const start = Date.now();
+    const { data, error } = await db.rpc("reserve_ai_run", {
+      p_user: user.id,
+      p_feature: "assistant_chat",
+      p_request_id: input.requestId,
+      p_source_hash: await sourceHash({ scheduleRequest: input.requestId }),
+      p_prompt_version: extraction ? "haru-openai-extract-v2" : "haru-openai-pick-v1",
+      p_model: scheduleModel,
+    });
+    if (error || !data?.reserved) return json({ code: "unavailable" }, 429);
+    let status = "error",
+      inputTokens = 0,
+      outputTokens = 0;
+    try {
+      const content = extraction
+        ? JSON.stringify({
+            today: new Date(start + 9 * 3600000).toISOString().slice(0, 10),
+            ...extraction,
+          })
+        : hint;
+      const schema = extraction ? Extracted : ScheduleOutput;
+      const shape = z.toJSONSchema(schema, { target: "draft-7" });
+      const result = await openAIResponse(db, {
+        key,
+        model: scheduleModel,
+        maxTokens: extraction ? 320 : 96,
+        instructions: extraction ? extractionSystem : scheduleSystem,
+        input: content,
+        schema: {
+          type: "object",
+          properties: shape.properties,
+          required: shape.required,
+          additionalProperties: false,
+        },
+      });
+      inputTokens = result.usage.input_tokens;
+      outputTokens = result.usage.output_tokens;
+      const decoded = schema.safeParse(result.parsed);
+      if (!decoded.success || (await revision()) !== initial) {
+        status = "invalid";
+        return json({ code: "unavailable" }, 409);
+      }
+      if (extraction && "days" in decoded.data) {
+        const { days, dayQuote, time, timeQuote, from, placeQuote } = decoded.data;
+        if (
+          days.length > 3 ||
+          days.some((day) => !z.iso.date().safeParse(day).success) ||
+          Boolean(days.length) !== Boolean(dayQuote) ||
+          Boolean(time) !== Boolean(timeQuote) ||
+          (from && !time) ||
+          [dayQuote, timeQuote, placeQuote].some(
+            (s) => s.length > 60 || !extraction.message.includes(s),
+          )
+        ) {
+          status = "invalid";
+          return json({ code: "invalid_extraction" }, 409);
+        }
+      }
+      status = "success";
+      return json(decoded.data);
+    } catch {
+      return json({ code: "unavailable" }, 503);
+    } finally {
+      await db.rpc("finish_ai_run", {
+        p_request_id: input.requestId,
+        p_status: status,
+        p_latency_ms: Date.now() - start,
+        p_input_tokens: inputTokens,
+        p_output_tokens: outputTokens,
+      });
+    }
+  }
   const temporary = "temporary" in input ? input.temporary : null;
   const question = "question" in input ? input.question : input.temporary.question;
   const purpose = "purpose" in input ? input.purpose : undefined;
@@ -210,7 +353,7 @@ Deno.serve(async (req) => {
       const modelContext = ownCopy
         ? { ...privateContext, owner_public_profile: ownCopy }
         : privateContext;
-      const key = Deno.env.get("ANTHROPIC_API_KEY");
+      const key = Deno.env.get("OPENAI_API_KEY");
       if (!key) {
         await store(null);
         return json({ code: "not_configured" }, 503);
@@ -230,16 +373,14 @@ Deno.serve(async (req) => {
         return json({ code: reservation?.reason ?? "unavailable" }, 429);
       }
       reserved = true;
-      const ai = new Anthropic({
-        fetch: budgetedAnthropicFetch(db),
-        apiKey: key,
-        timeout: 20000,
-        maxRetries: 0,
+      const ai = openAIText(db, key, 20000, async () => {
+        const access = await caller.rpc("assistant_temporary_revision");
+        return !access.error && access.data === turnRevision;
       });
-      const generated = await ai.messages.parse({
+      const generated = await ai.parse({
         model: MODEL,
-        max_tokens: coaching ? 1200 : 800,
-        output_config: { effort: "low", format: zodOutputFormat(temporary ? Output : SavedOutput) },
+        maxTokens: coaching ? 1200 : 800,
+        schema: temporary ? Output : SavedOutput,
         system:
           PRIVATE_ASSISTANT_SYSTEM +
           (coaching ? "\n" + PROFILE_COACH_SYSTEM : "") +
@@ -267,10 +408,10 @@ Deno.serve(async (req) => {
         await finish("invalid");
         return json({ code: "quality_failed", stage: "source_boundary" }, 502);
       }
-      const verified = await ai.messages.parse({
+      const verified = await ai.parse({
         model: MODEL,
-        max_tokens: 200,
-        output_config: { effort: "low", format: zodOutputFormat(Check) },
+        maxTokens: 200,
+        schema: Check,
         system:
           PRIVATE_ASSISTANT_CHECK +
           (coaching ? "\n" + PROFILE_COACH_CHECK : "") +

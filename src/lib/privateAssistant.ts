@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import type { ScheduleInput } from "../../supabase/functions/_shared/haru-schedule-extraction";
 
 export type AssistantFlags = {
   chat: boolean;
@@ -35,6 +36,7 @@ type AssistantRpcName =
   | "my_introduction_consent"
   | "conversation_preparation_allowed"
   | "assistant_capabilities"
+  | "assistant_temporary_revision"
   | "my_assistant_state"
   | "assistant_history"
   | "assistant_consent"
@@ -43,6 +45,7 @@ type AssistantRpcName =
   | "assistant_forget_memory"
   | "assistant_forget"
   | "my_assistant_schedule"
+  | "haru_coordinate"
   | "assistant_draft_schedule"
   | "assistant_approve_schedule"
   | "assistant_revoke_schedule"
@@ -140,4 +143,36 @@ async function invokeConsultation(body: Record<string, unknown>, signal?: AbortS
   }
   if (data?.state === "failed") throw new Error("turn_failed");
   return data;
+}
+
+// Schedule hints require assistant consent in the UI and are independently gated
+// on the server. A timeout is a clarification, never a second provider call.
+async function readSchedule(
+  owner: string,
+  input: { hint: string } | { extraction: ScheduleInput },
+) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8500);
+  try {
+    const { data, error } = await supabase.functions.invoke<Record<string, unknown>>(
+      "assistant-chat",
+      {
+        body: { requestId: crypto.randomUUID(), schedule: { owner, ...input } },
+        signal: controller.signal,
+      },
+    );
+    return error ? null : data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function chooseScheduleHint(owner: string, hint: string) {
+  const data = await readSchedule(owner, { hint });
+  if (!data || Object.keys(data).length !== 1) return "ask";
+  return data.choice === "A" || data.choice === "B" ? data.choice : "ask";
+}
+
+export function extractScheduleFields(owner: string, extraction: ScheduleInput) {
+  return readSchedule(owner, { extraction });
 }

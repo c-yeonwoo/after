@@ -56,7 +56,7 @@ function ManagerConsentPage() {
     <AppScreen title="맞춤 상담 시작" back="/home">
       <h1 className="mt-6 text-2xl font-semibold break-keep">{BRAND.assistantIntro}</h1>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-        첫 상담 전에 한 번만 확인해 주세요. 상담 내용은 상대에게 보이지 않아요.
+        OpenAI 이용 범위를 먼저 확인해 주세요. 상담 내용은 상대에게 보이지 않아요.
       </p>
       <ManagerConsentNotice checked={agree} onChange={setAgree} />
       <Button
@@ -67,7 +67,7 @@ function ManagerConsentPage() {
           try {
             await assistantRpc("assistant_manager_consent", {
               p_agree: true,
-              p_policy_version: "manager-continuity-v2",
+              p_policy_version: "haru-openai-v3",
             });
             if (alive.current) await navigate({ to: "/assistant", search: { panel: "chat" } });
           } catch (error) {

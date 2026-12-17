@@ -1,6 +1,4 @@
-import { budgetedAnthropicFetch } from "../_shared/ai-budget.ts";
-import Anthropic from "npm:@anthropic-ai/sdk@0.124.0";
-import { zodOutputFormat } from "npm:@anthropic-ai/sdk@0.124.0/helpers/zod";
+import { openAIText } from "../_shared/haru-openai.ts";
 import { z } from "npm:zod@4.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2.111.0";
 import { corsHeaders } from "../_shared/cors.ts";
@@ -17,15 +15,16 @@ import {
 } from "../_shared/profile-revision.ts";
 
 const MODEL =
-  Deno.env.get("PROFILE_REVISION_MODEL") ||
-  Deno.env.get("PROFILE_EDITOR_MODEL") ||
+  Deno.env.get("OPENAI_PROFILE_REVISION_MODEL") ||
+  Deno.env.get("OPENAI_PROFILE_EDITOR_MODEL") ||
   DEFAULT_TEXT_MODEL;
-const VERIFY_MODEL = Deno.env.get("PROFILE_VERIFIER_MODEL") || MODEL;
+const VERIFY_MODEL = Deno.env.get("OPENAI_PROFILE_VERIFIER_MODEL") || MODEL;
 const VERSION = "profile-revision-v3-member-copy";
 const Input = z.object({
   requestId: z.string().uuid(),
   instruction: z.string().trim().min(3).max(1000),
   consent: z.literal(true),
+  transferVersion: z.literal("openai-2026-12-17"),
 });
 const Draft = z.object({
   headline: z.string().min(3).max(35),
@@ -132,7 +131,7 @@ Deno.serve(async (req) => {
       await fail();
       return json({ code: "needs_material" }, 422);
     }
-    const key = Deno.env.get("ANTHROPIC_API_KEY");
+    const key = Deno.env.get("OPENAI_API_KEY");
     if (!key) {
       await fail();
       return json({ code: "not_configured" }, 503);
@@ -156,16 +155,11 @@ Deno.serve(async (req) => {
       return json({ code: reservation?.reason ?? "unavailable" }, 429);
     }
     reserved = true;
-    const ai = new Anthropic({
-      fetch: budgetedAnthropicFetch(db),
-      apiKey: key,
-      timeout: 20000,
-      maxRetries: 0,
-    });
-    const generated = await ai.messages.parse({
+    const ai = openAIText(db, key, 20000);
+    const generated = await ai.parse({
       model: MODEL,
-      max_tokens: 2200,
-      output_config: { effort: "low", format: zodOutputFormat(Draft) },
+      maxTokens: 2200,
+      schema: Draft,
       system: PROFILE_REVISION_VOICE,
       messages: [
         { role: "user", content: JSON.stringify({ before, instruction: input.instruction }) },
@@ -208,10 +202,10 @@ Deno.serve(async (req) => {
         502,
       );
     }
-    const verified = await ai.messages.parse({
+    const verified = await ai.parse({
       model: VERIFY_MODEL,
-      max_tokens: 200,
-      output_config: { effort: "low", format: zodOutputFormat(Check) },
+      maxTokens: 200,
+      schema: Check,
       system: PROFILE_REVISION_VERIFY,
       messages: [
         {

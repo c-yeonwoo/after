@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, ChevronDown, Clock, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
+import { beforeDateCue } from "@/lib/haruBeforeDate";
 import { MeetingSummary } from "@/components/app/MeetingSummary";
 import { MIN_PHOTOS } from "@/components/onboarding/basics";
 import { AppScreen } from "@/components/app/AppScreen";
@@ -247,6 +248,20 @@ function HomePage() {
     !holding &&
     !isMale &&
     Boolean(serverState?.intro_progress?.has_likes);
+  const followup = serverState?.haru_followup;
+  const cue =
+    !live.isError &&
+    !live.isPaused &&
+    meeting?.confirmed_at &&
+    !meeting.cancelled_at &&
+    !meeting.completed_at
+      ? beforeDateCue(
+          meeting.scheduled_at,
+          now,
+          currentProfile?.profile_public_signals,
+          candidate?.profile_public_signals,
+        )
+      : null;
   const headline = loadError
     ? "상태를 확인할 수 없어요."
     : primaryState
@@ -304,6 +319,30 @@ function HomePage() {
           {BRAND.assistantName}
         </span>
         <h1>{headline}</h1>
+        {cue && primaryState === "meeting_confirmed" && (
+          <p className="reading-body mt-2 text-foreground">{cue}</p>
+        )}
+        {followup &&
+          !live.isError &&
+          !live.isPaused &&
+          !blocksNewIntro &&
+          !noShow &&
+          !awaitingOutcome && (
+            <Link
+              className="mt-3 flex min-h-12 items-center justify-between gap-3 rounded-surface bg-reading-paper px-4 py-3 text-sm text-reading-ink pressable"
+              to="/feedback"
+              search={{ meetingId: followup.meetingId }}
+            >
+              {followup.state === "review"
+                ? "지난 만남은 어땠어요? 다음 소개에 참고할게요."
+                : followup.state === "confirmed"
+                  ? "두 번째 약속이 정해졌어요. 일정 보기"
+                  : followup.state === "waiting"
+                    ? "두 번째 약속을 제안했어요. 일정 보기"
+                    : "두 분 다 다시 만나고 싶대요. 두 번째 약속 잡기"}
+              <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+            </Link>
+          )}
         {!loading && !loadError ? (
           <div className="home-progress">
             {!live.isError && !live.isPaused && primaryState === "waiting" ? (

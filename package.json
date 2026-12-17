@@ -46,7 +46,7 @@
     "test:pair-ai-live": "node scripts/test-pair-ai-live.mjs",
     "format": "prettier --write .",
     "check:contrast": "bun scripts/check-contrast.mjs",
-    "check:ai": "bun scripts/check-ai-budget.ts && bun scripts/check-ai-quality.ts && bun scripts/check-assistant.ts && bun scripts/check-haru-regression.ts && bun scripts/check-assistant-context.ts && bun scripts/check-shared-cache.ts && bun scripts/check-profile-concierge.ts && bun scripts/check-profile-coach.ts && bun scripts/check-profile-coach-handler.ts && bun scripts/check-profile-coaching.ts && bun scripts/check-photo-coaching.ts && bun scripts/check-member-introduction.ts && bun scripts/check-introduction-signals.ts && bun scripts/check-profile-revision.ts && node --test scripts/check-concierge-generation-receipts.mjs",
+    "check:ai": "bun scripts/check-ai-budget.ts && bun scripts/check-ai-quality.ts && bun scripts/check-assistant.ts && bun scripts/check-haru-regression.ts && bun scripts/check-haru-coordination.ts && bun scripts/check-haru-phrasing.ts && bun scripts/check-haru-context.ts && bun scripts/check-assistant-context.ts && bun scripts/check-shared-cache.ts && bun scripts/check-profile-concierge.ts && bun scripts/check-profile-coach.ts && bun scripts/check-profile-coach-handler.ts && bun scripts/check-profile-coaching.ts && bun scripts/check-photo-coaching.ts && bun scripts/check-member-introduction.ts && bun scripts/check-introduction-signals.ts && bun scripts/check-profile-revision.ts && node --test scripts/check-concierge-generation-receipts.mjs",
     "check:research": "node --test research/concierge-model/evaluate.test.mjs",
     "check:identity": "bun scripts/check-carrier-identity.ts && bun scripts/check-identity-client.ts && bun scripts/check-auth-mode.ts && bun scripts/check-identity-handlers.ts && bun scripts/check-kcp-direct.ts",
     "check:age": "bun scripts/check-age.ts",
@@ -145,6 +145,6 @@
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.72.1",
-    "vite": "~8.1.6"
+    "vite": "~8.1.7"
   }
 }
