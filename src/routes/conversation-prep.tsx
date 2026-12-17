@@ -1,3 +1,5 @@
+import { AI_TRANSFER_VERSION } from "@/lib/policy";
+import { OpenAITransferNotice } from "@/components/assistant/OpenAITransferNotice";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, RefreshCw } from "lucide-react";
@@ -97,7 +99,12 @@ function ConversationPrep() {
       const { data, error: invokeError } = await supabase.functions.invoke<
         ConversationPreparation & { code?: string }
       >("prepare-conversation", {
-        body: { target, requestId: crypto.randomUUID(), consent: true },
+        body: {
+          target,
+          requestId: crypto.randomUUID(),
+          consent: true,
+          transferVersion: AI_TRANSFER_VERSION,
+        },
       });
       if (invokeError || !data?.topics?.length) {
         let code = data?.code;
@@ -174,10 +181,11 @@ function ConversationPrep() {
                   disabled={busy}
                 />
                 <span>
-                  상대의 공개 프로필 문장을 AI에 보내 대화 주제를 준비할게요. 연락처와 비공개 답변은
-                  보내지 않아요.
+                  상대의 공개 프로필 문장을 OpenAI에 보내 대화 주제를 준비하는 데 동의해요(국외
+                  이전). 연락처와 비공개 답변은 보내지 않아요.
                 </span>
               </label>
+              <OpenAITransferNotice />
               <Button
                 size="lg"
                 className="mt-5 w-full"

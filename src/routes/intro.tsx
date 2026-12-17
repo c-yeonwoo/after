@@ -1,8 +1,10 @@
+import { HaruMeetingSheet } from "@/components/assistant/HaruCoordination";
+import { useAssistantFlags } from "@/lib/useAssistantFlags";
 import { AFTER_LIKE_GUIDE } from "@/lib/brand";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Heart, Ticket, X } from "lucide-react";
+import { Heart, MessageCircle, Ticket, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { AppScreen } from "@/components/app/AppScreen";
@@ -63,6 +65,9 @@ export const Route = createFileRoute("/intro")({
 function IntroPage() {
   const { me, ready } = useMe();
   const isMale = me?.gender === "male";
+  const haru = useAssistantFlags(isMale ? me?.id : undefined);
+  const [planning, setPlanning] = useState<string | null>(null);
+  const chatPlanning = Boolean(haru.data?.schedule && !haru.isError && !haru.isPaused);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const generation = useRef(0);
@@ -377,10 +382,20 @@ function IntroPage() {
           <Button
             size="lg"
             className="intro-primary-button w-full min-w-0"
-            onClick={() => navigate({ to: "/ticket" })}
+            onClick={() =>
+              chatPlanning && candidate.id ? setPlanning(candidate.id) : navigate({ to: "/ticket" })
+            }
           >
-            <Ticket className="size-4" aria-hidden="true" />
-            {paid === false ? "만남 요청하기" : "만남 티켓 쓰기"}
+            {chatPlanning ? (
+              <MessageCircle className="size-4" aria-hidden="true" />
+            ) : (
+              <Ticket className="size-4" aria-hidden="true" />
+            )}
+            {chatPlanning
+              ? "하루와 약속 잡기"
+              : paid === false
+                ? "만남 요청하기"
+                : "만남 티켓 쓰기"}
           </Button>
         ) : (
           <Button
@@ -441,7 +456,28 @@ function IntroPage() {
   return (
     <AppScreen
       title="이번 소개"
-      footer={actions}
+      footer={
+        <>
+          {actions}
+          {chatPlanning &&
+          isMale &&
+          !maleHasRequest &&
+          me &&
+          candidate.id &&
+          planning === candidate.id ? (
+            <HaruMeetingSheet
+              key={me.id + candidate.id}
+              owner={me.id}
+              peer={candidate.id}
+              name={candidate.name || "상대"}
+              onClose={(sent) => {
+                setPlanning(null);
+                if (sent) void navigate({ to: "/home" });
+              }}
+            />
+          ) : null}
+        </>
+      }
       /*
         소개받은 프로필 자체가 부적절할 수 있다. 만나기 전에도 신고할 수 있어야
         한다 — 이 자리가 없으면 "만난 뒤에만 신고 가능"이 된다.

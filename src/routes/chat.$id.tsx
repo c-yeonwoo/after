@@ -114,6 +114,7 @@ function MeetingRoom({ meetingId }: { meetingId: string }) {
     >
       <Conversation
         counterpartName={counterpart?.name || "상대"}
+        counterpartSignals={counterpart?.profile_public_signals}
         meeting={meeting}
         onMeetingChange={setMeeting}
       />

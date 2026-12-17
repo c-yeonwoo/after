@@ -1,3 +1,4 @@
+import { AI_TRANSFER_VERSION } from "@/lib/policy";
 /**
  * 도메인 API — S1 서버 권위 함수(docs/s1-server-authority.md)에 대한 얇은 래퍼.
  * 화면은 supabase 클라이언트를 직접 만지지 않고 이 파일만 호출한다.
@@ -465,6 +466,10 @@ export const introPriorityLabels = {
   coffee: "짧게 커피",
   meal: "식사하며 대화",
   activity: "활동이나 체험",
+  listen: "서로 이야기 들어주기",
+  slow: "천천히 알아가기",
+  daily: "소소한 일상 나누기",
+  depth: "깊은 대화",
   any: "가리지 않아요",
 } as const;
 export type IntroPriority = keyof typeof introPriorityLabels;
@@ -487,6 +492,10 @@ export type FirstIntroWait = {
   next_check_at: string | null;
 };
 export type HomeStateV2 = HomeState & {
+  haru_followup?: {
+    meetingId: string;
+    state: "review" | "confirmed" | "waiting" | "mutual";
+  } | null;
   first_intro_wait?: FirstIntroWait | null;
   intro_evidence?: IntroEvidence | null;
   intro_priority?: IntroPriority | null;
@@ -1071,6 +1080,7 @@ export type StoryGenerationResult =
 
 export async function generateProfileStory(input: {
   mode: "analyze" | "compose";
+  episode?: { section: string; rhythm?: string };
   answers: Record<string, string>;
   choices: Record<string, string[]>;
   choiceCustom?: Record<string, string>;
@@ -1082,7 +1092,10 @@ export async function generateProfileStory(input: {
   try {
     const { data, error } = await supabase.functions.invoke<StoryGenerationResult>(
       "compose-profile-v3",
-      { body: input, timeout: input.mode === "analyze" ? 30_000 : 100_000 },
+      {
+        body: { ...input, transferVersion: AI_TRANSFER_VERSION },
+        timeout: input.mode === "analyze" ? 30_000 : 100_000,
+      },
     );
     if (error) {
       const context = (error as { context?: Response }).context;
@@ -1127,7 +1140,7 @@ export async function composeProfile(input: {
 }): Promise<ComposedProfile | null> {
   try {
     const { data, error } = await supabase.functions.invoke<ComposedProfile>("compose-profile", {
-      body: input,
+      body: { ...input, transferVersion: AI_TRANSFER_VERSION },
     });
     if (error || !data?.headlines?.length || !data?.intro) return null;
     return data;
@@ -1618,7 +1631,7 @@ export async function submitFeedback(
   met: boolean,
   result?: string,
   body?: string,
-  preference?: "walk" | "coffee" | "meal" | "activity",
+  preference?: Exclude<IntroPriority, "any">,
   reasonFit?: "yes" | "partly" | "no" | "unsure",
   arrange = false,
 ) {

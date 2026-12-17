@@ -68,7 +68,7 @@ function Schedule({ owner }: { owner: string }) {
     try {
       const result = await action();
       if (alive.current) live.update(() => result);
-      await client.invalidateQueries({ queryKey: ["home"] });
+      await client.invalidateQueries({ queryKey: ["member-home", owner] });
     } catch (cause) {
       if (alive.current)
         setError(
@@ -150,24 +150,20 @@ function Schedule({ owner }: { owner: string }) {
           {latest.map((action) => (
             <Action key={action.id} action={action} enabled={data.enabled} busy={busy} run={run} />
           ))}
-          {data.enabled && meeting && receiptFirst && scheduleKind(meeting) ? (
-            <Button
-              className="mt-4"
-              variant="outline"
-              disabled={busy}
-              onClick={() => setEditingAction(latest[0].id)}
-            >
-              일정 다시 준비하기
+          <div className="mt-5 flex flex-wrap gap-2">
+            {data.enabled && meeting && receiptFirst && scheduleKind(meeting) ? (
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => setEditingAction(latest[0].id)}
+              >
+                일정 다시 준비하기
+              </Button>
+            ) : null}
+            <Button variant="outline" disabled={busy} onClick={() => void live.refetch()}>
+              상태 다시 확인
             </Button>
-          ) : null}
-          <Button
-            className="mt-5"
-            variant="outline"
-            disabled={busy}
-            onClick={() => void live.refetch()}
-          >
-            상태 다시 확인
-          </Button>
+          </div>
         </>
       )}
       {error ? (
@@ -176,7 +172,7 @@ function Schedule({ owner }: { owner: string }) {
         </p>
       ) : null}
       <Link to="/chats" className="mt-5 flex min-h-11 items-center gap-2 text-sm font-semibold">
-        기존 약속·대화 화면으로
+        약속과 대화 보기
         <ArrowRight className="size-4" />
       </Link>
     </>

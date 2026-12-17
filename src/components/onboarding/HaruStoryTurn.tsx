@@ -1,10 +1,9 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, ChevronDown } from "lucide-react";
 
 import { AssistantMark } from "@/components/assistant/AssistantMark";
 import { Button } from "@/components/ui/button";
-import { profileAnswerCoaching } from "@/lib/profileCoaching";
-import type { StorySectionId } from "@/lib/profileStory";
+import type { episodePrompt } from "@/lib/profileEpisode";
 
 function AnswerField({
   label,
@@ -34,6 +33,7 @@ function AnswerField({
         <textarea
           ref={field}
           aria-label={label}
+          aria-describedby={onSend ? undefined : "story-detail-question"}
           id={onSend ? "story-answer" : "story-detail"}
           rows={1}
           maxLength={limit}
@@ -55,8 +55,6 @@ function AnswerField({
               <ArrowUp aria-hidden="true" />
             </span>
           </Button>
-        ) : !onSend && !value ? (
-          <span className="my-2 text-xs leading-6 text-muted-foreground">선택</span>
         ) : null}
       </div>
       {limit - value.length <= 40 ? (
@@ -68,27 +66,83 @@ function AnswerField({
   );
 }
 
-/** Keep the exchange in one existing answer. Never save Haru's question as the member's text. */
+type Episode = NonNullable<ReturnType<typeof episodePrompt>>;
+
+export function EpisodeField({
+  episode,
+  onChange,
+  onOpen,
+}: {
+  episode: Episode;
+  onChange: (value: string) => void;
+  onOpen?: () => void;
+}) {
+  const [show, setShow] = useState(episode.expanded);
+  if (!show && !episode.detail)
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        className="mt-2 px-0 text-sm"
+        onClick={() => {
+          setShow(true);
+          onOpen?.();
+        }}
+      >
+        <AssistantMark className="size-5!" /> 하루와 한 줄 더 쓰기
+        <ChevronDown aria-hidden="true" />
+      </Button>
+    );
+  return (
+    <div className={episode.marker.where === "review" ? "mb-3 ml-8" : "mt-4"}>
+      {episode.marker.where === "inline" && (
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <AssistantMark className="size-6!" />
+          하루
+          <span className="text-xs font-normal text-muted-foreground">선택</span>
+        </div>
+      )}
+      <label
+        id="story-detail-question"
+        htmlFor="story-detail"
+        className="mt-2 mb-3 block break-keep text-base leading-6 tracking-[-0.02em]"
+      >
+        {episode.question}
+        {episode.marker.where === "review" && (
+          <span className="ml-1 text-xs text-muted-foreground">선택</span>
+        )}
+      </label>
+      <AnswerField
+        label="한 줄 덧붙이기"
+        value={episode.detail}
+        limit={episode.limit}
+        placeholder="짧게 답해도 좋아요"
+        onChange={onChange}
+      />
+    </div>
+  );
+}
+
 export function HaruStoryTurn({
-  id,
   value,
   guide,
   onChange,
+  episode,
+  onOffer,
+  onDetail,
 }: {
-  id: StorySectionId;
   value: string;
   guide: string;
   onChange: (text: string) => void;
+  episode: Episode | null;
+  onOffer: () => void;
+  onDetail: (text: string) => void;
 }) {
-  const [sent, setSent] = useState(value.trim() ? value : null);
+  const [sent, setSent] = useState(!!value.trim());
   const input = useRef<HTMLDivElement>(null);
-  const opening = sent ?? "";
-  const detail = value.slice(opening.length + 1);
-  const prompt = profileAnswerCoaching(id, opening);
-  const canExpand = !!prompt && !opening.includes("\n") && opening.length < 299;
-  const editing = !sent || !value.trim();
+  const editing = !sent || (!value.trim() && !episode);
   const edit = () => {
-    setSent(null);
+    setSent(false);
     requestAnimationFrame(() => input.current?.querySelector("textarea")?.focus());
   };
   return (
@@ -102,46 +156,31 @@ export function HaruStoryTurn({
             limit={300}
             placeholder="편하게 들려주세요"
             onChange={onChange}
-            onSend={() => setSent(value)}
+            onSend={() => {
+              setSent(true);
+              if (episode?.expanded) onOffer();
+            }}
           />
         </>
       ) : (
         <>
-          <div className="ml-auto flex w-fit max-w-[92%] items-end gap-2 rounded-[1.4rem] rounded-br-md bg-(--interview-answer) pl-4 pr-1">
-            <p className="min-w-0 py-3 text-base leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">
-              {canExpand ? opening : value}
-            </p>
-            <Button
-              type="button"
-              variant="ghost"
-              className="shrink-0 px-3 text-xs font-medium"
-              aria-label="내 답변 수정"
-              onClick={edit}
-            >
-              수정
-            </Button>
-          </div>
-          {canExpand ? (
-            <div className="mt-7">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <AssistantMark className="size-6!" />
-                하루
-              </div>
-              <p
-                role="status"
-                className="mt-2 mb-4 break-keep text-[1.0625rem] leading-relaxed tracking-[-0.02em]"
-              >
-                {prompt}
+          {(!episode || episode.opening || !episode.detail) && value.trim() && (
+            <div className="ml-auto flex w-fit max-w-[92%] items-end gap-2 rounded-[1.4rem] rounded-br-md bg-(--interview-answer) pl-4 pr-1">
+              <p className="min-w-0 py-3 text-base leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                {episode?.opening || value}
               </p>
-              <AnswerField
-                label="한 줄 덧붙이기"
-                value={detail}
-                limit={299 - opening.length}
-                placeholder="한 줄 덧붙이기"
-                onChange={(text) => onChange(text ? opening + "\n" + text : opening)}
-              />
+              <Button
+                type="button"
+                variant="ghost"
+                className="shrink-0 px-3 text-xs font-medium"
+                aria-label="내 답변 수정"
+                onClick={edit}
+              >
+                수정
+              </Button>
             </div>
-          ) : null}
+          )}
+          {episode?.offered && <EpisodeField episode={episode} onChange={onDetail} />}
         </>
       )}
     </div>

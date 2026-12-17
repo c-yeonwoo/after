@@ -63,7 +63,7 @@ try {
     assert.ifError(login.error);
     const consent = await client.rpc("assistant_manager_consent", {
       p_agree: true,
-      p_policy_version: "manager-continuity-v2",
+      p_policy_version: "haru-openai-v3",
     });
     assert.ifError(consent.error);
     const before = await client.rpc("my_assistant_state");

@@ -25,9 +25,9 @@ const value = (key: string) =>
     .match(new RegExp(`^${key}=(.*)$`, "m"))?.[1]
     ?.trim()
     .replace(/^['"]|['"]$/g, "");
-const key = value("ANTHROPIC_API_KEY");
+const key = value("OPENAI_API_KEY");
 assert.ok(key);
-const model = value("ASSISTANT_COACH_MODEL") || DEFAULT_TEXT_MODEL;
+const model = value("OPENAI_ASSISTANT_COACH_MODEL") || DEFAULT_TEXT_MODEL;
 const context = {
   current_user_message:
     "내 프로필의 장점과 아쉬운 표현을 코칭해줘. 상대가 읽기 편하도록 원문에 근거한 수정 예시도 알려줘.",
@@ -48,30 +48,37 @@ const call = async (
   schema: unknown,
   max_tokens: number,
 ) => {
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
+  const res = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: {
-      "x-api-key": key!,
-      "anthropic-version": "2023-06-01",
+      authorization: "Bearer " + key!,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
       model,
-      max_tokens,
-      output_config: { effort: "low", format: { type: "json_schema", schema } },
-      system,
-      messages: [{ role: "user", content: JSON.stringify(input) }],
+      max_output_tokens: max_tokens,
+      store: false,
+      reasoning: { effort: "none" },
+      text: { format: { type: "json_schema", name: "haru_diagnostic", strict: true, schema } },
+      instructions: system,
+      input: JSON.stringify(input),
     }),
     signal: AbortSignal.timeout(45000),
   });
   assert.ok(res.ok, `${stage} HTTP ${res.status}`);
-  const response = (await res.json()) as { content: { type: string; text?: string }[] };
+  const response = (await res.json()) as {
+    status: string;
+    output: { content?: { type: string; text?: string }[] }[];
+  };
   await writeFile(
     `${dir}/${stage}.json`,
     JSON.stringify({ synthetic: true, model, context, response }, null, 2),
     { flag: "wx", mode: 0o600 },
   );
-  const text = response.content.find((b) => b.type === "text")?.text;
+  assert.equal(response.status, "completed");
+  const text = response.output
+    .flatMap((item) => item.content ?? [])
+    .find((b) => b.type === "output_text")?.text;
   assert.ok(text);
   return JSON.parse(text);
 };

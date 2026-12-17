@@ -8,10 +8,19 @@ import { chromium, webkit } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
 
 const env = JSON.parse(
-  execFileSync("supabase", ["status", "-o", "json"], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  }),
+  execFileSync(
+    "supabase",
+    [
+      "status",
+      "-o",
+      "json",
+      ...(process.env.AFTER_TEST_WORKDIR ? ["--workdir", process.env.AFTER_TEST_WORKDIR] : []),
+    ],
+    {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  ),
 );
 if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(env.API_URL) || !env.DB_URL.includes("@127.0.0.1:"))
   throw Error("local only");
@@ -24,6 +33,7 @@ const service = createClient(env.API_URL, env.SERVICE_ROLE_KEY, {
   auth: { persistSession: false },
 });
 const original = sql("select assistant_schedule_enabled from app_settings");
+const originalChat = sql("select assistant_chat_enabled from app_settings");
 const members = [],
   intro = randomUUID(),
   meeting = randomUUID(),
@@ -39,10 +49,10 @@ try {
     assert.ifError(created.error);
     const id = created.data.user.id;
     members.push({ id, email, password, gender });
-    sql(`insert into profiles(id,gender,hub_id,company_email,name,birth,job,onboarding_step,terms_agreed_at,privacy_agreed_at,phone_verified_at)
-      values('${id}','${gender}','gangnam','${email}','${gender === "male" ? "가상 민준" : "가상 서연"}','1996-01-01','기획',7,now(),now(),now());`);
+    sql(`insert into profiles(id,gender,hub_id,company_email,name,birth,job,onboarding_step,terms_agreed_at,privacy_agreed_at,phone_verified_at,email_verified_at,agreed_policy_version,photo_state,photo_paths)
+      values('${id}','${gender}','gangnam','${email}','${gender === "male" ? "가상 민준" : "가상 서연"}','1996-01-01','기획',7,now(),now(),now(),now(),'2026-10-31.1','approved',array['${id}/1','${id}/2','${id}/3']);`);
   }
-  sql(`update app_settings set assistant_schedule_enabled=true;
+  sql(`update app_settings set assistant_schedule_enabled=true,assistant_chat_enabled=true;
     insert into intros(id,male_id,female_id,closed_at,outcome) values('${intro}','${members[0].id}','${members[1].id}',now(),'ticket_used');
     insert into tickets(id,user_id,payment_id,price_krw,state,kind,intro_id,used_at,expires_at) values('${ticket}','${members[0].id}','${ticket}',30000,'used','meeting','${intro}',now(),now()+interval '12 months');
     insert into meetings(id,intro_id,ticket_id,male_attendance_policy_ack_at) values('${meeting}','${intro}','${ticket}',now());`);
@@ -60,9 +70,47 @@ try {
       })
     ).error,
   );
+  assert.ifError(
+    (
+      await femaleClient.rpc("assistant_manager_consent", {
+        p_agree: true,
+        p_policy_version: "haru-openai-v3",
+      })
+    ).error,
+  );
   const initial = await femaleClient.rpc("my_assistant_schedule");
   assert.ifError(initial.error);
   assert.equal(initial.data.meetings.length, 1, JSON.stringify(initial.data));
+  const availability = {
+    p_owner: members[1].id,
+    p_action: "availability",
+    p_fields: { weekdays: [2, 4], time: "19:00" },
+  };
+  const coordinate = (args) => femaleClient.rpc("haru_coordinate", args);
+  assert.equal(
+    (await coordinate({ ...availability, p_owner: members[0].id })).error?.code,
+    "42501",
+  );
+  sql("update app_settings set assistant_schedule_enabled=false");
+  assert.equal((await coordinate(availability)).error?.code, "42501");
+  sql("update app_settings set assistant_schedule_enabled=true");
+  assert.ifError((await coordinate(availability)).error);
+  assert.deepEqual((await femaleClient.rpc("my_meet_window")).data.weekdays, [2, 4]);
+  const counter = {
+    p_owner: members[1].id,
+    p_action: "counter",
+    p_fields: { target: meeting, slots: [date + "T19:00:00+09:00"], station: "강남" },
+  };
+  assert.equal((await coordinate(counter)).error?.code, "22023", "must confirm the meeting policy");
+  assert.equal(
+    (
+      await coordinate({
+        ...counter,
+        p_fields: { ...counter.p_fields, policy: true, slots: [date + "T08:30:00+09:00"] },
+      })
+    ).error?.code,
+    "22023",
+  );
   server = spawn(
     "npm",
     ["run", "dev", "--", "--host", "127.0.0.1", "--port", String(port), "--strictPort"],
@@ -115,6 +163,24 @@ try {
       await page.getByRole("link", { name: "상점", exact: true }).count(),
       member.gender === "male" ? 1 : 0,
     );
+    if (member.gender === "female") {
+      const composer = page.locator("form.assistant-composer:visible").last();
+      const say = async (text) => {
+        await composer.locator("input,textarea").fill(text);
+        await composer.locator("button[type=submit]").click();
+      };
+      const preview = page.getByRole("region", { name: "하루와 진행 중인 일" });
+      await say("매주 목금 저녁 7시부터 가능해");
+      await preview.getByRole("button", { name: "가능 시간 저장" }).waitFor();
+      await say("취소");
+      await preview.getByText(/아무것도 보내지 않았어요/).waitFor();
+      assert.deepEqual((await femaleClient.rpc("my_meet_window")).data.weekdays, [2, 4]);
+      await say("매주 목금 저녁 7시부터 가능해");
+      await preview.getByRole("button", { name: "가능 시간 저장" }).waitFor();
+      await say("응 좋아");
+      await preview.getByText(/가능 시간을 저장했어요/).waitFor();
+      assert.deepEqual((await femaleClient.rpc("my_meet_window")).data.weekdays, [4, 5]);
+    }
     await page.goto(`${base}/assistant-schedule`);
     await page.locator(`.assistant-status img[data-assistant-symbol]`).waitFor();
   }
@@ -170,7 +236,19 @@ try {
     }
   }
   await panel.getByRole("checkbox").check();
+  const approval = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname.endsWith("/rpc/assistant_approve_schedule") &&
+      response.request().method() === "POST",
+    { timeout: 60000 },
+  );
   await panel.getByRole("button", { name: "승인하고 요청하기" }).click();
+  const approved = await approval;
+  if (!approved.ok()) {
+    const details = await approved.json();
+    assert.fail([approved.status(), details.code, details.message].join(" "));
+  }
+  assert.equal((await approved.json()).actions[0]?.state, "succeeded");
   await panel.getByText("요청을 전달했어요. 상대의 답변을 기다려 주세요.").waitFor();
   assert.equal(
     await page.getByRole("region", { name: "일정 초안 만들기" }).count(),
@@ -196,6 +274,14 @@ try {
       await maleClient.auth.signInWithPassword({
         email: members[0].email,
         password: members[0].password,
+      })
+    ).error,
+  );
+  assert.ifError(
+    (
+      await maleClient.rpc("assistant_manager_consent", {
+        p_agree: true,
+        p_policy_version: "haru-openai-v3",
       })
     ).error,
   );
@@ -228,6 +314,11 @@ try {
   ]);
   concurrent.forEach((r) => assert.ifError(r.error));
   assert.equal(
+    (await coordinate({ ...counter, p_fields: { ...counter.p_fields, policy: true } })).error?.code,
+    "PT409",
+    "stale proposals cannot alter a confirmed meeting",
+  );
+  assert.equal(
     sql(
       `select count(*) from events where user_id='${members[0].id}' and name='meeting_confirmed'`,
     ),
@@ -255,8 +346,76 @@ try {
     "t",
     "change request must not silently replace confirmed time",
   );
+  // Advance only this synthetic meeting. No provider, member or external notification is used.
+  sql(`update meetings set confirmed_at=now()-interval '4 days', scheduled_at=now()-interval '2 days',
+       private_opens_at=now()-interval '3 days' where id='${meeting}'`);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${base}/home`);
+  const sendHome = async (question, button) => {
+    const input = page.locator("form.assistant-composer:visible").last();
+    await input.locator("input,textarea").fill(question);
+    await input.locator("button[type=submit]").click();
+    const preview = page.getByRole("region", { name: "하루와 진행 중인 일" });
+    const confirm = preview.getByRole("button", { name: button, exact: true });
+    await confirm.waitFor();
+    return confirm;
+  };
+  const review = await sendHome("한 번 더 만나고 싶어. 다음엔 산책이 좋아", "비공개 후기 남기기");
+  assert.equal(sql(`select count(*) from feedbacks where meeting_id='${meeting}'`), "0");
+  await review.click();
+  await page.getByText(/후기를 남겼어요. 답변은 상대에게 공개되지 않아요/).waitFor();
+  const hidden = await femaleClient.rpc("my_second_date", { p_meeting_id: meeting });
+  assert.ifError(hidden.error);
+  assert.equal(hidden.data, null);
+  assert.equal(
+    sql(
+      `select count(*) from notifications where meeting_id='${meeting}' and kind='second_date_update'`,
+    ),
+    "0",
+  );
+  assert.ifError(
+    (
+      await coordinate({
+        p_owner: members[1].id,
+        p_action: "review",
+        p_fields: { target: meeting, result: "again", again: true, choice: "depth" },
+      })
+    ).error,
+  );
+  await page.reload();
+  const second = await sendHome(
+    "두 번째 약속은 다음 주 목요일 저녁 7시 강남역",
+    "두 번째 약속 제안하기",
+  );
+  assert.equal(
+    sql(`select proposed_at is null from second_dates where meeting_id='${meeting}'`),
+    "t",
+  );
+  if (shots) await page.screenshot({ path: `${shots}/haru-second-preview.png` });
+  await second.click();
+  await page.getByText(/두 번째 약속을 제안했어요. 상대도 동의하면/).waitFor();
+  const pending = await femaleClient.rpc("my_second_date", { p_meeting_id: meeting });
+  assert.ifError(pending.error);
+  assert.equal(pending.data.confirmed, false);
+  assert.equal(pending.data.place, "강남역 근처");
+  assert.ifError(
+    (
+      await coordinate({
+        p_owner: members[1].id,
+        p_action: "second_accept",
+        p_fields: { target: meeting, revision: pending.data.revision },
+      })
+    ).error,
+  );
+  assert.equal(
+    (await maleClient.rpc("my_second_date", { p_meeting_id: meeting })).data.confirmed,
+    true,
+  );
+  await page.reload();
+  await page.getByText("두 번째 약속이 정해졌어요. 일정 보기").waitFor();
+  if (shots) await page.screenshot({ path: `${shots}/haru-second-confirmed.png` });
   console.log(
-    "Schedule female/male UI + change request + concurrent retry + mobile/dark + timezone QA PASS",
+    "Schedule female/male UI + change request + concurrent retry + mobile/dark + timezone + private review and mutual second date QA PASS",
   );
 } finally {
   await browser?.close();
@@ -268,7 +427,7 @@ try {
     }
   }
   sql(
-    `update app_settings set assistant_schedule_enabled=${original === "t"};delete from meetings where id='${meeting}';delete from tickets where id='${ticket}';delete from intros where id='${intro}';`,
+    `update app_settings set assistant_chat_enabled=${originalChat === "t"},assistant_schedule_enabled=${original === "t"};delete from meetings where id='${meeting}';delete from tickets where id='${ticket}';delete from intros where id='${intro}';`,
   );
   for (const member of members) await service.auth.admin.deleteUser(member.id);
 }

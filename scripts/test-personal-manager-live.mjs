@@ -58,7 +58,7 @@ try {
       (
         await client.rpc("assistant_manager_consent", {
           p_agree: true,
-          p_policy_version: "manager-continuity-v2",
+          p_policy_version: "haru-openai-v3",
         })
       ).error,
     );

@@ -15,8 +15,8 @@ function sourceText(s: Sources[number]) {
   return s.parts?.join(" ") ?? s.text ?? "";
 }
 
-// The interviewer's pick must exist in a selected answer AND the writer must
-// actually have used it. Never publish the extracted quote or its source ID.
+// The excerpt is only evidence. The writer can paraphrase it, but the final
+// interview must still cite its selected source.
 export function verifiedDiscovery(
   value: unknown,
   sources: Sources,
@@ -32,14 +32,23 @@ export function verifiedDiscovery(
     quote.length > 48 ||
     containsContact(quote) ||
     !sourceText(source).includes(quote.trim()) ||
-    !draft.sections.some((s) =>
-      s.sentences.some(
-        (line) => line.sourceIds.includes(sourceId) && line.text.includes(quote.trim()),
-      ),
-    )
+    !draft.sections.some((s) => s.sentences.some((line) => line.sourceIds.includes(sourceId)))
   )
     return null;
   return { sourceId, quote: quote.trim() };
+}
+
+// Very close edits can skip the verifier. For these, require a topic
+// from the cited sentence, without demanding a verbatim quotation.
+function sharesTopic(line: string, opener: string) {
+  return (line.match(/[가-힣a-zA-Z]{2,}/gu) ?? []).some((word) => {
+    const topic = word.replace(/(?:에서|이랑|부터|을|를|은|는|이|가|에|도)$/u, "");
+    return (
+      topic.length >= 2 &&
+      !/이야기|어떤|무슨|어느|고를래요|나요|세요|어요|아요|해요|예요/u.test(topic) &&
+      opener.includes(topic)
+    );
+  });
 }
 
 // Private, optional, and coupled to the *final* copy. A poor tip never causes
@@ -48,6 +57,7 @@ export function checkedProfileAdvice(
   value: unknown,
   draft: Story,
   pick: Discovery | null,
+  semanticReview = false,
 ): ProfileAdvice | null {
   if (!pick || !value || typeof value !== "object") return null;
   const { anchor, opener, reply } = value as ProfileAdvice;
@@ -63,20 +73,31 @@ export function checkedProfileAdvice(
   )
     return null;
   if (
-    anchor !== pick.quote ||
+    anchor.trim().length < 2 ||
+    anchor.length > 24 ||
+    !draft.sections.some((s) =>
+      s.sentences.some(
+        (line) =>
+          line.sourceIds.includes(pick.sourceId) &&
+          line.text.includes(anchor) &&
+          (semanticReview || sharesTopic(line.text, opener)),
+      ),
+    ) ||
     opener.length < 8 ||
     opener.length > 90 ||
-    !opener.includes(anchor) ||
+    /(?:해요|어요|아요|예요|나요|봐요|했죠|습니다)(?:라니|라고| 중에| 같은)/u.test(opener) ||
     !/^[^?？]+[?？]$/u.test(opener) ||
     reply.trim().length < 12 ||
     reply.length > 130 ||
+    // A first-person script or a bare question isn't coaching for the author.
+    /^(?:저는|제가|저도|저한테|저라면|나는|내가)\s|[?？]$/u.test(reply.trim()) ||
     reply.includes(opener) ||
     draft.sections.some((s) =>
       s.sentences.some(
         (line) =>
           compact(line.text).includes(compact(opener)) ||
           compact(line.text).includes(compact(reply)) ||
-          (line.text.includes(anchor) &&
+          ((line.text.includes(anchor) || line.sourceIds.includes(pick.sourceId)) &&
             /싫|불편|부담|피하고|말하고 싶지|꺼내지|묻지|거절/u.test(line.text)),
       ),
     )

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { HaruCoordination } from "./HaruCoordination";
+import { useHaruCoordination } from "@/lib/useHaruCoordination";
 import { HomeComposer } from "./HomeComposer";
 import { AssistantConversation } from "./AssistantConversation";
 import { useNavigate } from "@tanstack/react-router";
@@ -42,11 +44,12 @@ export function AssistantDock(props: Omit<ComponentProps<typeof LegacyAssistantD
         owner={me.id}
         compact
         context={props}
+        unconsented={<LegacyAssistantDock {...props} flags={flags} />}
         showIdentity={props.showIdentity}
       />
     );
   }
-  return <LegacyAssistantDock {...props} flags={flags} />;
+  return <LegacyAssistantDock key={me?.id} {...props} flags={flags} />;
 }
 
 function LegacyAssistantDock({
@@ -80,6 +83,15 @@ function LegacyAssistantDock({
   const [answeredFor, setAnsweredFor] = useState<string>();
   const cardKey = JSON.stringify([state, counterpartId, introReason]);
   const [safety, setSafety] = useState<string | null>(null);
+  const commands = useHaruCoordination({
+    owner: me?.id ?? "",
+    enabled: Boolean(
+      me && me.onboarding_step >= 7 && flags.data?.schedule && !flags.isPaused && !flags.isError,
+    ),
+    state,
+    peer: counterpartId,
+    profileEdit: flags.data?.profileEdit,
+  });
   const replyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (intent || safety) replyRef.current?.scrollIntoView({ block: "nearest" });
@@ -148,6 +160,11 @@ function LegacyAssistantDock({
                 onClick={() => {
                   setSafety(null);
                   setLastQuestion(null);
+                  if (key === "schedule" && commands.submit("약속 일정 정리해줘")) {
+                    setIntent(null);
+                    return;
+                  }
+                  commands.clear();
                   setIntent(key);
                 }}
               >
@@ -172,20 +189,29 @@ function LegacyAssistantDock({
           </ManagerMessage>
         </div>
       ) : null}
+      <HaruCoordination chat={commands} />
       <HomeComposer>
         <form
           className="assistant-composer flex items-center gap-2"
-          aria-busy={awaitingCapabilities}
+          aria-busy={awaitingCapabilities || commands.busy}
           onSubmit={(event) => {
             event.preventDefault();
             const text = input.trim();
-            if (text) {
+            if (text && !commands.busy) {
               // Harm/privacy checks precede navigation. Transaction requests still
               // lead to explicit structured confirmation, never an automatic write.
               const refusal = privateAssistantSafety(text, { execution: false });
               if (refusal) {
+                commands.clear();
                 setLastQuestion(null);
                 setSafety(refusal);
+                setIntent(null);
+                setInput("");
+                return;
+              }
+              if (commands.submit(text)) {
+                setSafety(null);
+                setLastQuestion(null);
                 setIntent(null);
                 setInput("");
                 return;
@@ -227,7 +253,8 @@ function LegacyAssistantDock({
         >
           <input
             aria-label="하루에게 물어볼 내용"
-            placeholder="소개·약속·연애 팁 물어보기"
+            placeholder={commands.enabled ? commands.placeholder : "소개·약속·연애 팁 물어보기"}
+            disabled={commands.busy}
             value={input}
             maxLength={300}
             enterKeyHint="send"
@@ -236,7 +263,7 @@ function LegacyAssistantDock({
           />
           <button
             type="submit"
-            disabled={!input.trim() || awaitingCapabilities}
+            disabled={!input.trim() || awaitingCapabilities || commands.busy}
             aria-label="하루에게 질문하기"
             className="app-primary-button pressable flex size-11 shrink-0 items-center justify-center rounded-control bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:bg-muted disabled:text-muted-foreground"
           >

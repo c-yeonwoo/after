@@ -6,7 +6,7 @@ import { estimateUsageUsd } from "./lib/ai-cost.mjs";
 
 // Detect fixture drift before local account creation or paid provider work.
 // Keep this expectation explicit so prompt changes require a QA fixture review.
-const expectedPromptVersion = "profile-story-v3-13";
+const expectedPromptVersion = "profile-story-v3-20";
 const serverSource = await readFile(
   new URL("../supabase/functions/compose-profile-v3/index.ts", import.meta.url),
   "utf8",
@@ -98,7 +98,11 @@ try {
         Authorization: `Bearer ${login.data.session.access_token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ mode: "compose", answers: item.answers }),
+      body: JSON.stringify({
+        mode: "compose",
+        transferVersion: "openai-2026-12-17",
+        answers: item.answers,
+      }),
     });
     const data = await response.json();
     report.cases.push({

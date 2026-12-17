@@ -26,6 +26,7 @@ export type NotificationKind =
   | "prefs_submitted"
   | "meeting_confirmed"
   | "meeting_released"
+  | "haru_before_date"
   | "second_date_update"
   | "feedback_due";
 
@@ -123,6 +124,12 @@ export function notificationCopy(
         title: "이번 약속이 취소됐어요",
         body: "참석 확인 기한이 지나 약속을 정리했어요. 미응답이 반복되면 운영팀이 확인해요.",
         path: "/home",
+      };
+    case "haru_before_date":
+      return {
+        title: "하루가 첫마디를 준비했어요",
+        body: "약속 전에 나만 볼 수 있는 대화 팁을 확인해 보세요.",
+        path: m ? `/chat/${m}` : "/home",
       };
     case "second_date_update":
       return {

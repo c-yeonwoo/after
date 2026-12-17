@@ -5,7 +5,7 @@ insert into auth.users(id,email,email_confirmed_at,aud,role)
 select ('a1160000-0000-0000-0000-'||lpad(n::text,12,'0'))::uuid,'signup116-'||n||'@corp.example',now(),'authenticated','authenticated' from generate_series(1,3) n;
 select set_config('request.headers','{"x-forwarded-for":"signup116"}',true);
 select throws_ok($$select begin_signup_with_manager(repeat('1',64),(select signup_version from policy_control where id),'stale')$$,'PT409','policy changed','stale AI policy rejected');
-select begin_signup_with_manager(repeat('1',64),(select signup_version from policy_control where id),'manager-continuity-v2');
+select begin_signup_with_manager(repeat('1',64),(select signup_version from policy_control where id),'haru-openai-v3');
 select begin_signup_with_manager(repeat('2',64),(select signup_version from policy_control where id),null);
 select begin_signup(repeat('3',64),(select signup_version from policy_control where id));
 set local role anon;
@@ -19,7 +19,7 @@ select set_config('request.jwt.claim.sub','a1160000-0000-0000-0000-000000000001'
 set local role authenticated;
 select lives_ok($$select create_signup_profile(repeat('1',64),'gangnam','female')$$,'signup succeeds while AI runtime remains disabled');
 reset role;
-select is((select policy_version from assistant_preferences where owner_id=auth.uid()),'manager-continuity-v2','claim atomically transfers explicit policy');
+select is((select policy_version from assistant_preferences where owner_id=auth.uid()),'haru-openai-v3','claim atomically transfers explicit policy');
 select ok((select p.consented_at=s.accepted_at from assistant_preferences p join signup_sessions s on s.claimed_by=p.owner_id where p.owner_id=auth.uid()),'original notice acceptance timestamp retained');
 select is((select assistant_chat_enabled from app_settings where id),false,'consent does not activate production capability');
 set local role authenticated;
@@ -32,12 +32,12 @@ select lives_ok($$select create_signup_profile(repeat('2',64),'gangnam','male')$
 reset role;
 select is((select count(*)::int from assistant_preferences where owner_id=auth.uid()),0,'no opt-in row for declined optional choice');
 set local role authenticated;
-select lives_ok($$select record_manager_signup_consent('manager-continuity-v2')$$,'incomplete authenticated signup can explicitly opt in');
+select lives_ok($$select record_manager_signup_consent('haru-openai-v3')$$,'incomplete authenticated signup can explicitly opt in');
 reset role;
-select is((select policy_version from assistant_preferences where owner_id=auth.uid()),'manager-continuity-v2','incomplete signup choice saved');
+select is((select policy_version from assistant_preferences where owner_id=auth.uid()),'haru-openai-v3','incomplete signup choice saved');
 update profiles set onboarding_step=7 where id=auth.uid();
 set local role authenticated;
-select throws_ok($$select record_manager_signup_consent('manager-continuity-v2')$$,'42501','signup unavailable','completed members cannot bypass renewal through signup endpoint');
+select throws_ok($$select record_manager_signup_consent('haru-openai-v3')$$,'42501','signup unavailable','completed members cannot bypass renewal through signup endpoint');
 select throws_ok($$select assistant_begin_turn(gen_random_uuid(),'안녕하세요',1)$$,'PT403','consent required or disabled','runtime remains OFF after signup consent');
 reset role;
 select set_config('request.jwt.claim.sub','a1160000-0000-0000-0000-000000000003',true);

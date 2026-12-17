@@ -1,3 +1,5 @@
+import { rhythmQuestion, sceneQuestion } from "./profile-episode.ts";
+
 type Fact = { text: string; sourceIds: string[] };
 type Source = { id: string; question: string; text: string; public: boolean };
 export type ProfileSection = { id: string; sentences: Fact[] };
@@ -45,16 +47,49 @@ function splitAnswer(text: string) {
 
 // Both writing passes and both reviews use exactly the same public material.
 // Client-supplied paraphrases can be stale or quote a now-private answer.
-export function profileWritingSources(material: Source[]) {
-  return material
-    .filter(
-      (s) => s.public && !/^choice:(contact|planning):/u.test(s.id) && !isProfileFiller(s.text),
+export function profileWritingSources(
+  material: Source[],
+  episode?: { section: string; rhythm?: string },
+) {
+  const selected = material.filter(
+    (s) => s.public && !/^choice:(contact|planning):/u.test(s.id) && !isProfileFiller(s.text),
+  );
+  // A reply such as "모서리요" needs the question. Rebuild it only from
+  // current public inputs. No client-provided wording enters the prompt.
+  const scoped = selected.flatMap((source) => {
+    if (
+      !episode ||
+      !["daily_life", "getting_closer", "conversation"].includes(episode.section) ||
+      source.id !== "answer:" + episode.section
     )
-    .map(({ id, question, text }) =>
-      id.startsWith("answer:")
-        ? { id, section: id.slice("answer:".length), question, parts: splitAnswer(text) }
-        : { id, question, text },
-    );
+      return [source];
+    const rhythm = episode.rhythm;
+    const split = source.text.indexOf("\n");
+    const opening = rhythm || split < 1 ? "" : source.text.slice(0, split).trim();
+    const detail = rhythm ? source.text : source.text.slice(split + 1).trim();
+    const question =
+      rhythm &&
+      episode.section === "daily_life" &&
+      selected.some(
+        (s) => s.id.startsWith("choice:rhythm:") && !s.id.endsWith(":custom") && s.text === rhythm,
+      )
+        ? rhythmQuestion([rhythm])
+        : opening
+          ? sceneQuestion(opening, episode.section)
+          : null;
+    if (!question || !detail || detail.length > 120) return [source];
+    const base = opening ? [{ ...source, text: opening }] : [];
+    if (isProfileFiller(detail)) return base;
+    return [
+      ...base,
+      { id: "followup:scene_" + episode.section, question, text: detail, public: true },
+    ];
+  });
+  return scoped.map(({ id, question, text }) =>
+    id.startsWith("answer:")
+      ? { id, section: id.slice("answer:".length), question, parts: splitAnswer(text) }
+      : { id, question, text },
+  );
 }
 
 // The verified text may include several separate reader prompts. Only take
@@ -135,12 +170,104 @@ export function applyProfileRepair(before: Draft, next: Draft, findings: Finding
   };
 }
 
+// A repair can reintroduce the same inference in different words. Keep
+// only the grounded part of these narrow constructions *before* rechecking.
+// Never use this to release a draft after a failed independent review.
+export function prepareProfileRecheck(
+  draft: Draft,
+  sources: ReturnType<typeof profileWritingSources>,
+  findings: Finding[],
+): Draft {
+  const repaired = (id: string) =>
+    findings.some((f) => f.sectionId === id || (id !== "summary" && f.sectionId === "sections"));
+  let summary = draft.summary;
+  if (repaired("summary")) {
+    // A firm exclusion ("회식은 안 가요") is not a relative preference.
+    // Drop only the comparison in a positive clause when the explicit
+    // boundary is also preserved in the interview.
+    summary = summary.replace(
+      /(^|,\s+)([가-힣]{2,12})보다\s+(?=[^,.!?]*?(?:좋아|좋고|잘 맞|편해))/gu,
+      (whole, start, subject) => {
+        const exclusion = new RegExp(
+          `(?:^|\\s)${subject}(?:에[는도]?|[은는도을를])?\\s+안\\s+(?:가요|마셔요|먹어요|해요|참석해요)[.!]?(?:$|\\s)`,
+          "u",
+        );
+        const kept = sources.some(
+          (s) =>
+            s.parts?.some((p) => exclusion.test(p)) &&
+            draft.sections.some((section) =>
+              section.sentences.some(
+                (line) => line.sourceIds.includes(s.id) && exclusion.test(line.text),
+              ),
+            ),
+        );
+        return kept ? start : whole;
+      },
+    );
+  }
+  const sections = draft.sections.map((section) => {
+    const source = sources.find((s) => s.id === "answer:" + section.id);
+    if (!source?.parts || source.parts.length !== 1) return section;
+    const raw = source.parts[0].trim();
+    const [line, question] = section.sentences;
+    if (!line || !line.sourceIds.includes(source.id)) return section;
+    // If the whole answer is a condition, it answers the question by
+    // itself. Don't assign an emotion the member never described.
+    if (
+      section.id === "getting_closer" &&
+      section.sentences.length === 1 &&
+      line.sourceIds.length === 1 &&
+      /^[가-힣 ]{3,42} 때$/u.test(raw)
+    ) {
+      const clause = line.text.match(
+        /^([가-힣 ]{3,50}) (때|순간)에? (?:마음이|기분이|긴장이|경계가) [가-힣 ]+요[.!]?$/u,
+      );
+      if (clause) {
+        const text = clause[1] + (clause[2] === "때" ? " 때요." : " 순간이요.");
+        return { ...section, sentences: [{ ...line, text }] };
+      }
+    }
+    if (
+      section.id !== "conversation" ||
+      !repaired(section.id) ||
+      section.sentences.length !== 2 ||
+      !question.text.endsWith("?") ||
+      !line.sourceIds.every((id) => question.sourceIds.includes(id))
+    )
+      return section;
+    // A topic by itself supports a question, not a claim about how
+    // often or how easily the author talks about it.
+    if (
+      /^[가-힣]{2,8}$/u.test(raw) &&
+      question.text.includes(raw) &&
+      /언제든|언제나|늘 |항상|자주|자연스럽게|끊이지/u.test(line.text)
+    ) {
+      return { ...section, sentences: [question] };
+    }
+    const lead = line.text.replace(
+      /([.!])\s+(?:그런|이런)\s*(?:이야기|얘기)(?:를|가|는)?\s*(?:좋아해요|좋아요|즐겨요)[.!]$/u,
+      "$1",
+    );
+    if (
+      lead !== line.text &&
+      lead.length >= 5 &&
+      raw.startsWith(lead.slice(0, -1)) &&
+      !/좋아|즐겨|즐기/u.test(raw)
+    ) {
+      return { ...section, sentences: [{ ...line, text: lead }, question] };
+    }
+    return section;
+  });
+  return { ...draft, summary, sections };
+}
+
 // One authoritative verdict. A malformed response never means approval.
 export function profileReview(
   result: unknown,
   sources: ReturnType<typeof profileWritingSources>,
   sections: ProfileSection[],
   headline = "",
+  summary = "",
 ) {
   if (
     !result ||
@@ -162,6 +289,21 @@ export function profileReview(
   }
   const findings: Finding[] = [...result.findings];
   const compact = (text: string) => text.replace(/[\s.,!?。！？]/gu, "");
+  if (
+    compact(summary).length >= 10 &&
+    sections.length > 1 &&
+    sections.some(
+      (s) => compact(s.sentences.map((line) => line.text).join(" ")) === compact(summary),
+    ) &&
+    !findings.some((f) => f.sectionId === "summary")
+  ) {
+    findings.push({
+      sectionId: "summary",
+      reasonCode: "duplication",
+      correction:
+        "요약과 답 전체가 같아요. 다른 답의 구체적인 내용 한 가지로 요약만 새로 써 주세요.",
+    });
+  }
   if (
     headline &&
     (/(?:고요|는데요|지만요)[.!…\s]*$/u.test(headline) ||

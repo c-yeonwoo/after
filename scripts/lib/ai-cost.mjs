@@ -2,6 +2,9 @@
 // https://platform.claude.com/docs/en/about-claude/pricing
 // Unknown models remain unpriced: never silently count them as free.
 export const TOKEN_RATES = {
+  // https://developers.openai.com/api/docs/pricing
+  "gpt-5.4-mini": { input: 0.75, output: 4.5 },
+  "gpt-5.4-nano": { input: 0.2, output: 1.25 },
   "claude-opus-5": { input: 5, output: 25 },
   "claude-sonnet-5": { input: 2, output: 10 },
   "claude-sonnet-5-5": { input: 2, output: 10 },

@@ -134,7 +134,7 @@ for (const [index, account] of [saved.male, saved.female].entries()) {
         Authorization: `Bearer ${session.access_token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ mode: "compose", ...item }),
+      body: JSON.stringify({ mode: "compose", transferVersion: "openai-2026-12-17", ...item }),
       signal: AbortSignal.timeout(110000),
     });
     const data = await response.json();

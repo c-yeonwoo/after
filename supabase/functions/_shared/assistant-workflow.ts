@@ -204,7 +204,7 @@ export function assistantServiceReply(
     case "identity":
       return `저는 ${ASSISTANT_ROLE} ${ASSISTANT_NAME}예요. 소개 이유를 함께 읽고 만날 시간을 정리해요. 누구를 만나고 어떤 말을 전할지는 직접 결정해요.`;
     case "consult_visibility":
-      return "상담은 상대에게 보이지 않고 공개 프로필에도 자동으로 올라가지 않아요. 맞춤 상담에 동의하면 답변에 필요한 내용은 Anthropic에 보내요. 자세한 처리 범위는 개인정보 처리방침에서 확인할 수 있어요.";
+      return "상담은 상대에게 보이지 않고 공개 프로필에도 자동으로 올라가지 않아요. 맞춤 상담에 동의하면 답변에 필요한 내용은 OpenAI에 보내요. 자세한 처리 범위는 개인정보 처리방침에서 확인할 수 있어요.";
     case "operator":
       return "사람의 도움이 필요하면 고객센터에 문의를 남겨주세요. 애프터 운영팀의 답변은 내 문의에서 볼 수 있어요.";
     case "status":

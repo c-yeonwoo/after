@@ -1863,7 +1863,9 @@ try {
     .uncheck();
   assert.equal(analysisCalls + composeCalls, 0, "no model call before selection");
   await checkPage(femalePage, "interview public answer selection");
-  await femalePage.getByRole("button", { name: "이 내용으로 프로필 만들기", exact: true }).click();
+  await femalePage
+    .getByRole("button", { name: "국외 이전에 동의하고 프로필 만들기", exact: true })
+    .click();
   assert.equal(
     await femalePage.getByRole("button", { name: "직접 정리하기", exact: true }).isDisabled(),
     true,
@@ -1873,7 +1875,9 @@ try {
     .getByRole("alert")
     .filter({ hasText: "소개글 생성 설정을 확인하고 있어요" })
     .waitFor();
-  await femalePage.getByRole("button", { name: "이 내용으로 프로필 만들기", exact: true }).click();
+  await femalePage
+    .getByRole("button", { name: "국외 이전에 동의하고 프로필 만들기", exact: true })
+    .click();
   await femalePage.getByRole("heading", { name: "이렇게 소개할까요?" }).waitFor();
   assert.equal(analysisCalls, 0);
   assert.equal(composeCalls, 2);

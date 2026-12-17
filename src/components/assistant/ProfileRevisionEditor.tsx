@@ -1,3 +1,4 @@
+import { OpenAITransferNotice } from "@/components/assistant/OpenAITransferNotice";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -267,6 +268,7 @@ export function ProfileRevisionEditor({ owner }: { owner: string }) {
               <label className="block text-sm font-semibold" htmlFor="profile-revision-instruction">
                 어떻게 바꿔볼까요?
               </label>
+              <OpenAITransferNotice />
               <Textarea
                 ref={inputRef}
                 id="profile-revision-instruction"
@@ -312,7 +314,7 @@ export function ProfileRevisionEditor({ owner }: { owner: string }) {
                   onChange={(event) => setConsent(event.target.checked)}
                   disabled={busy}
                 />
-                <span>현재 공개 글과 이 요청을 AI에 보내 다듬는 데 동의해요.</span>
+                <span>현재 공개 글과 수정 요청을 OpenAI에 보내는 데 동의해요(국외 이전).</span>
               </label>
               {footer ? createPortal(submitControls, footer) : submitControls}
               {instruction.trim().length > 0 && instruction.trim().length < 3 && (

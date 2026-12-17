@@ -1,10 +1,11 @@
+import { OpenAITransferNotice } from "@/components/assistant/OpenAITransferNotice";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Check, ChevronDown, ChevronLeft } from "lucide-react";
 
 import { ProfileDetail } from "@/components/app/ProfileDetail";
 import { Chip } from "@/components/onboarding/Chip";
-import { HaruStoryTurn } from "@/components/onboarding/HaruStoryTurn";
+import { EpisodeField, HaruStoryTurn } from "@/components/onboarding/HaruStoryTurn";
 import { StepShell } from "@/components/onboarding/StepShell";
 import type { Basics } from "@/components/onboarding/basics";
 import { Button } from "@/components/ui/button";
@@ -30,10 +31,13 @@ import {
   approvedProfileSignals,
 } from "../../../supabase/functions/_shared/profile-signals";
 import { PROFILE_INTERVIEW_PROMPTS } from "@/lib/profileInterviewPrompts";
+import { addEpisode, episodePrompt } from "@/lib/profileEpisode";
 import {
   consistencyPrompts,
   selectedProfileInput,
   firstReplyAdvice,
+  firstMeetingTip,
+  profileDraftHint,
   profileAnswerCoaching,
   profileCoachingSources,
   type ProfileCoachingSource,
@@ -267,17 +271,30 @@ export function ProfileInterviewV3({
     }));
   };
 
-  // New interviews ask for detail inline and review the original answers
-  // locally. Keep the older follow-up screens for interrupted saved drafts.
+  const updateEpisode = (prompt: NonNullable<ReturnType<typeof episodePrompt>>, detail: string) => {
+    setActionError("");
+    editInput({
+      answers: { ...data.answers, [prompt.marker.section]: addEpisode(prompt.opening, detail) },
+      episode: prompt.marker,
+    });
+  };
+  const offer = (prompt: NonNullable<ReturnType<typeof episodePrompt>>) => ({
+    ...prompt.marker,
+    openingLength: data.answers[prompt.marker.section].length,
+  });
+
+  // Keep the older follow-up screens for interrupted saved drafts.
   const reviewAnswers = () => {
     if (requestingRef.current || advancingRef.current) return;
     if (!hasStoryMaterial(data)) {
       setActionError("선택한 항목이나 짧은 이야기 하나가 필요해요. 직접 쓰셔도 좋아요.");
       return;
     }
+    const prompt = episodePrompt(data);
     void advance({
       ...data,
       stage: "review",
+      episode: data.episode ?? (prompt?.expanded ? offer(prompt) : undefined),
       understanding: [],
       contradictions: [],
       followupIds: [],
@@ -325,16 +342,20 @@ export function ProfileInterviewV3({
   };
 
   const manual = () => {
-    const approvedAnswers = Object.fromEntries(
-      CORE_KEYS.filter((id) => data.publicIds.includes(`answer:${id}`)).map((id) => [
-        id,
-        data.answers[id],
-      ]),
-    );
-    const story =
+    const approved = selectedProfileInput(data);
+    let story =
       data.story && data.storySourceRevision === data.sourceRevision
         ? data.story
-        : storyFromAnswers(approvedAnswers);
+        : storyFromAnswers(approved.answers);
+    // A failed check must never put the rejected rewrite in the editor.
+    // Keep the author's literal reply and its public context, even for a
+    // fragment like “바나나우유요”. The user still reviews before saving.
+    if (held && approved.episode?.rhythm && !story.headline) {
+      const reply = approved.answers.daily_life?.trim();
+      if (reply && reply.length >= 5) {
+        story = { ...story, headline: approved.episode.rhythm, summary: reply };
+      }
+    }
     void advance({
       ...data,
       stage: "preview",
@@ -354,7 +375,7 @@ export function ProfileInterviewV3({
   );
   const held = data.stage === "review" && actionError === HELD_DRAFT;
   const retryPrompt =
-    held && publishable.some((s) => s.id === "answer:conversation")
+    held && !data.episode && publishable.some((s) => s.id === "answer:conversation")
       ? profileAnswerCoaching("conversation", data.answers.conversation)
       : null;
   const story = data.story;
@@ -642,18 +663,30 @@ export function ProfileInterviewV3({
     const question = STORY_QUESTIONS[index];
     const prompt = PROFILE_INTERVIEW_PROMPTS[question.id];
     const value = data.answers[question.id];
+    const episode = episodePrompt(data, question.id);
     const last = index === CORE_KEYS.length - 1;
     return shell(
       prompt.question,
       "",
       <HaruStoryTurn
         key={question.id}
-        id={question.id}
+        episode={episode}
+        onOffer={() => {
+          if (episode && !data.episode)
+            setData((current) => ({
+              ...current,
+              episode: offer(episode),
+            }));
+        }}
+        onDetail={(detail) => episode && updateEpisode(episode, detail)}
         guide={prompt.guide}
         value={value}
         onChange={(answer) => {
           setActionError("");
-          editInput({ answers: { ...data.answers, [question.id]: answer } });
+          editInput({
+            answers: { ...data.answers, [question.id]: answer },
+            episode: data.episode?.section === question.id ? undefined : data.episode,
+          });
         }}
       />,
       `이야기 ${index + 1} / 3`,
@@ -808,6 +841,14 @@ export function ProfileInterviewV3({
     );
 
   if (data.stage === "review") {
+    const episode = episodePrompt(data);
+    const episodeId = episode ? "answer:" + episode.marker.section : null;
+    const optionalRow =
+      data.episode?.where === "review" && data.episode.rhythm
+        ? "answer:" + data.episode.section
+        : null;
+    const extraId = episodeId ?? optionalRow;
+    const reviewIds = extraId && !picked.includes(extraId) ? [extraId, ...picked] : picked;
     const checks = consistencyPrompts(
       publishable.map((s) => s.text).join("\n"),
       basics.smoking,
@@ -823,7 +864,7 @@ export function ProfileInterviewV3({
           </p>
         ))}
         <div className="space-y-1">
-          {picked
+          {reviewIds
             .filter((id) => !id.startsWith("choice:contact") && !id.startsWith("choice:planning"))
             .map((id) => {
               const text = id.startsWith("answer:")
@@ -841,34 +882,46 @@ export function ProfileInterviewV3({
                               ] === option,
                           );
                     })();
-              if (!text || isProfileFiller(text)) return null;
+              const followup = episodeId === id ? episode : null;
+              const emptyOptional = id === optionalRow && (!text || isProfileFiller(text));
+              if (!followup && !emptyOptional && (!text || isProfileFiller(text))) return null;
               return (
-                <label
-                  key={id}
-                  className="flex min-h-14 cursor-pointer items-start gap-3 py-4 text-sm leading-relaxed"
-                >
-                  <input
-                    type="checkbox"
-                    className="mt-1 size-5 shrink-0 accent-selection"
-                    checked={data.publicIds.includes(id)}
-                    onChange={(event) => {
-                      setActionError("");
-                      const checked = event.currentTarget.checked;
-                      setData((current) => ({
-                        ...current,
-                        publicIds: checked
-                          ? [...new Set([...current.publicIds, id])]
-                          : current.publicIds.filter((item) => item !== id),
-                        sourceRevision: current.sourceRevision + 1,
-                        story: null,
-                        generatedStory: null,
-                        generatedRunId: undefined,
-                        privateCoach: null,
-                      }));
-                    }}
-                  />
-                  <span>{text}</span>
-                </label>
+                <div key={id}>
+                  <label className="flex min-h-12 cursor-pointer items-start gap-3 py-3 text-sm leading-relaxed">
+                    <input
+                      type="checkbox"
+                      className="mt-1 size-5 shrink-0 accent-selection"
+                      checked={data.publicIds.includes(id)}
+                      onChange={(event) => {
+                        setActionError("");
+                        const checked = event.currentTarget.checked;
+                        setData((current) => ({
+                          ...current,
+                          publicIds: checked
+                            ? [...new Set([...current.publicIds, id])]
+                            : current.publicIds.filter((item) => item !== id),
+                          sourceRevision: current.sourceRevision + 1,
+                          story: null,
+                          generatedStory: null,
+                          generatedRunId: undefined,
+                          privateCoach: null,
+                        }));
+                      }}
+                    />
+                    <span className="min-w-0 break-keep whitespace-pre-line [overflow-wrap:anywhere]">
+                      {followup || emptyOptional ? followup?.opening || "한 줄 더 담기" : text}
+                    </span>
+                  </label>
+                  {followup && (
+                    <EpisodeField
+                      episode={followup}
+                      onOpen={() =>
+                        setData((current) => ({ ...current, episode: offer(followup) }))
+                      }
+                      onChange={(detail) => updateEpisode(followup, detail)}
+                    />
+                  )}
+                </div>
               );
             })}
         </div>
@@ -881,7 +934,11 @@ export function ProfileInterviewV3({
             {retryPrompt ? <p className="mt-1 font-medium">{retryPrompt}</p> : null}
           </div>
         )}
-        {held ? (
+        {held && data.episode ? (
+          <Button size="lg" className="mt-4 w-full" onClick={manual}>
+            내 답변으로 이어 쓰기
+          </Button>
+        ) : held ? (
           <Button
             size="lg"
             className="mt-4 w-full"
@@ -890,23 +947,31 @@ export function ProfileInterviewV3({
             이야기 한 줄 보태기
           </Button>
         ) : (
-          <Button
-            size="lg"
-            className="mt-5 w-full"
-            disabled={busy || !publishable.length}
-            onClick={() => void generate()}
-          >
-            {busy ? "프로필을 다듬는 중…" : "이 내용으로 프로필 만들기"}
-          </Button>
+          <>
+            <p className="mt-4 text-sm leading-relaxed">
+              선택한 답변과 키워드를 OpenAI에 보내 소개글과 첫 대화 팁을 만들어요.
+            </p>
+            <OpenAITransferNotice />
+            <Button
+              size="lg"
+              className="mt-4 w-full"
+              disabled={busy || !publishable.length}
+              onClick={() => void generate()}
+            >
+              {busy ? "프로필을 다듬는 중…" : "국외 이전에 동의하고 프로필 만들기"}
+            </Button>
+          </>
         )}
         {!publishable.length ? (
           <p className="mt-2 text-sm text-muted-foreground" role="status">
             공개할 이야기를 하나 고르거나 직접 적어 주세요.
           </p>
         ) : null}
-        <Button size="lg" variant="outline" className="mt-3 w-full" onClick={manual}>
-          직접 정리하기
-        </Button>
+        {!(held && data.episode) && (
+          <Button size="lg" variant="outline" className="mt-3 w-full" onClick={manual}>
+            직접 정리하기
+          </Button>
+        )}
         <Button
           variant="ghost"
           className="mt-3 w-full"
@@ -942,16 +1007,12 @@ export function ProfileInterviewV3({
     !hasContactDetail(JSON.stringify(story)) &&
     data.storySourceRevision === data.sourceRevision;
   const coach = data.privateCoach;
-  const personalTip =
-    coach &&
-    story &&
-    data.generatedStory &&
-    JSON.stringify(story) === JSON.stringify(data.generatedStory) &&
-    typeof coach.opener === "string" &&
-    typeof coach.reply === "string" &&
-    story.sections.some((s) => s.answer.includes(coach.anchor))
-      ? coach
+  const unchangedStory =
+    story && data.generatedStory && JSON.stringify(story) === JSON.stringify(data.generatedStory)
+      ? story
       : null;
+  const personalTip = unchangedStory ? firstMeetingTip(unchangedStory, coach) : null;
+  const draftHint = unchangedStory ? profileDraftHint(unchangedStory) : null;
   const replyTip = firstReplyAdvice(
     story?.sections.find((s) => s.id === "conversation")?.answer ?? "",
   );
@@ -963,7 +1024,8 @@ export function ProfileInterviewV3({
         <div className="mb-6 text-sm leading-relaxed">
           <p className="font-medium text-foreground">선택한 답변을 AI가 다듬은 초안이에요</p>
           <p className="mt-1 break-keep text-muted-foreground">
-            말투는 다듬어도 뜻은 그대로. 내 취향·경험과 다른 부분은 고쳐주세요.
+            {draftHint ??
+              "내가 실제로 했던 말처럼 들리는지 읽어 보세요. 다른 부분은 직접 고칠 수 있어요."}
           </p>
           <SourceNotes sources={publishable} label="프로필 재료로 고른 내 답변 보기" />
         </div>
@@ -1057,7 +1119,7 @@ export function ProfileInterviewV3({
           프로필 수정
         </Button>
       )}
-      {data.generatedStory && story !== data.generatedStory ? (
+      {data.generatedStory && !unchangedStory ? (
         <Button
           variant="ghost"
           className="mt-3 w-full"

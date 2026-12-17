@@ -1,3 +1,4 @@
+import { AI_TRANSFER_VERSION } from "@/lib/policy";
 import { supabase } from "@/lib/supabase";
 import type { ProfileStoryV3 } from "@/lib/profileStory";
 
@@ -45,7 +46,7 @@ export const approveProfileRevision = (id: string, approved: boolean) =>
 export async function generateProfileRevision(instruction: string, requestId: string) {
   const { data, error } = await supabase.functions.invoke<{ code?: string; state?: string }>(
     "revise-profile",
-    { body: { instruction, requestId, consent: true } },
+    { body: { instruction, requestId, consent: true, transferVersion: AI_TRANSFER_VERSION } },
   );
   if (error || data?.code) {
     let code = data?.code;

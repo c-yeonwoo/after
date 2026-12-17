@@ -65,7 +65,7 @@ try {
     (
       await member.rpc("assistant_manager_consent", {
         p_agree: true,
-        p_policy_version: "manager-continuity-v2",
+        p_policy_version: "haru-openai-v3",
       })
     ).error.code,
     "PT403",
@@ -73,7 +73,7 @@ try {
   sql("update app_settings set assistant_chat_enabled=true,assistant_memory_enabled=true");
   await rpc("assistant_manager_consent", {
     p_agree: true,
-    p_policy_version: "manager-continuity-v2",
+    p_policy_version: "haru-openai-v3",
   });
   const call = async (question, requestId = randomUUID()) => {
     const response = await fetch(`${env.API_URL}/functions/v1/assistant-chat`, {
@@ -144,7 +144,7 @@ try {
   assert.ifError(femaleLogin.error);
   const femaleConsent = await femaleClient.rpc("assistant_manager_consent", {
     p_agree: true,
-    p_policy_version: "manager-continuity-v2",
+    p_policy_version: "haru-openai-v3",
   });
   assert.ifError(femaleConsent.error);
   const femaleState = await femaleClient.rpc("my_assistant_state");

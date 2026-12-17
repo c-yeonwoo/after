@@ -1,3 +1,4 @@
+import { OpenAITransferNotice } from "@/components/assistant/OpenAITransferNotice";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertCircle, Check } from "lucide-react";
 
@@ -620,13 +621,15 @@ export function ProfileInterview({
             ))}
           </div>
         ) : null}
+        <p>선택한 답변과 키워드를 OpenAI에 보내 소개글을 만들어요.</p>
+        <OpenAITransferNotice />
         <Button
-          className="mt-8 w-full"
+          className="mt-4 w-full"
           size="lg"
           disabled={composing || !picked.length}
           onClick={() => void generate()}
         >
-          {composing ? "소개글을 정리하고 있어요…" : "이 내용으로 소개글 만들기"}
+          {composing ? "소개글을 정리하고 있어요…" : "국외 이전에 동의하고 소개글 만들기"}
         </Button>
         <Button
           variant="outline"

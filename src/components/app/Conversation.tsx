@@ -1,3 +1,4 @@
+import { beforeDateCue } from "@/lib/haruBeforeDate";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Lock, Send } from "lucide-react";
@@ -94,10 +95,12 @@ function buildRows(messages: Message[], myId: string | undefined): Row[] {
 export function Conversation({
   meeting,
   counterpartName,
+  counterpartSignals,
   onMeetingChange,
 }: {
   meeting: Meeting;
   counterpartName: string;
+  counterpartSignals?: unknown;
   onMeetingChange?: (m: Meeting) => void;
 }) {
   const { me } = useMe();
@@ -236,7 +239,7 @@ export function Conversation({
             <MeetingChange meeting={meeting} onChange={onMeetingChange} />
           </section>
         ) : null}
-        {channelOpen ? (
+        {channelOpen && !meeting.cancelled_at ? (
           <aside
             aria-label="나만 보는 조언"
             className="chat-manager-note mt-2 flex shrink-0 items-center gap-2.5 rounded-surface bg-reading-paper px-3 py-2.5 text-reading-ink"
@@ -263,7 +266,12 @@ export function Conversation({
                     : "두 번째 약속을 조율하고 있어요."
                   : feedbackDue
                     ? "만남 후기는 상대에게 보이지 않아요."
-                    : "만날 땐 어느 입구인지도 정해 두세요."}
+                    : (beforeDateCue(
+                        meeting.scheduled_at,
+                        now,
+                        me?.profile_public_signals,
+                        counterpartSignals,
+                      ) ?? "만날 땐 어느 입구인지도 정해 두세요.")}
               </p>
             </div>
             {feedbackDue || canAskManager ? (

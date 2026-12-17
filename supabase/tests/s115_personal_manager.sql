@@ -15,7 +15,16 @@ select is(assistant_consent(true)->>'consented','false','old browser payload can
 select ok((select expires_at < 'infinity'::timestamptz from assistant_turns where owner_id=auth.uid()),'old browser request does not extend retention');
 select throws_ok($$select assistant_manager_consent(true,'wrong-policy')$$,'PT409','policy changed','new endpoint validates exact notice version');
 select throws_ok($$select assistant_begin_turn('a1150000-0000-0000-0001-000000000002','전시 추천',1)$$,'PT403','consent required or disabled','old consent cannot send profile to model');
-select assistant_manager_consent(true,'manager-continuity-v2');
+select throws_ok($$select assistant_manager_consent(true,'manager-continuity-v2')$$,'PT409','policy changed','old provider notice cannot authorize OpenAI');
+select assistant_manager_consent(true,'haru-openai-v3');
+select ok(not has_function_privilege('authenticated','public.openai_pair_consent(uuid,uuid)','EXECUTE'),'peer opt-in is private');
+insert into assistant_preferences(owner_id,consented_at,policy_version,revision) values('a1150000-0000-0000-0000-000000000002',now(),'manager-continuity-v2',1);
+select is(openai_pair_consent(auth.uid(),'a1150000-0000-0000-0000-000000000002'),null::text,'one new opt-in is insufficient');
+update assistant_preferences set policy_version='haru-openai-v3' where owner_id='a1150000-0000-0000-0000-000000000002';
+select ok(openai_pair_consent(auth.uid(),'a1150000-0000-0000-0000-000000000002') is not null,'both participants opted in');
+update assistant_preferences set consented_at=null,policy_version=null where owner_id='a1150000-0000-0000-0000-000000000002';
+select is(openai_pair_consent(auth.uid(),'a1150000-0000-0000-0000-000000000002'),null::text,'peer withdrawal stops pair processing');
+delete from assistant_preferences where owner_id='a1150000-0000-0000-0000-000000000002';
 select is((select expires_at::text from assistant_turns where owner_id=auth.uid()),'infinity','explicit renewal extends live archive');
 select is(jsonb_array_length(assistant_history()->'turns'),1,'archive includes older than 30 days');
 insert into assistant_turns(id,owner_id,privacy_revision,question,answer,state,created_at)
@@ -27,7 +36,7 @@ select is(assistant_turn_context('a1150000-0000-0000-0001-000000000002')->'owner
 select ok(not (assistant_turn_context('a1150000-0000-0000-0001-000000000002')->'owner_profile' ?| array['phone','name','birth','company_email','photo_paths']),'identity and contacts excluded from model profile');
 select ok(not (assistant_turn_context('a1150000-0000-0000-0001-000000000002')->'related_history'->0 ? 'answer'),'retrieval excludes earlier model suggestions');
 select set_config('request.jwt.claim.sub','a1150000-0000-0000-0000-000000000002',true);
-select assistant_manager_consent(true,'manager-continuity-v2');
+select assistant_manager_consent(true,'haru-openai-v3');
 select throws_ok($$select assistant_turn_context('a1150000-0000-0000-0001-000000000002')$$,'PT409','context unavailable','other member cannot retrieve conversation or profile');
 select set_config('request.jwt.claim.sub','a1150000-0000-0000-0000-000000000001',true);
 select assistant_forget('history');

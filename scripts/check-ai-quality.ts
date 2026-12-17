@@ -372,6 +372,19 @@ const promptRules: { name: string; prompt: string; rules: RegExp[] }[] = [
       /칩과 직접 쓴 답변이 같은 뜻이면 한 번만.*칩을 별도 경험처럼 반복하지 마세요/s,
       /직접 적은 장면이 부족하면 칩의 선택 내용만.*칩 하나에서.*확장하지 마세요/s,
       /원문에 없는 성격·감정·이유·빈도·경험/,
+      /화제만 주면 독자에게 묻는 질문 딱 한 문장/,
+      /조건·예외·부정·‘만’의 범위는 그대로 유지/,
+      /실제 일화나 명시한 취향이 있으면 그 대목을 먼저 살리고/,
+      /공개 질문과 다른 각도로, 이미 읽은 답을 되묻지 말고/,
+      /짧은 사물 이름도 범용 취미보다 먼저/,
+      /완결된 구어체/,
+      /편해지는 순간을 습관으로 바꾸지/,
+      /없는 경험이나 동기를 짐작하지/,
+      /매번 반문을 시키지/,
+      /한두 단어로도 편하게 답할 거리/,
+      /감정·의미·계기·첫 생각을 캐거나/,
+      /각 문장에 실제로 쓴 사실의 id만/,
+      /제안을? 그대로/,
     ],
   },
   {
@@ -433,7 +446,7 @@ for (const field of [
 ]) {
   assert.match(publicStoryBody, field, `public story compatibility: ${field}`);
 }
-assert.match(composeSource, /const VERSION = "profile-story-v3-13"/);
+assert.match(composeSource, /const VERSION = "profile-story-v3-20"/);
 assert.match(
   composeSource,
   /const hash = await sourceHash\(\{\s*material: input\.mode === "compose" \? publicSources : material,\s*version: VERSION/,
@@ -555,12 +568,12 @@ assert.ok(
     .every(({ id }) => id !== "choice:contact:0"),
 );
 assert.notEqual(
-  await sourceHash({ material: scene, version: "profile-story-v3-13" }),
-  await sourceHash({ material: oldAnswer, version: "profile-story-v3-13" }),
+  await sourceHash({ material: scene, version: "profile-story-v3-20" }),
+  await sourceHash({ material: oldAnswer, version: "profile-story-v3-20" }),
 );
 assert.notEqual(
-  await sourceHash({ material: scene, version: "profile-story-v3-12" }),
-  await sourceHash({ material: scene, version: "profile-story-v3-13" }),
+  await sourceHash({ material: scene, version: "profile-story-v3-19" }),
+  await sourceHash({ material: scene, version: "profile-story-v3-20" }),
 );
 const contrast = assembled({
   answers: {

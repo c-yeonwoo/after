@@ -126,6 +126,16 @@ assert.equal(profileWritingCoaching(complete).ready, true, "An explicit boundary
 complete.headline = complete.story!.headline = "";
 assert.equal(profileWritingCoaching(complete).score, 85);
 assert.equal(profileWritingCoaching(complete).ready, true, "85 ends unsolicited coaching");
+const concise = profile("주말에 도예를 해 봤어요. 컵을 만들려다 접시가 됐어요.");
+concise.story!.sections.push(
+  ...storyFromAnswers({
+    getting_closer: "첫 만남은 낮에만 가능해요.",
+    conversation: "어떤 걸 빚어 볼까요?",
+  }).sections,
+);
+assert.equal(profileWritingCoaching(concise).ready, true, "Short boundaries and questions count");
+concise.story!.sections[2].answer = concise.story!.sections[0].answer;
+assert.equal(profileWritingCoaching(concise).ready, false, "A repeated paragraph adds no coverage");
 console.log(
   "Writing readiness: fresh edits, 85 threshold, sparse answers, boundaries and no invented coaching passed",
 );

@@ -86,17 +86,21 @@ export function SecondDate({ meetingId, userId }: { meetingId: string; userId: s
       {!d.closed && (
         <>
           <p className="text-sm text-muted-foreground">
-            {d.confirmed
-              ? "두 분이 확인한 일정이에요."
-              : d.mine
-                ? "내 일정을 확인했어요. 상대도 확인하면 약속이 정해져요."
-                : "두 분에게 제안된 일정이에요. 편한 시간인지 확인해 주세요."}
+            {!d.proposedAt
+              ? "아직 두 분의 시간이 겹치지 않아요. 편한 날짜와 장소를 먼저 제안해 주세요."
+              : d.confirmed
+                ? "두 분이 확인한 일정이에요."
+                : d.mine
+                  ? "내 일정을 확인했어요. 상대도 확인하면 약속이 정해져요."
+                  : "두 분에게 제안된 일정이에요. 편한 시간인지 확인해 주세요."}
           </p>
-          <p>
-            <time dateTime={d.proposedAt}>{dateLabel.format(new Date(d.proposedAt))}</time>
-            <br />
-            {d.place ?? "만날 장소를 제안해 주세요."}
-          </p>
+          {d.proposedAt && (
+            <p>
+              <time dateTime={d.proposedAt}>{dateLabel.format(new Date(d.proposedAt))}</time>
+              <br />
+              {d.place ?? "만날 장소를 제안해 주세요."}
+            </p>
+          )}
           {draft && !d.confirmed ? (
             <form
               className="space-y-3"
@@ -141,7 +145,7 @@ export function SecondDate({ meetingId, userId }: { meetingId: string; userId: s
           ) : (
             !d.confirmed && (
               <div className="flex flex-wrap gap-2">
-                {!d.mine && d.place && Date.parse(d.proposedAt) > Date.now() && (
+                {!d.mine && d.place && d.proposedAt && Date.parse(d.proposedAt) > Date.now() && (
                   <Button disabled={busy} onClick={() => void respond("accept")}>
                     이 일정 좋아요
                   </Button>
@@ -152,19 +156,19 @@ export function SecondDate({ meetingId, userId }: { meetingId: string; userId: s
                   onClick={() => {
                     setClosing(null);
                     setDraft({
-                      when: koreanInput(d.proposedAt),
+                      when: d.proposedAt ? koreanInput(d.proposedAt) : "",
                       place: d.place ?? "",
                       revision: d.revision,
                     });
                   }}
                 >
-                  다른 일정 제안
+                  {d.proposedAt ? "다른 일정 제안" : "날짜와 장소 제안"}
                 </Button>
               </div>
             )
           )}
           {(!draft || d.confirmed) &&
-            (!d.confirmed || Date.parse(d.proposedAt) > Date.now()) &&
+            (!d.confirmed || (d.proposedAt && Date.parse(d.proposedAt) > Date.now())) &&
             (closing ? (
               <div>
                 <p className="text-sm">두 분의 약속을 취소할까요?</p>

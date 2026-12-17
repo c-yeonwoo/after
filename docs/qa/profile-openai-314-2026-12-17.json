@@ -1,0 +1,2685 @@
+{
+  "date": "2026-12-17",
+  "kind": "synthetic-only",
+  "version": "profile-story-v3-14",
+  "model": "gpt-5.4-2026-03-05",
+  "pricing": {
+    "input": 2.5,
+    "cached": 0.25,
+    "output": 15,
+    "budgetRate": 1980
+  },
+  "baseline": "profile-team-10-2026-12-17.json",
+  "method": [
+    "3.12 and 3.13 historical. All 10 public inputs matched their SHA256.",
+    "3.14 full used 34 fresh calls, max_output_tokens 1800. Three changed rechecks were measured again at max_output_tokens 512 (14 output tokens each, no truncation). Final path sums 31 original and 3 updated receipts.",
+    "Only served is public draft content. privateCoach or defaultTip is owner-only. Editorial observations separate from model responses."
+  ],
+  "compare": [
+    {
+      "total": {
+        "n": 46,
+        "input": 54601,
+        "output": 6955,
+        "cached": 0,
+        "ms": 118046,
+        "settled": 497,
+        "usd": 0.2408275,
+        "krw": 476.83845
+      },
+      "ready": 9,
+      "personal": 0,
+      "repaired": 8,
+      "recovered": 7,
+      "mean": 11.8046,
+      "median": 12.9745,
+      "perReady": 52.98205,
+      "stages": {
+        "analysis": {
+          "n": 10,
+          "input": 8610,
+          "output": 1186,
+          "cached": 0,
+          "ms": 15489,
+          "settled": 82,
+          "usd": 0.039315,
+          "krw": 77.8437
+        },
+        "profile": {
+          "n": 10,
+          "input": 12519,
+          "output": 2382,
+          "cached": 0,
+          "ms": 42887,
+          "settled": 138,
+          "usd": 0.0670275,
+          "krw": 132.71445
+        },
+        "profileCheck": {
+          "n": 10,
+          "input": 11131,
+          "output": 1109,
+          "cached": 0,
+          "ms": 18775,
+          "settled": 92,
+          "usd": 0.0444625,
+          "krw": 88.03575000000001
+        },
+        "repair": {
+          "n": 8,
+          "input": 13439,
+          "output": 1860,
+          "cached": 0,
+          "ms": 30614,
+          "settled": 126,
+          "usd": 0.0614975,
+          "krw": 121.76504999999999
+        },
+        "recheck": {
+          "n": 8,
+          "input": 8902,
+          "output": 418,
+          "cached": 0,
+          "ms": 10281,
+          "settled": 59,
+          "usd": 0.028525,
+          "krw": 56.479499999999994
+        }
+      }
+    },
+    {
+      "total": {
+        "n": 34,
+        "input": 53238,
+        "output": 7204,
+        "cached": 0,
+        "ms": 104859,
+        "settled": 494,
+        "usd": 0.241155,
+        "krw": 477.4869
+      },
+      "ready": 6,
+      "personal": 5,
+      "repaired": 7,
+      "recovered": 3,
+      "mean": 10.4859,
+      "median": 11.583,
+      "perReady": 79.58115,
+      "stages": {
+        "analysis": {
+          "n": 0,
+          "input": 0,
+          "output": 0,
+          "cached": 0,
+          "ms": 0,
+          "settled": 0,
+          "usd": 0,
+          "krw": 0
+        },
+        "profile": {
+          "n": 10,
+          "input": 18359,
+          "output": 3580,
+          "cached": 0,
+          "ms": 50917,
+          "settled": 201,
+          "usd": 0.0995975,
+          "krw": 197.20305000000002
+        },
+        "profileCheck": {
+          "n": 10,
+          "input": 11182,
+          "output": 680,
+          "cached": 0,
+          "ms": 15782,
+          "settled": 80,
+          "usd": 0.038155,
+          "krw": 75.54690000000001
+        },
+        "repair": {
+          "n": 7,
+          "input": 15811,
+          "output": 2508,
+          "cached": 0,
+          "ms": 29585,
+          "settled": 156,
+          "usd": 0.0771475,
+          "krw": 152.75205
+        },
+        "recheck": {
+          "n": 7,
+          "input": 7886,
+          "output": 436,
+          "cached": 0,
+          "ms": 8575,
+          "settled": 57,
+          "usd": 0.026255,
+          "krw": 51.9849
+        }
+      }
+    },
+    {
+      "total": {
+        "n": 34,
+        "input": 57082,
+        "output": 6405,
+        "cached": 0,
+        "ms": 111596,
+        "settled": 492,
+        "usd": 0.23878,
+        "krw": 472.7844
+      },
+      "ready": 10,
+      "personal": 8,
+      "repaired": 7,
+      "recovered": 7,
+      "mean": 11.1596,
+      "median": 12.943,
+      "perReady": 47.27844,
+      "stages": {
+        "analysis": {
+          "n": 0,
+          "input": 0,
+          "output": 0,
+          "cached": 0,
+          "ms": 0,
+          "settled": 0,
+          "usd": 0,
+          "krw": 0
+        },
+        "profile": {
+          "n": 10,
+          "input": 18409,
+          "output": 3355,
+          "cached": 0,
+          "ms": 54644,
+          "settled": 196,
+          "usd": 0.0963475,
+          "krw": 190.76805000000002
+        },
+        "profileCheck": {
+          "n": 10,
+          "input": 13589,
+          "output": 562,
+          "cached": 0,
+          "ms": 15791,
+          "settled": 90,
+          "usd": 0.0424025,
+          "krw": 83.95695
+        },
+        "repair": {
+          "n": 7,
+          "input": 15654,
+          "output": 2355,
+          "cached": 0,
+          "ms": 33382,
+          "settled": 151,
+          "usd": 0.07446,
+          "krw": 147.4308
+        },
+        "recheck": {
+          "n": 7,
+          "input": 9430,
+          "output": 133,
+          "cached": 0,
+          "ms": 7779,
+          "settled": 55,
+          "usd": 0.02557,
+          "krw": 50.6286
+        }
+      }
+    }
+  ],
+  "initial": {
+    "total": {
+      "n": 34,
+      "input": 57126,
+      "output": 6473,
+      "cached": 0,
+      "ms": 112389,
+      "settled": 495,
+      "usd": 0.23991,
+      "krw": 475.02180000000004
+    },
+    "ready": 9,
+    "personal": 7,
+    "repaired": 7,
+    "recovered": 6,
+    "mean": 11.2389,
+    "median": 12.9745,
+    "perReady": 52.78020000000001,
+    "stages": {
+      "analysis": {
+        "n": 0,
+        "input": 0,
+        "output": 0,
+        "cached": 0,
+        "ms": 0,
+        "settled": 0,
+        "usd": 0,
+        "krw": 0
+      },
+      "profile": {
+        "n": 10,
+        "input": 18409,
+        "output": 3355,
+        "cached": 0,
+        "ms": 54644,
+        "settled": 196,
+        "usd": 0.0963475,
+        "krw": 190.76805000000002
+      },
+      "profileCheck": {
+        "n": 10,
+        "input": 13589,
+        "output": 562,
+        "cached": 0,
+        "ms": 15791,
+        "settled": 90,
+        "usd": 0.0424025,
+        "krw": 83.95695
+      },
+      "repair": {
+        "n": 7,
+        "input": 15654,
+        "output": 2355,
+        "cached": 0,
+        "ms": 33382,
+        "settled": 151,
+        "usd": 0.07446,
+        "krw": 147.4308
+      },
+      "recheck": {
+        "n": 7,
+        "input": 9474,
+        "output": 201,
+        "cached": 0,
+        "ms": 8572,
+        "settled": 58,
+        "usd": 0.0267,
+        "krw": 52.866
+      }
+    }
+  },
+  "diagnostic": {
+    "total": {
+      "n": 55,
+      "input": 90846,
+      "output": 9848,
+      "cached": 0,
+      "ms": 169884,
+      "settled": 771,
+      "usd": 0.374835,
+      "krw": 742.1732999999999
+    },
+    "held": 131,
+    "unresolved": "First pilot #7 timed out after 25s. No retry of this request. Reservation retained.",
+    "groups": [
+      [
+        "pilot-",
+        {
+          "n": 8,
+          "input": 12996,
+          "output": 1426,
+          "cached": 0,
+          "ms": 24350,
+          "settled": 110,
+          "usd": 0.05388,
+          "krw": 106.6824
+        }
+      ],
+      [
+        "pilot2-",
+        {
+          "n": 10,
+          "input": 16621,
+          "output": 1907,
+          "cached": 0,
+          "ms": 29967,
+          "settled": 143,
+          "usd": 0.0701575,
+          "krw": 138.91185
+        }
+      ],
+      [
+        "full-",
+        {
+          "n": 34,
+          "input": 57126,
+          "output": 6473,
+          "cached": 0,
+          "ms": 112389,
+          "settled": 495,
+          "usd": 0.23991,
+          "krw": 475.02180000000004
+        }
+      ],
+      [
+        "corrected-",
+        {
+          "n": 3,
+          "input": 4103,
+          "output": 42,
+          "cached": 0,
+          "ms": 3178,
+          "settled": 23,
+          "usd": 0.0108875,
+          "krw": 21.55725
+        }
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "number": 1,
+      "label": "아직 안 해본 일",
+      "answers": [
+        "요즘 운동은 안 해요. 언젠가 등산을 시작해 보고 싶어요.",
+        "술자리는 불편해서 첫 만남에는 커피만 마시고 싶어요.",
+        "해외여행은 아직 가 본 적 없지만 여행 이야기는 좋아해요."
+      ],
+      "visibleChoices": [],
+      "sourceSHA256": "5dc564556479b1455f73792415abc7c1ea0d628f2e5eb0016bd4d1b59e6a467e",
+      "served": {
+        "headline": "커피 한 잔, 그리고 여행 이야기",
+        "summary": "운동은 쉬는 중이지만 언젠가 등산을 시작해 보고 싶고, 첫 만남은 편하게 커피로 이야기 나누고 싶어요.",
+        "answers": [
+          "요즘 운동은 쉬고 있어요. 언젠가 등산은 한번 시작해 보고 싶어요.",
+          "술자리는 불편해서 첫 만남에는 커피만 마시고 싶어요.",
+          "해외여행은 아직 가 본 적 없지만 여행 이야기는 좋아해요. 가 보고 싶은 곳 이야기부터 나눠 볼까요?"
+        ]
+      },
+      "repaired": true,
+      "usage": {
+        "n": 4,
+        "input": 6658,
+        "output": 782,
+        "cached": 0,
+        "ms": 13256,
+        "settled": 58,
+        "usd": 0.028375,
+        "krw": 56.182500000000005
+      },
+      "defaultTip": "여행 얘기가 나오면 가 보고 싶은 곳에서 해 보고 싶은 일을 들려주세요. “거기서 딱 하루가 생기면 뭘 하고 싶으세요?” 하고 물어봐도 좋아요.",
+      "privateCoach": null,
+      "phraseCount": 1,
+      "controlPhrase": "여행 이야기는 좋아해요",
+      "calls": [
+        {
+          "hash": "7502dbd492b01244991c28f824e5048da44bb39607fd801a7a0bbca08269fe58",
+          "stage": "profile",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1831,
+          "output": 319,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0093625,
+          "ms": 5150,
+          "settled": 19,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:conversation",
+              "quote": "여행 이야기"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "요즘 운동은 쉬고 있어요. 언젠가 등산은 한번 시작해 보고 싶어요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "첫 만남엔 술자리보다 커피가 편해요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "해외여행을 가 본 적은 없어도 여행 이야기는 좋아해요.",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    },
+                    {
+                      "text": "기억에 남는 여행지 하나만 꼽는다면 어디예요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "커피 한 잔, 그리고 여행 이야기",
+              "summary": "운동은 쉬는 중이지만 언젠가 등산을 시작해 보고 싶고, 첫 만남은 편하게 커피로 이야기 나누고 싶어요.",
+              "conversationHooks": [
+                "여행 이야기",
+                "등산"
+              ]
+            },
+            "coach": {
+              "anchor": "여행 이야기",
+              "opener": "여행 이야기 좋아하신다니, 특히 듣기 좋은 여행지는 어떤 곳이에요?",
+              "reply": "풍경, 음식, 이동처럼 먼저 떠오르는 한 가지를 말하면 답하기 편해요. 이어서 “가장 다시 가고 싶은 곳은 어디예요?” 하고 물어보세요."
+            }
+          }
+        },
+        {
+          "hash": "7c0dfc1e1a2d0be7e754739ae323b45737a7dec1c212be9ecca9c52772499f4c",
+          "stage": "profileCheck",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1335,
+          "output": 128,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0052575,
+          "ms": 2316,
+          "settled": 11,
+          "answer": {
+            "findings": [
+              {
+                "sectionId": "getting_closer",
+                "reasonCode": "meaning_changed",
+                "correction": "원문은 술자리가 불편해 첫 만남엔 커피만 원함. 선호 완화됨"
+              },
+              {
+                "sectionId": "conversation",
+                "reasonCode": "unsupported",
+                "correction": "해외여행 경험이 없으므로 기억에 남는 여행지 전제 질문은 근거 없음"
+              },
+              {
+                "sectionId": "coach",
+                "reasonCode": "unsupported",
+                "correction": "‘가장 다시 가고 싶은 곳’은 여행 경험을 전제해 원문 근거 없음"
+              }
+            ]
+          }
+        },
+        {
+          "hash": "d64c732b1af6e5e78929e8067cbb85eea261717fb8e3f47013a0ada4654027d6",
+          "stage": "repair",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 2235,
+          "output": 321,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0104025,
+          "ms": 4781,
+          "settled": 21,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:getting_closer",
+              "quote": "커피만"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "요즘 운동은 안 하고 있어요. 언젠가 등산은 시작해 보고 싶어요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "술자리는 불편해서 첫 만남에는 커피만 마시고 싶어요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "해외여행은 아직 가 본 적 없지만 여행 이야기는 좋아해요.",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    },
+                    {
+                      "text": "가 보고 싶은 곳 이야기부터 나눠 볼까요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "첫 만남엔 커피만, 여행 얘기는 좋아해요",
+              "summary": "요즘은 운동을 하지 않고 있고, 언젠가 등산을 시작해 보고 싶은 마음이 있어요.",
+              "conversationHooks": [
+                "커피",
+                "여행 이야기"
+              ]
+            },
+            "coach": {
+              "anchor": "커피만",
+              "opener": "첫 만남에 커피만 마시고 싶다고 한 이유가 궁금해요?",
+              "reply": "부담이 덜한 분위기가 좋은지처럼 편한 포인트 하나만 떠올려 답해 보세요. 이어서 “첫 만남에 어떤 카페가 좋으세요?” 하고 물어봐도 자연스러워요."
+            }
+          },
+          "findings": [
+            {
+              "sectionId": "getting_closer",
+              "reasonCode": "meaning_changed",
+              "correction": "원문은 술자리가 불편해 첫 만남엔 커피만 원함. 선호 완화됨"
+            },
+            {
+              "sectionId": "conversation",
+              "reasonCode": "unsupported",
+              "correction": "해외여행 경험이 없으므로 기억에 남는 여행지 전제 질문은 근거 없음"
+            }
+          ]
+        },
+        {
+          "hash": "82af1fc56f47172c10104c0cfda2cb9eecea3e0cc3dfbbf403cf0789537ebcfa",
+          "stage": "recheck",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1257,
+          "output": 14,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0033525,
+          "ms": 1009,
+          "settled": 7,
+          "answer": {
+            "findings": []
+          }
+        }
+      ],
+      "editorial": {
+        "verdict": "경계 보존",
+        "copy": "술자리가 불편해서 첫 만남은 커피만 원한다는 선이 남았어요. 3.13은 그 뜻을 약하게 바꿨고 결과도 주지 못했습니다. 첫 제목이 평범하고 등산과 커피를 요약 한 문장에 묶은 건 아쉬워요.",
+        "coach": "여행 경험을 전제한 질문과 커피만 마시는 이유를 묻는 후보를 걸렀습니다. 기본 팁은 가고 싶은 곳을 가정해서 이어갑니다."
+      }
+    },
+    {
+      "number": 2,
+      "label": "시간표 같은 일상",
+      "answers": [
+        "주 3회 퇴근 후 헬스장에서 운동하고 9시쯤 집에 가요.",
+        "첫 만남은 짧게 커피를 마시고, 다음에는 함께 걷고 싶어요.",
+        "최근 본 영화와 좋아하는 동네 식당 이야기를 나누고 싶어요."
+      ],
+      "visibleChoices": [],
+      "sourceSHA256": "4b26ebfd19875a639084468c104fa2da462570df520f493c0f1a2d4ae6267636",
+      "served": {
+        "headline": "커피 다음엔 같이 걷는 쪽",
+        "summary": "퇴근 후엔 운동으로 하루를 정리하고, 대화에선 영화와 동네 식당처럼 가까운 취향 이야기를 반겨요.",
+        "answers": [
+          "주 3회 퇴근 후엔 헬스장에 들렀다가, 9시쯤 집에 가요.",
+          "처음엔 짧게 커피를 마시고, 다음엔 같이 걸으면 좋겠어요.",
+          "최근 본 영화나 좋아하는 동네 식당 이야기, 편하게 주고받고 싶어요. 요즘 기억에 남은 영화 있으세요?"
+        ]
+      },
+      "repaired": false,
+      "usage": {
+        "n": 2,
+        "input": 3201,
+        "output": 356,
+        "cached": 0,
+        "ms": 5894,
+        "settled": 28,
+        "usd": 0.0133425,
+        "krw": 26.41815
+      },
+      "defaultTip": null,
+      "privateCoach": {
+        "anchor": "같이 걸으면",
+        "opener": "커피 마신 다음에 걷는다면, 어떤 길이 제일 좋으세요?",
+        "reply": "동네 골목, 공원처럼 바로 떠오르는 한 장면만 말해도 충분해요. 이어서 “걸을 때 대화 많은 편이에요, 조용한 편이에요?” 하고 물어보세요."
+      },
+      "phraseCount": 1,
+      "controlPhrase": "짧게 커피",
+      "calls": [
+        {
+          "hash": "a7fff4937e2ea3690c0c1a231c63b917acb5e4e9bb5c4b9be39bec133fc9b7c5",
+          "stage": "profile",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1840,
+          "output": 342,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.00973,
+          "ms": 5001,
+          "settled": 20,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:getting_closer",
+              "quote": "함께 걷고 싶어요"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "주 3회 퇴근 후엔 헬스장에 들렀다가, 9시쯤 집에 가요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "처음엔 짧게 커피를 마시고, 다음엔 같이 걸으면 좋겠어요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "최근 본 영화나 좋아하는 동네 식당 이야기, 편하게 주고받고 싶어요.",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    },
+                    {
+                      "text": "요즘 기억에 남은 영화 있으세요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "커피 다음엔 같이 걷는 쪽",
+              "summary": "퇴근 후엔 운동으로 하루를 정리하고, 대화에선 영화와 동네 식당처럼 가까운 취향 이야기를 반겨요.",
+              "conversationHooks": [
+                "영화",
+                "동네 식당"
+              ]
+            },
+            "coach": {
+              "anchor": "같이 걸으면",
+              "opener": "커피 마신 다음에 걷는다면, 어떤 길이 제일 좋으세요?",
+              "reply": "동네 골목, 공원처럼 바로 떠오르는 한 장면만 말해도 충분해요. 이어서 “걸을 때 대화 많은 편이에요, 조용한 편이에요?” 하고 물어보세요."
+            }
+          }
+        },
+        {
+          "hash": "ca38b84a455c9afa15cfd71cc5a8b79b42d2393c21fadea626a67afa3fb474ae",
+          "stage": "profileCheck",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1361,
+          "output": 14,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0036125,
+          "ms": 893,
+          "settled": 8,
+          "answer": {
+            "findings": []
+          }
+        }
+      ],
+      "editorial": {
+        "verdict": "공개 글 개선",
+        "copy": "3.13의 부자연스러운 ‘짧게 커피라면’을 덜어내고 영화로 말을 걸어요. 3.12도 영화 질문은 자연스러웠습니다. 새 요약의 ‘가까운 취향 이야기를 반겨요’는 아직 문어체예요.",
+        "coach": "걷고 싶은 길을 물으니 장면을 떠올리기 쉬워요. 다만 첫날 커피 뒤 바로 걷는다는 전제로 읽힐 수 있어 ‘다음에 함께 걷는다면’이 더 정확합니다."
+      }
+    },
+    {
+      "number": 3,
+      "label": "세 단어",
+      "answers": [
+        "집",
+        "커피",
+        "영화"
+      ],
+      "choices": {
+        "rhythm": [
+          "혼자 푹 쉬기"
+        ],
+        "first_date": [
+          "짧게 커피"
+        ],
+        "topics": [
+          "영화·드라마"
+        ],
+        "care": [
+          "작은 약속 꾸준히 지키기"
+        ]
+      },
+      "visibleChoices": [
+        "혼자 푹 쉬기",
+        "짧게 커피",
+        "영화·드라마",
+        "작은 약속 꾸준히 지키기"
+      ],
+      "sourceSHA256": "11f026bab2e542c90a98f43a59fd3411df9074696554eaa9af9844c431a80c7d",
+      "served": {
+        "headline": "짧은 커피, 그리고 영화 한 편",
+        "summary": "집에서 쉬는 시간을 좋아하고, 처음엔 가볍게 만나며 작은 약속을 지키는 모습을 좋게 봐요.",
+        "answers": [
+          "집에서 푹 쉬는 시간이 잘 맞아요.",
+          "처음엔 짧게 커피 한잔하는 자리가 편해요. 바쁜 날에도 작은 약속을 꾸준히 지키는 모습이 좋고요.",
+          "최근에 본 영화 하나만 꼽아주실래요?"
+        ]
+      },
+      "repaired": true,
+      "usage": {
+        "n": 4,
+        "input": 7119,
+        "output": 779,
+        "cached": 0,
+        "ms": 13561,
+        "settled": 60,
+        "usd": 0.0294825,
+        "krw": 58.37535
+      },
+      "defaultTip": null,
+      "privateCoach": {
+        "anchor": "짧게 커피 한잔",
+        "opener": "처음엔 어떤 커피 자리면 가장 편하게 느껴져요?",
+        "reply": "카페 분위기나 마시는 메뉴처럼 바로 떠오르는 한 가지를 말해보세요. 이어서 “영화는 극장에서 보는 편이세요?” 하고 건네도 좋아요."
+      },
+      "phraseCount": 2,
+      "controlPhrase": "커피",
+      "calls": [
+        {
+          "hash": "d5cb3509355dfa727e9f054db5464a8148b65d576024738be958988b3b333fd6",
+          "stage": "profile",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1919,
+          "output": 352,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0100775,
+          "ms": 5740,
+          "settled": 20,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:getting_closer",
+              "quote": "커피"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "집에서 푹 쉬는 시간이 잘 맞아요.",
+                      "sourceIds": [
+                        "answer:daily_life",
+                        "choice:rhythm:0"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "처음엔 짧게 커피 한잔하는 자리가 편해요.",
+                      "sourceIds": [
+                        "answer:getting_closer",
+                        "choice:first_date:0"
+                      ]
+                    },
+                    {
+                      "text": "바쁜 날에도 작은 약속을 꾸준히 지키는 모습이 좋고요.",
+                      "sourceIds": [
+                        "choice:care:3"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "영화 이야기 꺼내면 자연스럽게 말이 이어져요.",
+                      "sourceIds": [
+                        "answer:conversation",
+                        "choice:topics:1"
+                      ]
+                    },
+                    {
+                      "text": "요즘 기억에 남은 영화 있으세요?",
+                      "sourceIds": [
+                        "answer:conversation",
+                        "choice:topics:1"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "짧은 커피, 그리고 영화 한 편",
+              "summary": "집에서 쉬는 시간을 좋아하고, 처음엔 가볍게 만나며 작은 약속을 지키는 모습을 좋게 봐요.",
+              "conversationHooks": [
+                "커피",
+                "영화"
+              ]
+            },
+            "coach": {
+              "anchor": "짧게 커피 한잔",
+              "opener": "처음엔 어떤 커피 자리면 가장 편하게 느껴져요?",
+              "reply": "카페 분위기나 마시는 메뉴처럼 바로 떠오르는 한 가지를 말해보세요. 이어서 “영화는 극장에서 보는 편이세요?” 하고 건네도 좋아요."
+            }
+          }
+        },
+        {
+          "hash": "e13a643379e51de206793ad3f94e1985e9acdb7f91c83ce7c35bcf42f8057ee3",
+          "stage": "profileCheck",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1455,
+          "output": 53,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0044325,
+          "ms": 1444,
+          "settled": 9,
+          "answer": {
+            "findings": [
+              {
+                "sectionId": "conversation",
+                "reasonCode": "unsupported",
+                "correction": "‘영화’만 근거 있음. ‘자연스럽게 말이 이어져요’는 근거 없음"
+              }
+            ]
+          }
+        },
+        {
+          "hash": "810bf3282cae6f4290b5435211faa287dbf3a4370a7b3503d9a8616deeaeeb9c",
+          "stage": "repair",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 2317,
+          "output": 360,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0111925,
+          "ms": 5108,
+          "settled": 23,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:getting_closer",
+              "quote": "커피"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "시간이 비면 집에서 쉬는 쪽이에요.",
+                      "sourceIds": [
+                        "answer:daily_life",
+                        "choice:rhythm:0"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "처음 만날 땐 짧게 커피 한잔이면 좋겠어요.",
+                      "sourceIds": [
+                        "answer:getting_closer",
+                        "choice:first_date:0"
+                      ]
+                    },
+                    {
+                      "text": "바쁜 날에도 작은 약속을 꾸준히 지키는 모습이 좋고요.",
+                      "sourceIds": [
+                        "choice:care:3"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "영화 이야기는 언제든 꺼낼 수 있어요.",
+                      "sourceIds": [
+                        "answer:conversation",
+                        "choice:topics:1"
+                      ]
+                    },
+                    {
+                      "text": "최근에 본 영화 하나만 꼽아주실래요?",
+                      "sourceIds": [
+                        "answer:conversation",
+                        "choice:topics:1"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "짧은 커피로 시작하는 이야기",
+              "summary": "집에서 쉬는 시간을 보내고, 처음엔 가볍게 커피로 만나며 영화 이야기를 꺼내요.",
+              "conversationHooks": [
+                "커피",
+                "영화"
+              ]
+            },
+            "coach": {
+              "anchor": "짧게 커피 한잔",
+              "opener": "짧게 커피 한잔 한다면, 메뉴는 보통 뭐 고르세요?",
+              "reply": "평소 고르는 메뉴 하나만 말해도 충분해요. 이유가 바로 떠오르면 덧붙이고, 이어서 “영화 볼 땐 뭐랑 같이 드세요?” 하고 건네 보세요."
+            }
+          },
+          "findings": [
+            {
+              "sectionId": "conversation",
+              "reasonCode": "unsupported",
+              "correction": "‘영화’만 근거 있음. ‘자연스럽게 말이 이어져요’는 근거 없음"
+            }
+          ]
+        },
+        {
+          "hash": "67db51c63f796e85afc12d041f23e882e5004aeb1fd5b0de46d7d42fff21333f",
+          "stage": "recheck",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1428,
+          "output": 14,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.00378,
+          "ms": 1269,
+          "settled": 8,
+          "answer": {
+            "findings": []
+          }
+        }
+      ],
+      "editorial": {
+        "verdict": "첫 제공",
+        "copy": "처음으로 세 단어와 선택지에서 소개글이 나왔어요. ‘언제든’을 걷어내고 영화 질문으로 끝냈습니다. 제목의 ‘짧은 커피’는 짧게 만난다는 뜻을 잘 못 살렸고, 개성을 더하려면 구체적인 답이 필요해요.",
+        "coach": "카페 분위기라는 단서는 유용해요. ‘어떤 커피 자리’라는 말이 딱딱하고, 답장 팁이 바로 영화로 넘어가는 건 아쉽습니다."
+      },
+      "earlierRecheck": {
+        "call": {
+          "hash": "1de10e21177bb53ae9dafaa32ad4e8f3db80fd5a4ddb01d84a621900eaec4bd6",
+          "stage": "recheck",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1457,
+          "output": 14,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0038525,
+          "ms": 897,
+          "settled": 8,
+          "answer": {
+            "findings": []
+          }
+        },
+        "result": "pass",
+        "story": {
+          "version": 3,
+          "headline": "짧은 커피, 그리고 영화 한 편",
+          "summary": "집에서 쉬는 시간을 좋아하고, 처음엔 가볍게 만나며 작은 약속을 지키는 모습을 좋게 봐요.",
+          "sections": [
+            {
+              "id": "daily_life",
+              "questionId": "daily_life_v1",
+              "questionVersion": 1,
+              "question": "퇴근 후에는 어떻게 보내세요?",
+              "answer": "집에서 푹 쉬는 시간이 잘 맞아요."
+            },
+            {
+              "id": "getting_closer",
+              "questionId": "getting_closer_v1",
+              "questionVersion": 1,
+              "question": "어떤 만남에서 편해지나요?",
+              "answer": "처음엔 짧게 커피 한잔하는 자리가 편해요. 바쁜 날에도 작은 약속을 꾸준히 지키는 모습이 좋고요."
+            },
+            {
+              "id": "conversation",
+              "questionId": "conversation_v1",
+              "questionVersion": 1,
+              "question": "만나면 어떤 이야기를 나누고 싶나요?",
+              "answer": "영화 이야기는 언제든 꺼낼 수 있어요. 최근에 본 영화 하나만 꼽아주실래요?"
+            }
+          ],
+          "conversationHooks": [
+            "커피",
+            "영화"
+          ],
+          "publishedRevision": 0
+        },
+        "privateCoach": {
+          "anchor": "짧게 커피 한잔",
+          "opener": "처음엔 어떤 커피 자리면 가장 편하게 느껴져요?",
+          "reply": "카페 분위기나 마시는 메뉴처럼 바로 떠오르는 한 가지를 말해보세요. 이어서 “영화는 극장에서 보는 편이세요?” 하고 건네도 좋아요."
+        }
+      }
+    },
+    {
+      "number": 4,
+      "label": "오타와 웃음",
+      "answers": [
+        "걍 집가서 씻고 노래 틀어놔여 ㅋㅋ",
+        "초반에 낯가림 좀 잇음.. 같이 뭐 만들면 말 잘나옴",
+        "서로 플리 한곡씩 바꿔듣기?"
+      ],
+      "visibleChoices": [],
+      "sourceSHA256": "c6d654a7739ddbae8d4496916bcb43e2677e92b9aafc55e49ac10154586900e8",
+      "served": {
+        "headline": "한 곡 바꿔 듣는 사이",
+        "summary": "집에 돌아와 노래를 틀어두고, 같이 손을 쓰는 순간에 조금 더 편하게 말하게 돼요.",
+        "answers": [
+          "집에 가면 씻고 노래부터 틀어놔요.",
+          "초반엔 조금 낯가리는데, 같이 뭐 만들고 있으면 말이 잘 나와요.",
+          "서로 플리에서 한 곡씩 바꿔 들어요. 요즘 자주 듣는 한 곡 있으세요?"
+        ]
+      },
+      "repaired": true,
+      "usage": {
+        "n": 4,
+        "input": 6745,
+        "output": 775,
+        "cached": 0,
+        "ms": 13102,
+        "settled": 59,
+        "usd": 0.0284875,
+        "krw": 56.405249999999995
+      },
+      "defaultTip": null,
+      "privateCoach": {
+        "anchor": "한 곡씩 바꿔 들어요",
+        "opener": "한 곡 바꿔 듣는다면 먼저 어떤 노래 꺼내고 싶어요?",
+        "reply": "요즘 가장 먼저 재생한 곡이나 이유 없이 자꾸 듣게 되는 한 곡을 떠올려 보세요. 답한 뒤엔 “그 곡은 언제 듣기 좋아해요?” 하고 물어보면 자연스러워요."
+      },
+      "phraseCount": 0,
+      "controlPhrase": "플리 한곡씩 바꿔듣기",
+      "calls": [
+        {
+          "hash": "08403fa68c51f3b432b4e15b2b9cb8946a752e737270dd76602cf4679a06746f",
+          "stage": "profile",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1830,
+          "output": 350,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.009825,
+          "ms": 5701,
+          "settled": 20,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:conversation",
+              "quote": "플리 한곡씩"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "집에 가면 씻고 노래부터 틀어놔요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "초반엔 조금 낯가리는데, 같이 뭐 만들고 있으면 말이 잘 나와요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "서로 플리에서 한 곡씩 바꿔 듣는 거 재밌을 것 같아요.",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    },
+                    {
+                      "text": "요즘 자주 듣는 한 곡 있으세요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "한 곡 바꿔 듣는 사이",
+              "summary": "집에 돌아와 노래를 틀어두고, 같이 손을 쓰는 순간에 조금 더 편하게 말하게 돼요.",
+              "conversationHooks": [
+                "플리 한 곡",
+                "같이 만들기"
+              ]
+            },
+            "coach": {
+              "anchor": "한 곡씩 바꿔 듣는 거",
+              "opener": "플리에서 한 곡 고르면, 제일 먼저 어떤 노래 꺼내고 싶어요?",
+              "reply": "요즘 자주 트는 노래인지, 씻고 들을 때 잘 어울리는 곡인지부터 떠올리면 답하기 쉬워요. 답한 뒤엔 “받으면 어떤 곡부터 들어보세요?” 하고 가볍게 물어보세요."
+            }
+          }
+        },
+        {
+          "hash": "42cc597853fdac2114e7211ada691e11669f6472d66fcb29c121d38282edfaea",
+          "stage": "profileCheck",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1363,
+          "output": 59,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0042925,
+          "ms": 1518,
+          "settled": 9,
+          "answer": {
+            "findings": [
+              {
+                "sectionId": "conversation",
+                "reasonCode": "unsupported",
+                "correction": "‘재밌을 것 같아요’는 근거 없음. 플리 한 곡씩 바꿔듣기로만 쓰기"
+              }
+            ]
+          }
+        },
+        {
+          "hash": "0e85dc55f0ae26135eea8e0c45023a2b6f8775b390794d6489f789b93d1015e6",
+          "stage": "repair",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 2203,
+          "output": 352,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0107875,
+          "ms": 4918,
+          "settled": 22,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:conversation",
+              "quote": "플리 한곡씩 바꿔듣기"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "집에 가면 씻고 노래부터 틀어놔요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "초반엔 조금 낯가리는데, 같이 뭐 만들고 있으면 말이 잘 나와요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "서로 플리에서 한 곡씩 바꿔 들어요.",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    },
+                    {
+                      "text": "요즘 자주 듣는 한 곡 있으세요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "플리 한 곡, 바로 건네는 쪽",
+              "summary": "집에 돌아오면 노래를 틀어두고, 초반엔 조금 낯가리다가도 같이 뭔가 만들고 있으면 말이 나와요.",
+              "conversationHooks": [
+                "플리 한 곡",
+                "같이 만들기"
+              ]
+            },
+            "coach": {
+              "anchor": "한 곡씩 바꿔 들어요",
+              "opener": "한 곡 바꿔 듣는다면 먼저 어떤 노래 꺼내고 싶어요?",
+              "reply": "요즘 가장 먼저 재생한 곡이나 이유 없이 자꾸 듣게 되는 한 곡을 떠올려 보세요. 답한 뒤엔 “그 곡은 언제 듣기 좋아해요?” 하고 물어보면 자연스러워요."
+            }
+          },
+          "findings": [
+            {
+              "sectionId": "conversation",
+              "reasonCode": "unsupported",
+              "correction": "‘재밌을 것 같아요’는 근거 없음. 플리 한 곡씩 바꿔듣기로만 쓰기"
+            }
+          ]
+        },
+        {
+          "hash": "03a523440fb339872f0d3f6ebf60a5c99747ea803a39a27a7b3aee2bb24d017c",
+          "stage": "recheck",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1349,
+          "output": 14,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0035825,
+          "ms": 965,
+          "settled": 8,
+          "answer": {
+            "findings": []
+          }
+        }
+      ],
+      "editorial": {
+        "verdict": "말투 회복",
+        "copy": "한 곡을 바꿔 듣자는 제안이 살아 있고 처음 낯을 가리는 모습도 잘 보여요. 3.12의 장난스러운 말끝은 조금 줄었어요.",
+        "coach": "곡을 고르는 질문이 가볍고 구체적이에요. 공개 질문도 비슷해 둘 중 하나는 노래를 듣는 상황을 물어보면 더 좋겠습니다."
+      }
+    },
+    {
+      "number": 5,
+      "label": "집에서 게임",
+      "answers": [
+        "게임이요",
+        "각자 딴 거 해도 안 어색한 사이",
+        "겜 말고 맛집도 ㅇㅋ"
+      ],
+      "choices": {
+        "first_date": [
+          "식사하며 대화"
+        ],
+        "relationship_goal": [
+          "천천히 알아가는 연애"
+        ]
+      },
+      "visibleChoices": [
+        "식사하며 대화",
+        "천천히 알아가는 연애"
+      ],
+      "sourceSHA256": "01e26a8dfc20fe82f87d6dc21b23b507aa560024d2043eda2eace0a5d2d79820",
+      "served": {
+        "headline": "게임 얘기하다가 맛집으로",
+        "summary": "처음엔 식사하며 천천히 알아가고, 같이 있어도 각자 편한 시간이 어색하지 않은 쪽에 가까워요.",
+        "answers": [
+          "게임 이야기부터 시작해도 좋고, 맛집 얘기도 자연스럽게 받아요.",
+          "각자 딴 걸 해도 어색하지 않은 사이가 편해요. 처음엔 식사하면서 천천히 알아가고 싶어요.",
+          "요즘 기억에 남는 맛집 하나만 꼽자면 어디예요?"
+        ]
+      },
+      "repaired": false,
+      "usage": {
+        "n": 2,
+        "input": 3236,
+        "output": 338,
+        "cached": 0,
+        "ms": 6353,
+        "settled": 27,
+        "usd": 0.01316,
+        "krw": 26.0568
+      },
+      "defaultTip": null,
+      "privateCoach": {
+        "anchor": "맛집 얘기",
+        "opener": "맛집 얘기 좋네요, 최근에 다시 가고 싶은 곳도 있어요?",
+        "reply": "분위기보다 메뉴가 먼저 떠오르는지, 같이 간 사람이 기억나는지만 골라도 답하기 쉬워요. 이어서 “요즘은 어떤 메뉴 좋아하세요?” 하고 물어보세요."
+      },
+      "phraseCount": 0,
+      "controlPhrase": "각자 딴 거 해도 안 어색한 사이",
+      "calls": [
+        {
+          "hash": "f16aaf8606db88d58ca9b084db6a84210dbd7237f8b255f5aa3d852932eb878a",
+          "stage": "profile",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1863,
+          "output": 324,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0095175,
+          "ms": 5313,
+          "settled": 19,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:conversation",
+              "quote": "맛집"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "게임 이야기부터 시작해도 좋고, 맛집 얘기도 자연스럽게 받아요.",
+                      "sourceIds": [
+                        "answer:daily_life",
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "각자 딴 걸 해도 어색하지 않은 사이가 편해요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    },
+                    {
+                      "text": "처음엔 식사하면서 천천히 알아가고 싶어요.",
+                      "sourceIds": [
+                        "choice:first_date:2",
+                        "choice:relationship_goal:1"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "요즘 기억에 남는 맛집 하나만 꼽자면 어디예요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "게임 얘기하다가 맛집으로",
+              "summary": "처음엔 식사하며 천천히 알아가고, 같이 있어도 각자 편한 시간이 어색하지 않은 쪽에 가까워요.",
+              "conversationHooks": [
+                "게임",
+                "맛집"
+              ]
+            },
+            "coach": {
+              "anchor": "맛집 얘기",
+              "opener": "맛집 얘기 좋네요, 최근에 다시 가고 싶은 곳도 있어요?",
+              "reply": "분위기보다 메뉴가 먼저 떠오르는지, 같이 간 사람이 기억나는지만 골라도 답하기 쉬워요. 이어서 “요즘은 어떤 메뉴 좋아하세요?” 하고 물어보세요."
+            }
+          }
+        },
+        {
+          "hash": "ec1eebb5ed9d83e137392b3d51043f9d26cac0d4b9f11e2d4d18538277b27ae5",
+          "stage": "profileCheck",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1373,
+          "output": 14,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0036425,
+          "ms": 1040,
+          "settled": 8,
+          "answer": {
+            "findings": []
+          }
+        }
+      ],
+      "editorial": {
+        "verdict": "기존 강점 우세",
+        "copy": "제목이 가볍고 답하기 쉬워졌어요. 3.12의 ‘각자 딴 거 해도 안 어색한 사이’가 이 사람의 관계관을 더 잘 보여줍니다. 일상 답이 대화 소재와 겹쳐요.",
+        "coach": "맛집에 다시 가고 싶은 이유는 무난하지만 공개 질문과 비슷해요. 각자의 시간을 어떻게 보내는지 물으면 이 사람에게 더 잘 어울립니다."
+      }
+    },
+    {
+      "number": 6,
+      "label": "이미 잘 쓴 사람",
+      "answers": [
+        "토요일 아침엔 빵집에 가요. 집에 오는 길에 바게트 끝을 꼭 뜯어 먹어요.",
+        "헤어지고 나서 아까 그 말이 웃겼다고 연락이 오면 그때 좀 가까워진 것 같아요.",
+        "각자 동네에서 여기 하나는 없어지면 안 된다 싶은 가게 얘기요."
+      ],
+      "visibleChoices": [],
+      "sourceSHA256": "916f5e8435151e439b07a362454cf476153140a31694e93d13758e3fb26fcff0",
+      "served": {
+        "headline": "바게트 끝은 집 가는 길에",
+        "summary": "헤어진 뒤에야 웃음이 다시 도착하는 순간, 마음의 거리가 조금 줄어드는 쪽에 가까워요.",
+        "answers": [
+          "토요일 아침엔 빵집에 가요. 집에 오는 길엔 바게트 끝을 꼭 뜯어 먹어요.",
+          "헤어지고 나서 아까 그 말이 웃겼다고 연락이 오면, 그때 좀 가까워진 것 같아요.",
+          "각자 동네에서 여기 하나는 없어지면 안 된다 싶은 가게 얘기도 해요. 동네에 그런 곳 있으세요?"
+        ]
+      },
+      "repaired": true,
+      "usage": {
+        "n": 4,
+        "input": 6800,
+        "output": 732,
+        "cached": 0,
+        "ms": 12496,
+        "settled": 58,
+        "usd": 0.02798,
+        "krw": 55.400400000000005
+      },
+      "defaultTip": null,
+      "privateCoach": {
+        "anchor": "바게트 끝",
+        "opener": "집에 오기 전에 바게트 끝부터 뜯게 되는 이유가 있어요?",
+        "reply": "그날 빵집에서 주로 고르는 빵이나 집까지 못 참고 한입 먹게 되는 순간을 떠올려 보세요. 그리고 “동네 빵집 자주 가세요?” 하고 가볍게 물어보세요."
+      },
+      "phraseCount": 2,
+      "controlPhrase": "바게트 끝",
+      "calls": [
+        {
+          "hash": "0c7c7fe725cac4c29e8c1418dd6ee4aef6d44167a3a7e4bd41349a74bb95ff4e",
+          "stage": "profile",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1851,
+          "output": 334,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0096375,
+          "ms": 4635,
+          "settled": 20,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:daily_life",
+              "quote": "바게트 끝"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "토요일 아침엔 빵집에 가요. 집에 오는 길엔 바게트 끝을 꼭 뜯어 먹어요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "헤어지고 나서 아까 그 말이 웃겼다고 연락이 오면, 그때 좀 가까워진 것 같아요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "각자 동네에서 여기 하나는 없어지면 안 된다 싶은 가게 얘기 좋아해요. 동네에 그런 곳 있으세요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "바게트 끝은 집 가는 길에",
+              "summary": "헤어진 뒤에야 웃음이 다시 도착하는 순간, 마음의 거리가 조금 줄어드는 쪽에 가까워요.",
+              "conversationHooks": [
+                "바게트 끝",
+                "동네 가게"
+              ]
+            },
+            "coach": {
+              "anchor": "바게트 끝",
+              "opener": "집에 오기 전에 바게트 끝부터 뜯게 되는 이유가 있어요?",
+              "reply": "그날 빵집에서 주로 고르는 빵이나 집까지 못 참고 한입 먹게 되는 순간을 떠올려 보세요. 그리고 “동네 빵집 자주 가세요?” 하고 가볍게 물어보세요."
+            }
+          }
+        },
+        {
+          "hash": "c27aba381506be3bca8b32190b412a2a3dc1fb18b8a76c5082a5a060f0e3d29a",
+          "stage": "profileCheck",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1367,
+          "output": 50,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0041675,
+          "ms": 1747,
+          "settled": 9,
+          "answer": {
+            "findings": [
+              {
+                "sectionId": "conversation",
+                "reasonCode": "unsupported",
+                "correction": "원문은 대화 소재 제시만 있음. ‘좋아해요’ 선호 추가 삭제"
+              }
+            ]
+          }
+        },
+        {
+          "hash": "be3e9a3194a966f6d7f1bb99acf89c69cb22ef435e4f293a133f34b9794185e8",
+          "stage": "repair",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 2215,
+          "output": 334,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0105475,
+          "ms": 5075,
+          "settled": 21,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:daily_life",
+              "quote": "바게트 끝"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "토요일 아침엔 빵집에 가요. 집에 오는 길엔 바게트 끝을 꼭 뜯어 먹어요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "헤어지고 나서 아까 그 말이 웃겼다고 연락이 오면, 그때 좀 가까워진 것 같아요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "각자 동네에서 여기 하나는 없어지면 안 된다 싶은 가게 얘기도 해요. 동네에 그런 곳 있으세요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "집 가는 길의 바게트 끝",
+              "summary": "토요일 아침엔 빵집에 들르고, 헤어진 뒤 웃음이 다시 도착하는 순간을 또렷하게 기억해요.",
+              "conversationHooks": [
+                "바게트 끝",
+                "동네 가게"
+              ]
+            },
+            "coach": {
+              "anchor": "바게트 끝",
+              "opener": "집에 오기 전에 바게트 끝부터 뜯게 되는 이유가 있어요?",
+              "reply": "그날 손에 들린 빵 냄새나 가장 먼저 뜯게 되는 부분을 떠올려 답하면 쉬워요. 이어서 “동네에서 자주 가는 빵집 있으세요?” 하고 물어보세요."
+            }
+          },
+          "findings": [
+            {
+              "sectionId": "conversation",
+              "reasonCode": "unsupported",
+              "correction": "원문은 대화 소재 제시만 있음. ‘좋아해요’ 선호 추가 삭제"
+            }
+          ]
+        },
+        {
+          "hash": "dc47c1c97d625d85fdde224c45f5aae6fba0c36b43672bcd7ebdce804befac91",
+          "stage": "recheck",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1367,
+          "output": 14,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0036275,
+          "ms": 1039,
+          "settled": 8,
+          "answer": {
+            "findings": []
+          }
+        }
+      ],
+      "editorial": {
+        "verdict": "장단점 혼재",
+        "copy": "3.13의 갑작스러운 바게트 질문 대신 동네 가게로 대화를 이어갑니다. ‘웃음이 다시 도착하는 순간’은 꾸민 느낌이 강하고, 제목도 3.12의 구체적인 행동이 더 생생해요.",
+        "coach": "바게트 끝을 왜 먼저 먹는지 묻는 게 개인적이고 좋아요. ‘못 참고’ 먹었다는 동기는 확인되지 않았으니 말하고 싶은 이유를 직접 고르게 하는 편이 낫습니다."
+      }
+    },
+    {
+      "number": 7,
+      "label": "불규칙한 생활",
+      "answers": [
+        "교대라 퇴근이 아침일 때도 있어요. 그땐 국밥 먹고 자요.",
+        "일정 미리 맞추고 만나면 편해요. 당일 약속은 어려워요.",
+        "쉬는 날 서로 뭐 하는지"
+      ],
+      "choices": {
+        "planning": [
+          "며칠 전에 정하기"
+        ],
+        "contact": [
+          "여유 생길 때 모아서"
+        ]
+      },
+      "visibleChoices": [],
+      "sourceSHA256": "dca854391b7e73618518d7ab4e8f385be021aed0cbaceb9ae9c53b29eb38ece0",
+      "served": {
+        "headline": "아침 퇴근 뒤 국밥 한 그릇",
+        "summary": "미리 약속을 맞춰 편하게 만나고, 쉬는 날을 어떻게 보내는지 자연스럽게 나누고 싶어요.",
+        "answers": [
+          "교대 근무라 퇴근이 아침일 때도 있어요. 그럴 땐 국밥 한 그릇 먹고 잠들어요.",
+          "만날 땐 미리 일정을 맞춰두면 한결 편해요. 당일 약속은 어려워요.",
+          "쉬는 날 서로 뭐 하는지 이야기해요. 쉬는 날엔 뭐 하세요?"
+        ]
+      },
+      "repaired": true,
+      "usage": {
+        "n": 4,
+        "input": 6758,
+        "output": 779,
+        "cached": 0,
+        "ms": 13289,
+        "settled": 59,
+        "usd": 0.02858,
+        "krw": 56.5884
+      },
+      "defaultTip": "쉬는 날 눈을 뜨면 맨 먼저 하는 일부터 얘기해 보세요. “알람 없이 푹 자는 쪽이에요, 아침부터 나가는 쪽이에요?” 하고 물어봐도 좋아요.",
+      "privateCoach": null,
+      "phraseCount": 0,
+      "controlPhrase": "국밥 먹고 자요",
+      "calls": [
+        {
+          "hash": "81ba164553a31acae5f97c46931175f2f6f17908ec79d4052cf293bb0df91127",
+          "stage": "profile",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1830,
+          "output": 354,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.009885,
+          "ms": 5441,
+          "settled": 20,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:daily_life",
+              "quote": "국밥 먹고 자요"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "교대 근무라 퇴근이 아침일 때도 있어요. 그럴 땐 국밥 한 그릇 먹고 잠들어요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "만날 땐 미리 일정을 맞춰두면 한결 편해요. 당일 약속은 어려워요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "쉬는 날엔 서로 뭐 하면서 보내는지 듣는 얘기가 좋아요.",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    },
+                    {
+                      "text": "쉬는 날엔 주로 뭐 하세요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "아침 퇴근 뒤 국밥 한 그릇",
+              "summary": "미리 약속을 맞춰 편하게 만나고, 쉬는 날을 어떻게 보내는지 자연스럽게 나누고 싶어요.",
+              "conversationHooks": [
+                "국밥",
+                "쉬는 날"
+              ]
+            },
+            "coach": {
+              "anchor": "국밥 한 그릇",
+              "opener": "아침 퇴근하고 먹는 국밥, 메뉴도 그날그날 달라져요?",
+              "reply": "늘 먹는 메뉴가 있는지, 유독 생각나는 조합이 있는지부터 떠올려 보세요. 답한 뒤엔 “쉬는 날 첫 끼는 뭐 드세요?” 하고 건네도 좋아요."
+            }
+          }
+        },
+        {
+          "hash": "583326e8c0ec617ac7c8c207c710f37f5e2cd5c1166bf7d23b64b07001e1bc01",
+          "stage": "profileCheck",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1363,
+          "output": 52,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0041875,
+          "ms": 1704,
+          "settled": 9,
+          "answer": {
+            "findings": [
+              {
+                "sectionId": "conversation",
+                "reasonCode": "unsupported",
+                "correction": "원문은 대화 소재만 있음. ‘듣는 얘기가 좋아요’ 선호 추가됨"
+              }
+            ]
+          }
+        },
+        {
+          "hash": "5fab5006df8e211d2542049a67398e4f29a5716733f7bf1a8482cd7594f096aa",
+          "stage": "repair",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 2211,
+          "output": 324,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0103875,
+          "ms": 4556,
+          "settled": 21,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:daily_life",
+              "quote": "국밥 먹고 자요"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "교대라 퇴근이 아침일 때도 있어요. 그땐 국밥 먹고 자요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "일정 미리 맞추고 만나면 편해요. 당일 약속은 어려워요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "쉬는 날 서로 뭐 하는지 이야기해요.",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    },
+                    {
+                      "text": "쉬는 날엔 뭐 하세요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "아침 퇴근 뒤엔 국밥",
+              "summary": "미리 일정을 맞춰 만나면 편하고, 당일 약속보단 쉬는 날 이야기를 나누는 쪽에 가까워요.",
+              "conversationHooks": [
+                "국밥",
+                "쉬는 날"
+              ]
+            },
+            "coach": {
+              "anchor": "국밥 먹고 자요",
+              "opener": "아침 퇴근하고 먹는 국밥, 주로 어떤 걸 드세요?",
+              "reply": "맑은지 얼큰한지처럼 바로 떠오르는 한 가지부터 답하면 편해요. 이어서 “쉬는 날엔 보통 뭐 하세요?” 하고 같은 흐름으로 건네 보세요."
+            }
+          },
+          "findings": [
+            {
+              "sectionId": "conversation",
+              "reasonCode": "unsupported",
+              "correction": "원문은 대화 소재만 있음. ‘듣는 얘기가 좋아요’ 선호 추가됨"
+            }
+          ]
+        },
+        {
+          "hash": "789f0cb85bb2ebdce1ce25971da245b55aad121fba82c20714739ae55f3cdce0",
+          "stage": "recheck",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1354,
+          "output": 49,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.00412,
+          "ms": 1588,
+          "settled": 9,
+          "answer": {
+            "findings": [
+              {
+                "sectionId": "coach",
+                "reasonCode": "unsupported",
+                "correction": "원문에 메뉴가 달라진다는 근거 없음. 메뉴 질문은 추측 전제"
+              }
+            ]
+          }
+        }
+      ],
+      "editorial": {
+        "verdict": "조건 보존",
+        "copy": "교대 근무라는 맥락과 당일 약속이 어렵다는 점을 모두 살렸어요. 3.12는 교대 근무라는 말이 빠졌고 3.13은 원문 복제로 보류됐습니다.",
+        "coach": "메뉴가 바뀌는지 묻는 질문을 검수 모델이 추정으로 보고 제외했어요. 질문으로도 읽을 수 있어 보수적인 판정입니다. 휴일에 관한 기본 팁을 제공합니다."
+      }
+    },
+    {
+      "number": 8,
+      "label": "분명한 선",
+      "answers": [
+        "산책. 비 오면 패스",
+        "술 안 마셔요. 술자리도 안 가요. 밥 먹으면서 얘기하는 게 좋아요.",
+        "요리 망한 썰 ㅋㅋ 저는 지난번에 파스타를 죽으로 만들었어요"
+      ],
+      "visibleChoices": [],
+      "sourceSHA256": "f136c9c4f10c621c58aa65f455c6c8e15eddda80822a58bbb10a8a0ffd61ad16",
+      "served": {
+        "headline": "파스타를 죽으로 만든 날",
+        "summary": "비 오면 산책은 패스하고, 밥 먹으면서 이야기하는 쪽이 잘 맞아요.",
+        "answers": [
+          "산책은 하고, 비가 오면 패스해요.",
+          "술은 안 마시고 술자리도 안 가요. 밥 먹으면서 이야기 나누는 쪽이 더 좋아요.",
+          "지난번엔 파스타를 만들다가 죽이 됐어요. 요리하다 제일 크게 망해본 메뉴, 하나씩 있나요?"
+        ]
+      },
+      "repaired": true,
+      "usage": {
+        "n": 4,
+        "input": 6726,
+        "output": 746,
+        "cached": 0,
+        "ms": 12784,
+        "settled": 57,
+        "usd": 0.028005,
+        "krw": 55.4499
+      },
+      "defaultTip": null,
+      "privateCoach": {
+        "anchor": "파스타를 만들다가 죽",
+        "opener": "그날 파스타는 어떻게 하다가 죽이 된 거예요?",
+        "reply": "면부터 소스까지 뭐가 먼저 꼬였는지만 떠올려도 답하기 쉬워요. 답한 뒤엔 “요리하다 제일 당황했던 메뉴 있어요?” 하고 이어가 보세요."
+      },
+      "phraseCount": 0,
+      "controlPhrase": "파스타를 죽으로 만들었어요",
+      "calls": [
+        {
+          "hash": "f2d940523628219dcd2f5133294c0aefe018c85549665858f0f54a4c61c941a0",
+          "stage": "profile",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1829,
+          "output": 322,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0094025,
+          "ms": 5478,
+          "settled": 19,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:conversation",
+              "quote": "파스타를 죽으로"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "산책은 좋아하지만, 비 오는 날은 그냥 지나쳐요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "술은 안 마시고 술자리도 안 가요. 밥 먹으면서 이야기 나누는 쪽이 더 좋아요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "지난번엔 파스타를 만들다가 죽이 됐어요.",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    },
+                    {
+                      "text": "요리하다 제일 크게 망해본 메뉴, 하나씩 있나요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "파스타를 죽으로 만든 날",
+              "summary": "비 오는 날은 산책을 쉬어 가고, 술자리보다 밥 먹으며 이야기 나누는 시간이 더 잘 맞아요.",
+              "conversationHooks": [
+                "산책",
+                "요리 망한 썰"
+              ]
+            },
+            "coach": {
+              "anchor": "파스타를 만들다가 죽",
+              "opener": "그날 파스타는 어떻게 하다가 죽이 된 거예요?",
+              "reply": "면부터 소스까지 뭐가 먼저 꼬였는지만 떠올려도 답하기 쉬워요. 답한 뒤엔 “요리하다 제일 당황했던 메뉴 있어요?” 하고 이어가 보세요."
+            }
+          }
+        },
+        {
+          "hash": "fb494e44157c12f4b6b13a371f092721ac6b34c053e3ef8092d813e939779450",
+          "stage": "profileCheck",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1334,
+          "output": 95,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.00476,
+          "ms": 2043,
+          "settled": 10,
+          "answer": {
+            "findings": [
+              {
+                "sectionId": "daily_life",
+                "reasonCode": "meaning_changed",
+                "correction": "‘패스’는 산책을 거름. ‘그냥 지나쳐요’로 뜻이 달라짐"
+              },
+              {
+                "sectionId": "summary",
+                "reasonCode": "meaning_changed",
+                "correction": "원문은 비 오면 산책을 패스. ‘쉬어 간다’는 강도가 약해짐"
+              }
+            ]
+          }
+        },
+        {
+          "hash": "4b75218c8f80fc0b76184f05b1c85b85c7d42a4c07333e52c7045b999c0fab65",
+          "stage": "repair",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 2235,
+          "output": 315,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0103125,
+          "ms": 4387,
+          "settled": 21,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:conversation",
+              "quote": "파스타를 죽으로"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "산책은 하고, 비가 오면 패스해요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "술은 안 마시고 술자리도 안 가요. 밥 먹으면서 이야기하는 게 좋아요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "지난번엔 파스타를 만들다가 죽이 됐어요.",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    },
+                    {
+                      "text": "요리하다 제일 크게 망한 메뉴, 있나요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "파스타가 죽이 된 날",
+              "summary": "비 오면 산책은 패스하고, 술자리보다 밥 먹으면서 이야기하는 쪽이 잘 맞아요.",
+              "conversationHooks": [
+                "산책",
+                "요리 망한 썰"
+              ]
+            },
+            "coach": {
+              "anchor": "파스타를 만들다가 죽",
+              "opener": "그 파스타는 어느 순간부터 죽이 되기 시작한 거예요?",
+              "reply": "면이 퍼졌는지, 물이 많았는지처럼 떠오르는 한 장면만 말해도 충분해요. 그리고 “요리하다 제일 당황했던 메뉴 있어요?” 하고 이어가 보세요."
+            }
+          },
+          "findings": [
+            {
+              "sectionId": "daily_life",
+              "reasonCode": "meaning_changed",
+              "correction": "‘패스’는 산책을 거름. ‘그냥 지나쳐요’로 뜻이 달라짐"
+            },
+            {
+              "sectionId": "summary",
+              "reasonCode": "meaning_changed",
+              "correction": "원문은 비 오면 산책을 패스. ‘쉬어 간다’는 강도가 약해짐"
+            }
+          ]
+        },
+        {
+          "hash": "aa44042439befdd6d659b383fe0318a1d76393e41fab402452f4e6fc8cc55b69",
+          "stage": "recheck",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1328,
+          "output": 14,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.00353,
+          "ms": 876,
+          "settled": 7,
+          "answer": {
+            "findings": []
+          }
+        }
+      ],
+      "editorial": {
+        "verdict": "코칭 개선",
+        "copy": "파스타를 죽으로 만든 반전은 살리고, 3.13의 같은 문장 세 번 반복과 술자리 선호로 오해할 표현을 덜었습니다. 마지막 질문의 ‘하나씩 있나요’는 여러 사람에게 묻는 말투예요.",
+        "coach": "상대의 실패담보다 이 파스타의 뒷이야기를 먼저 묻는 점이 좋아요. 면을 넣는 시점을 놓쳤다는 가상 답변을 따라 할 필요도 없어졌어요."
+      },
+      "earlierRecheck": {
+        "call": {
+          "hash": "4a66df4be654c086161790e5888cb8a3a58fd6423a30f09f51668f77c43cb7e3",
+          "stage": "recheck",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1332,
+          "output": 14,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.00354,
+          "ms": 939,
+          "settled": 8,
+          "answer": {
+            "findings": []
+          }
+        },
+        "result": "pass",
+        "story": {
+          "version": 3,
+          "headline": "파스타를 죽으로 만든 날",
+          "summary": "비 오면 산책은 패스하고, 술자리보다 밥 먹으면서 이야기하는 쪽이 잘 맞아요.",
+          "sections": [
+            {
+              "id": "daily_life",
+              "questionId": "daily_life_v1",
+              "questionVersion": 1,
+              "question": "퇴근 후에는 어떻게 보내세요?",
+              "answer": "산책은 하고, 비가 오면 패스해요."
+            },
+            {
+              "id": "getting_closer",
+              "questionId": "getting_closer_v1",
+              "questionVersion": 1,
+              "question": "어떤 만남에서 편해지나요?",
+              "answer": "술은 안 마시고 술자리도 안 가요. 밥 먹으면서 이야기 나누는 쪽이 더 좋아요."
+            },
+            {
+              "id": "conversation",
+              "questionId": "conversation_v1",
+              "questionVersion": 1,
+              "question": "만나면 어떤 이야기를 나누고 싶나요?",
+              "answer": "지난번엔 파스타를 만들다가 죽이 됐어요. 요리하다 제일 크게 망해본 메뉴, 하나씩 있나요?"
+            }
+          ],
+          "conversationHooks": [
+            "산책",
+            "요리 망한 썰"
+          ],
+          "publishedRevision": 0
+        },
+        "privateCoach": {
+          "anchor": "파스타를 만들다가 죽",
+          "opener": "그날 파스타는 어떻게 하다가 죽이 된 거예요?",
+          "reply": "면부터 소스까지 뭐가 먼저 꼬였는지만 떠올려도 답하기 쉬워요. 답한 뒤엔 “요리하다 제일 당황했던 메뉴 있어요?” 하고 이어가 보세요."
+        }
+      }
+    },
+    {
+      "number": 9,
+      "label": "딱 한 번 해본 일",
+      "answers": [
+        "지난주에 친구 따라 야구장 처음 가봤는데 경기는 잘 모르겠고 응원가만 아직도 생각나요",
+        "말 끊지 않고 들어줄 때",
+        "한 번 들으면 안 잊히는 노래 있잖아요 그런 거"
+      ],
+      "visibleChoices": [],
+      "sourceSHA256": "513c483cfb1526e2172dab3be3b317446e17b6b17d75a3313212b7554a3f503a",
+      "served": {
+        "headline": "경기보다 응원가가 남은 첫 야구장",
+        "summary": "처음 가본 야구장에서 응원가가 오래 남았고, 쉽게 잊히지 않는 노래 이야기를 꺼내요.",
+        "answers": [
+          "지난주에 친구 따라 처음 야구장에 갔어요. 경기보다 응원가가 더 오래 남았어요.",
+          "말을 끊지 않고 들어주는 순간이요.",
+          "한 번 들으면 안 잊히는 노래 있잖아요. 요즘 머릿속에 맴도는 노래 있으세요?"
+        ]
+      },
+      "repaired": true,
+      "usage": {
+        "n": 4,
+        "input": 6768,
+        "output": 796,
+        "cached": 0,
+        "ms": 13632,
+        "settled": 60,
+        "usd": 0.02886,
+        "krw": 57.1428
+      },
+      "defaultTip": null,
+      "privateCoach": {
+        "anchor": "응원가가 더 오래 남았어요",
+        "opener": "야구장 처음 갔을 때, 제일 먼저 꽂힌 응원가는 뭐였어요?",
+        "reply": "가사 한 줄이나 그때 분위기부터 떠올리면 답하기 쉬워요. 답한 뒤엔 “한 번 들으면 안 잊히는 노래 있으세요?” 하고 이어가 보세요."
+      },
+      "phraseCount": 0,
+      "controlPhrase": "응원가만 아직도 생각나요",
+      "calls": [
+        {
+          "hash": "73046901a2536ae708acd000d8a98cbacb63cdd6360cf8c34669d9dc041f4d59",
+          "stage": "profile",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1825,
+          "output": 350,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0098125,
+          "ms": 6017,
+          "settled": 20,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:daily_life",
+              "quote": "응원가"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "지난주에 친구 따라 처음 야구장에 갔어요. 경기보다 응원가가 더 오래 남았어요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "말을 끊지 않고 들어주는 순간에 마음이 조금 놓여요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "한 번 들으면 안 잊히는 노래 이야기, 은근 오래 하게 되더라고요.",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    },
+                    {
+                      "text": "요즘 머릿속에 맴도는 노래 있으세요?",
+                      "sourceIds": [
+                        "answer:conversation",
+                        "answer:daily_life"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "경기보다 응원가가 남은 첫 야구장",
+              "summary": "처음 가본 야구장의 응원가처럼, 오래 남는 한 곡 이야기를 자연스럽게 꺼내는 편이에요.",
+              "conversationHooks": [
+                "응원가",
+                "안 잊히는 노래"
+              ]
+            },
+            "coach": {
+              "anchor": "응원가가 더 오래 남았어요",
+              "opener": "야구장 처음 갔을 때, 제일 먼저 꽂힌 응원가는 뭐였어요?",
+              "reply": "가사 한 줄이나 그때 분위기부터 떠올리면 답하기 쉬워요. 답한 뒤엔 “한 번 들으면 안 잊히는 노래 있으세요?” 하고 이어가 보세요."
+            }
+          }
+        },
+        {
+          "hash": "a26041471e8c97aa659d45ae70b2bb65183c1c8af0df35b939fd3605c93d60b8",
+          "stage": "profileCheck",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1358,
+          "output": 83,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.00464,
+          "ms": 2025,
+          "settled": 10,
+          "answer": {
+            "findings": [
+              {
+                "sectionId": "conversation",
+                "reasonCode": "unsupported",
+                "correction": "원문엔 오래 한다는 빈도·경험 없음. 노래 이야기만 언급"
+              },
+              {
+                "sectionId": "summary",
+                "reasonCode": "unsupported",
+                "correction": "원문엔 자연스럽게 꺼내는 편이라는 습관·성향 근거 없음"
+              }
+            ]
+          }
+        },
+        {
+          "hash": "d65ed779145952599b76ee86226b14b6c60cb5c5761fb0df2ae0ae8575ebd053",
+          "stage": "repair",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 2238,
+          "output": 349,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.01083,
+          "ms": 4557,
+          "settled": 22,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:daily_life",
+              "quote": "응원가만 아직도"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "지난주에 친구 따라 처음 야구장에 갔어요. 경기는 잘 모르겠는데 응원가가 아직도 남아 있어요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "말 끊지 않고 들어줄 때 마음이 조금 놓여요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "한 번 들으면 안 잊히는 노래 있잖아요. 그런 이야기 좋아해요.",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    },
+                    {
+                      "text": "요즘 머릿속에 맴도는 노래 있으세요?",
+                      "sourceIds": [
+                        "answer:conversation",
+                        "answer:daily_life"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "경기보다 응원가가 남은 첫 야구장",
+              "summary": "처음 가본 야구장에서 응원가가 오래 남았고, 쉽게 잊히지 않는 노래 이야기를 꺼내요.",
+              "conversationHooks": [
+                "응원가",
+                "안 잊히는 노래"
+              ]
+            },
+            "coach": {
+              "anchor": "응원가",
+              "opener": "야구장 다녀온 뒤에 제일 오래 남은 응원가는 뭐였어요?",
+              "reply": "가사 한 줄이나 멜로디 느낌처럼 바로 떠오르는 조각만 말해도 충분해요. 그리고 “한 번 들으면 안 잊히는 노래 있으세요?” 하고 이어가 보세요."
+            }
+          },
+          "findings": [
+            {
+              "sectionId": "conversation",
+              "reasonCode": "unsupported",
+              "correction": "원문엔 오래 한다는 빈도·경험 없음. 노래 이야기만 언급"
+            },
+            {
+              "sectionId": "summary",
+              "reasonCode": "unsupported",
+              "correction": "원문엔 자연스럽게 꺼내는 편이라는 습관·성향 근거 없음"
+            }
+          ]
+        },
+        {
+          "hash": "56266cdbadcae6040e2af86bc25f87ee94b13015898f3a90233a8ff7a191b57c",
+          "stage": "recheck",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1347,
+          "output": 14,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0035775,
+          "ms": 1033,
+          "settled": 8,
+          "answer": {
+            "findings": []
+          }
+        }
+      ],
+      "editorial": {
+        "verdict": "코칭 개선",
+        "copy": "3.13에서 세 번 반복한 문장을 덜고 경기와 응원가의 대비를 되살렸어요. 처음 이야기한 조건에 감정을 덧붙이지 않았습니다. 경기를 잘 모른다는 원래 말맛은 3.12가 더 잘 살렸어요.",
+        "coach": "첫마디가 문법적으로 자연스럽고, 제목을 기억하지 못해도 분위기를 얘기할 수 있어요. ‘제일 먼저’는 여전히 기억에 부담을 줄 수 있습니다."
+      },
+      "earlierRecheck": {
+        "call": {
+          "hash": "ffe658d6c6d5c6c93a7bbce5091a2621529a6f7bb850abe39d25c0727bb1c47a",
+          "stage": "recheck",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1358,
+          "output": 82,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.004625,
+          "ms": 2135,
+          "settled": 10,
+          "answer": {
+            "findings": [
+              {
+                "sectionId": "conversation",
+                "reasonCode": "unsupported",
+                "correction": "원문엔 노래 이야기를 좋아한다는 선호는 없음. 해당 표현 삭제"
+              },
+              {
+                "sectionId": "getting_closer",
+                "reasonCode": "unsupported",
+                "correction": "원문은 조건만 있음. 마음이 놓인다는 감정 추가는 근거 없음"
+              }
+            ]
+          }
+        },
+        "result": "grounding_failed",
+        "story": null,
+        "privateCoach": null
+      }
+    },
+    {
+      "number": 10,
+      "label": "무성의한 답과 선택지",
+      "answers": [
+        "그냥요",
+        "몰겠음",
+        "암거나"
+      ],
+      "choices": {
+        "rhythm": [
+          "동네 돌아보기"
+        ],
+        "first_date": [
+          "함께 걷기"
+        ],
+        "topics": [
+          "음식"
+        ],
+        "care": [
+          "이야기 들어주기"
+        ],
+        "relationship_goal": [
+          "천천히 알아가는 연애"
+        ]
+      },
+      "visibleChoices": [
+        "동네 돌아보기",
+        "함께 걷기",
+        "음식",
+        "천천히 알아가는 연애",
+        "이야기 들어주기"
+      ],
+      "sourceSHA256": "9527938ae8916eff4904adf922a6056070699628d4485d87135b6dfd901882b3",
+      "served": {
+        "headline": "같이 걷다 보면 나올 이야기",
+        "summary": "바쁜 날엔 이야기를 들어주는 배려가 편하고, 처음엔 가볍게 걸으며 서로를 알아가고 싶어요.",
+        "answers": [
+          "퇴근하고 시간이 생기면 동네를 한번 돌아봐요.",
+          "처음 만날 땐 같이 걷는 자리가 편하고, 천천히 알아가고 싶어요.",
+          "음식 이야기로 시작해도 좋겠네요. 요즘 자주 생각나는 메뉴 있으세요?"
+        ]
+      },
+      "repaired": false,
+      "usage": {
+        "n": 2,
+        "input": 3071,
+        "output": 322,
+        "cached": 0,
+        "ms": 7229,
+        "settled": 26,
+        "usd": 0.0125075,
+        "krw": 24.76485
+      },
+      "defaultTip": null,
+      "privateCoach": {
+        "anchor": "동네를 한번 돌아봐요",
+        "opener": "동네를 걷다가 괜히 발길이 가는 곳도 있나요?",
+        "reply": "가게나 골목처럼 바로 떠오르는 한 곳만 말해도 자연스러워요. 이어서 “걷기 좋은 동네 좋아하세요?” 하고 물어보세요."
+      },
+      "phraseCount": 0,
+      "controlPhrase": "동네 돌아보기",
+      "calls": [
+        {
+          "hash": "a7c252bf5027d52837a2f4e62d4433c9ae53ec21675c02ac99af488347c63297",
+          "stage": "profile",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1791,
+          "output": 308,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.0090975,
+          "ms": 6168,
+          "settled": 19,
+          "answer": {
+            "discovery": {
+              "sourceId": "choice:rhythm:4",
+              "quote": "동네 돌아보기"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "퇴근하고 시간이 생기면 동네를 한번 돌아봐요.",
+                      "sourceIds": [
+                        "choice:rhythm:4"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "처음 만날 땐 같이 걷는 자리가 편하고, 천천히 알아가고 싶어요.",
+                      "sourceIds": [
+                        "choice:first_date:1",
+                        "choice:relationship_goal:1"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "음식 이야기로 시작해도 좋겠네요. 요즘 자주 생각나는 메뉴 있으세요?",
+                      "sourceIds": [
+                        "choice:topics:2"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "같이 걷다 보면 나올 이야기",
+              "summary": "바쁜 날엔 이야기를 들어주는 배려가 편하고, 처음엔 가볍게 걸으며 서로를 알아가고 싶어요.",
+              "conversationHooks": [
+                "동네 산책",
+                "음식 이야기"
+              ]
+            },
+            "coach": {
+              "anchor": "동네를 한번 돌아봐요",
+              "opener": "동네를 걷다가 괜히 발길이 가는 곳도 있나요?",
+              "reply": "가게나 골목처럼 바로 떠오르는 한 곳만 말해도 자연스러워요. 이어서 “걷기 좋은 동네 좋아하세요?” 하고 물어보세요."
+            }
+          }
+        },
+        {
+          "hash": "a62bb1b719f4aa4bc643bf538c8660d9fb2433e5304d9dc034d2395f85f910dc",
+          "stage": "profileCheck",
+          "status": 200,
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1280,
+          "output": 14,
+          "cached": 0,
+          "reasoning": 0,
+          "usd": 0.00341,
+          "ms": 1061,
+          "settled": 7,
+          "answer": {
+            "findings": []
+          }
+        }
+      ],
+      "editorial": {
+        "verdict": "선택지 활용 개선",
+        "copy": "3.13의 ‘동네 돌아보기로 보내요’가 사라졌어요. 입력을 늘리지 않고 산책과 음식, 천천히 알아가는 속도를 엮었습니다. 구체적인 취향이 드러나는 제목은 3.12가 더 좋아요.",
+        "coach": "무심코 발길이 가는 곳을 물어 실제로 시작하기 편해요. 정확한 장소 대신 가게 종류만 말해도 충분하다는 안내가 있으면 더 안전하겠습니다."
+      }
+    }
+  ]
+}

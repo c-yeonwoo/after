@@ -61,6 +61,10 @@ const NEXT_MEETING = [
   ["coffee", "가볍게 커피"],
   ["meal", "식사하며 대화"],
   ["activity", "함께하는 활동"],
+  ["listen", "서로 이야기 들어주기"],
+  ["slow", "천천히 알아가기"],
+  ["daily", "소소한 일상 나누기"],
+  ["depth", "깊은 대화"],
 ] as const;
 
 function FeedbackPage() {
@@ -339,7 +343,7 @@ function MeetingFeedback({ meetingId }: { meetingId?: string }) {
             <fieldset className="min-w-0">
               <legend className="font-medium">다음엔 어떤 만남이 좋을까요?</legend>
               <p className="mt-1 text-sm text-muted-foreground">
-                고르면 다음 소개 순서에 참고해요.
+                다음 소개부터 반영해요. 건너뛰면 이전 취향을 유지해요.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {NEXT_MEETING.map(([value, label]) => (

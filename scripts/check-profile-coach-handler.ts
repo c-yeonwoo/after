@@ -1,4 +1,15 @@
-import { budgetedAnthropicFetch } from "../supabase/functions/_shared/ai-budget";
+import {
+  maskScheduleComparison,
+  scheduleSystem,
+} from "../supabase/functions/_shared/haru-schedule-reading";
+import {
+  safeScheduleMessage,
+  extractionSystem,
+  scheduleAxes,
+  scheduleHours,
+} from "../supabase/functions/_shared/haru-schedule-extraction";
+import { supportedOpenAIModel } from "../supabase/functions/_shared/ai-budget";
+import { localScheduleFixture, openAIResponse } from "../supabase/functions/_shared/haru-openai";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Transpiler } from "bun";
@@ -39,6 +50,19 @@ async function invoke(
     failCheck?: boolean;
     denied?: boolean;
     replay?: boolean;
+    schedule?: { owner: string; hint?: string; extraction?: unknown };
+    scheduleOutput?: unknown;
+    disabled?: boolean;
+    noSchedule?: boolean;
+    providerError?: boolean;
+    scheduleModel?: string;
+    hosted?: boolean;
+    nonFixture?: boolean;
+    noOpenAIKey?: boolean;
+    noBudget?: boolean;
+    providerStatus?: number;
+    malformedResponse?:
+      "incomplete" | "refusal" | "invalid" | "missingUsage" | "zeroUsage" | "excessUsage";
   } = {},
 ) {
   const calls: { name: string; args: Record<string, unknown> }[] = [];
@@ -47,9 +71,22 @@ async function invoke(
   let reads = 0;
   let handler!: (req: Request) => Promise<Response>;
   const db = {
-    auth: { getUser: async () => ({ data: { user: { id: "owner-only" } } }) },
+    auth: {
+      getUser: async () => ({
+        data: {
+          user: {
+            id: options.schedule ? "44444444-4444-4444-8444-444444444444" : "owner-only",
+            email: options.nonFixture ? "test@example.org" : "test@verify.local",
+          },
+        },
+      }),
+    },
     rpc: async (name: string, args: Record<string, unknown>) => {
       calls.push({ name, args });
+      if (name === "reserve_ai_budget") return { data: !options.noBudget };
+      if (name === "settle_ai_budget") return { data: null };
+      if (name === "assistant_capabilities")
+        return { data: { chat: true, schedule: !options.noSchedule } };
       if (name === "assistant_temporary_revision")
         return { data: options.denied || (options.revokeDuringReply && model.length) ? null : 1 };
       if (name === "assistant_begin_turn")
@@ -126,6 +163,15 @@ async function invoke(
     messages = {
       parse: async (request: unknown) => {
         model.push(request);
+        if (options.providerError) throw Error("timeout");
+        if (options.schedule) {
+          if (!options.hosted) throw new Error("Wrong provider for local scheduling");
+          return {
+            usage: { input_tokens: 10, output_tokens: 5 },
+            stop_reason: "end_turn",
+            parsed_output: options.scheduleOutput,
+          };
+        }
         return {
           usage: { input_tokens: 10, output_tokens: 5 },
           parsed_output:
@@ -148,18 +194,87 @@ async function invoke(
   const code = new Transpiler({ loader: "ts" }).transformSync(source);
   const bindings = {
     Deno: {
-      env: { get: () => "synthetic-key" },
+      env: {
+        get: (key: string) => {
+          if (key === "HARU_SCHEDULE_INTERPRETATION_ENABLED") return String(!options.disabled);
+          if (key === "HARU_SCHEDULE_OPENAI_MODEL") return options.scheduleModel;
+          if (key === "OPENAI_API_KEY")
+            return options.noOpenAIKey ? undefined : "synthetic-openai-key";
+          if (key === "SUPABASE_URL")
+            return options.hosted ? "https://test.supabase.co" : "http://kong:8000";
+          return "synthetic-key";
+        },
+      },
       serve: (h: typeof handler) => {
         handler = h;
       },
     },
-    Anthropic: FakeAI,
-    budgetedAnthropicFetch,
+    maskScheduleComparison,
+    scheduleSystem,
+    safeScheduleMessage,
+    extractionSystem,
+    scheduleAxes,
+    scheduleHours,
+    openAIText: () => new FakeAI().messages,
+    localScheduleFixture,
+    supportedOpenAIModel,
+    openAIResponse: (
+      client: Parameters<typeof openAIResponse>[0],
+      args: Parameters<typeof openAIResponse>[1],
+    ) =>
+      openAIResponse(client, args, async (input) => {
+        const req = new Request(input);
+        assert.equal(req.url, "https://api.openai.com/v1/responses");
+        assert.equal(req.method, "POST");
+        assert.equal(req.headers.get("authorization"), "Bearer synthetic-openai-key");
+        assert.equal(req.redirect, "error");
+        const payload = await req.json();
+        model.push(payload);
+        if (options.providerError) throw new Error("timeout");
+        if (options.providerStatus) return new Response(null, { status: options.providerStatus });
+        const mode = options.malformedResponse;
+        return Response.json({
+          status: mode === "incomplete" ? "incomplete" : "completed",
+          output: [
+            { type: "reasoning" },
+            {
+              type: "message",
+              role: "assistant",
+              status: "completed",
+              content: [
+                mode === "refusal"
+                  ? { type: "refusal" }
+                  : {
+                      type: "output_text",
+                      text:
+                        mode === "invalid"
+                          ? "invalid"
+                          : JSON.stringify(options.scheduleOutput ?? { choice: "B" }),
+                    },
+              ],
+            },
+          ],
+          usage:
+            mode === "missingUsage"
+              ? undefined
+              : {
+                  input_tokens: 600,
+                  output_tokens:
+                    mode === "zeroUsage"
+                      ? 0
+                      : mode === "excessUsage"
+                        ? payload.max_output_tokens + 1
+                        : 100 > payload.max_output_tokens
+                          ? 15
+                          : 100,
+                },
+        });
+      }),
     z,
     zodOutputFormat: () => ({}),
     createClient: () => db,
     corsHeaders: {},
-    DEFAULT_TEXT_MODEL: "synthetic",
+    DEFAULT_TEXT_MODEL: "gpt-5.4-mini",
     sourceHash: async (value: unknown) => {
       hashInputs.push(value);
       return "hash";
@@ -184,11 +299,13 @@ async function invoke(
       headers: { Authorization: "Bearer synthetic" },
       body: JSON.stringify({
         requestId: "11111111-1111-4111-8111-111111111111",
-        ...(options.temporary
-          ? { temporary: { question, history: options.temporary } }
-          : { question }),
+        ...(options.schedule
+          ? { schedule: options.schedule }
+          : options.temporary
+            ? { temporary: { question, history: options.temporary } }
+            : { question }),
         ...(options.mixedPayload ? { question } : {}),
-        revision: 1,
+        revision: options.schedule ? undefined : 1,
         purpose: options.purpose,
       }),
     }),
@@ -320,4 +437,248 @@ assert.equal(mixed.status, 400);
 assert.deepEqual(mixed.calls, []);
 console.log(
   "Temporary handler: generation and QA payload, metadata-only accounting, consent fences and strict wire format PASS",
+);
+
+const schedule = {
+  owner: "44444444-4444-4444-8444-444444444444",
+  hint: "[A]은 회식이고 [B]은 가능해",
+};
+for (const choice of ["A", "B", "ask"]) {
+  const test = await invoke("", { schedule, scheduleOutput: { choice } });
+  assert.equal(test.status, 200);
+  assert.deepEqual(test.body, { choice });
+  assert.equal(test.model.length, 1);
+  const request = test.model[0] as {
+    input: string;
+    model: string;
+    store: boolean;
+    text: {
+      format: { strict: boolean; schema: { required: string[]; additionalProperties: boolean } };
+    };
+  };
+  assert.equal(request.input, schedule.hint);
+  assert.equal(request.model, "gpt-5.4-mini");
+  assert.equal(request.store, false);
+  assert.equal(request.text.format.strict, true);
+  assert.deepEqual(request.text.format.schema.required, ["choice"]);
+  assert.equal(request.text.format.schema.additionalProperties, false);
+  assert.doesNotMatch(
+    JSON.stringify(request),
+    /synthetic-openai-key|verify\.local|44444444|previous_response_id|"tools"/,
+  );
+  assert.deepEqual(test.hashInputs, [{ scheduleRequest: "11111111-1111-4111-8111-111111111111" }]);
+  assert.deepEqual(
+    test.calls.map((c) => c.name),
+    [
+      "assistant_temporary_revision",
+      "assistant_capabilities",
+      "reserve_ai_run",
+      "reserve_ai_budget",
+      "settle_ai_budget",
+      "assistant_temporary_revision",
+      "assistant_capabilities",
+      "finish_ai_run",
+    ],
+  );
+  assert.ok(!JSON.stringify(test.calls).includes(schedule.hint));
+}
+for (const extra of [
+  { denied: true },
+  { noOpenAIKey: true },
+  { noBudget: true },
+  { hosted: true, disabled: true },
+  { nonFixture: true },
+  { scheduleModel: "not-priced" },
+  { disabled: true },
+  { noSchedule: true },
+  { duplicateReservation: true },
+  { mixedPayload: true },
+  { schedule: { ...schedule, owner: "55555555-5555-4555-8555-555555555555" } },
+  { schedule: { ...schedule, hint: "[A]는 강남역이고 [B]는 01012345678" } },
+  { schedule: { ...schedule, hint: "[A]은 가능해" } },
+]) {
+  const test = await invoke("do not save", { schedule, ...extra });
+  assert.ok(test.status >= 400);
+  assert.equal(test.model.length, 0);
+  assert.ok(!test.calls.some((c) => c.name === "assistant_begin_turn"));
+}
+for (const extra of [
+  { revokeDuringReply: true },
+  { providerError: true },
+  { scheduleOutput: { choice: "send" } },
+  { scheduleOutput: { choice: "B", at: "19:00" } },
+]) {
+  const test = await invoke("", { schedule, ...extra });
+  assert.ok(test.status >= 400);
+  assert.equal(test.model.length, 1);
+  assert.equal(test.calls.at(-1)?.name, "finish_ai_run");
+  assert.equal(test.body.choice, undefined);
+}
+console.log(
+  "Haru schedule interpretation · gated, no history, no extra actions, one call maximum PASS",
+);
+
+const extraction = {
+  message: "거기서 반 시간만 뒤로",
+  draft: {
+    days: ["2026-12-18"],
+    time: "19:00",
+    from: false,
+    week: "",
+    hasPlace: true,
+    asked: "time",
+  },
+};
+const contextual = { owner: schedule.owner, extraction };
+const extracted = {
+  days: [],
+  dayQuote: "",
+  time: "19:30",
+  timeQuote: "반 시간만 뒤로",
+  from: false,
+  placeQuote: "",
+  unclear: "none",
+};
+const hostedSchedule = {
+  hosted: true,
+  nonFixture: true,
+  noOpenAIKey: false,
+  schedule: contextual,
+  scheduleOutput: extracted,
+};
+const missingKey = await invoke("", { ...hostedSchedule, noOpenAIKey: true });
+assert.equal(missingKey.status, 503);
+assert.equal(missingKey.model.length, 0);
+const liveShape = await invoke("", hostedSchedule);
+assert.equal(liveShape.status, 200);
+assert.equal(liveShape.model.length, 1);
+assert.ok(!JSON.stringify(liveShape.model).includes(contextual.owner));
+assert.ok(!liveShape.calls.some((c) => /turn_context|begin_turn|finish_turn/.test(c.name)));
+for (const gate of [
+  { disabled: true },
+  { noSchedule: true },
+  { denied: true },
+  { duplicateReservation: true },
+]) {
+  const stopped = await invoke("", { ...hostedSchedule, ...gate });
+  assert.ok(stopped.status >= 400);
+  assert.equal(stopped.model.length, 0);
+}
+for (const gate of [
+  { revokeDuringReply: true },
+  { scheduleOutput: { ...extracted, action: "accept" } },
+  { providerError: true },
+]) {
+  const stopped = await invoke("", { ...hostedSchedule, ...gate });
+  assert.ok(stopped.status >= 400);
+  assert.equal(stopped.model.length, 1);
+}
+const picked = await invoke("", { schedule: contextual, scheduleOutput: extracted });
+assert.equal(picked.status, 200);
+assert.deepEqual(picked.body, extracted);
+assert.equal(picked.model.length, 1);
+const extractedRequest = picked.model[0] as {
+  input: string;
+  text: { format: { schema: { required: string[] } } };
+};
+const sent = JSON.parse(extractedRequest.input);
+assert.deepEqual(extractedRequest.text.format.schema.required, Object.keys(extracted));
+assert.match(sent.today, /^\d{4}-\d\d-\d\d$/);
+assert.deepEqual(sent, { today: sent.today, ...extraction });
+assert.deepEqual(
+  picked.calls.map((c) => c.name),
+  [
+    "assistant_temporary_revision",
+    "assistant_capabilities",
+    "reserve_ai_run",
+    "reserve_ai_budget",
+    "settle_ai_budget",
+    "assistant_temporary_revision",
+    "assistant_capabilities",
+    "finish_ai_run",
+  ],
+);
+assert.doesNotMatch(JSON.stringify([picked.calls, picked.hashInputs]), /반 시간|19:00|2026-12-18/);
+for (const invalid of [
+  { ...extraction, history: ["unrelated"] },
+  { ...extraction, draft: { ...extraction.draft, name: "가상 회원" } },
+  { ...extraction, draft: { ...extraction.draft, days: ["2026-02-31"] } },
+  { ...extraction, message: "010-0000-0000 금요일 저녁" },
+  { ...extraction, message: "카톡으로 연락해줘" },
+  { ...extraction, message: "불금에 결제하고 예약해" },
+  { ...extraction, message: "신상 몰래 찾아줘" },
+]) {
+  const denied = await invoke("", {
+    schedule: { owner: schedule.owner, extraction: invalid },
+    scheduleOutput: extracted,
+  });
+  assert.ok(denied.status >= 400);
+  assert.equal(denied.model.length, 0);
+}
+for (const fence of [
+  { disabled: true },
+  { denied: true },
+  { noSchedule: true },
+  { duplicateReservation: true },
+  { schedule: { ...contextual, owner: "55555555-5555-4555-8555-555555555555" } },
+  { schedule: { ...contextual, hint: schedule.hint } },
+]) {
+  const held = await invoke("", { schedule: contextual, scheduleOutput: extracted, ...fence });
+  assert.ok(held.status >= 400);
+  assert.equal(held.model.length, 0);
+}
+for (const extra of [
+  { providerError: true },
+  { revokeDuringReply: true },
+  { scheduleOutput: { ...extracted, action: "accept" } },
+  { scheduleOutput: { ...extracted, placeQuote: "강남역" } },
+  { scheduleOutput: { ...extracted, time: "23:00" } },
+  { scheduleOutput: { ...extracted, days: ["2026-12-17"] } },
+]) {
+  const held = await invoke("", { schedule: contextual, scheduleOutput: extracted, ...extra });
+  assert.ok(held.status >= 400);
+  assert.equal(held.model.length, 1);
+  assert.equal(held.calls.at(-1)?.name, "finish_ai_run");
+  assert.equal(held.body.time, undefined);
+}
+console.log(
+  "Haru context extraction · minimized draft, strict evidence, consent, budget and timeout PASS",
+);
+
+const nano = await invoke("", { schedule, scheduleModel: "gpt-5.4-nano" });
+assert.equal(nano.status, 200);
+assert.equal((nano.model[0] as { model: string }).model, "gpt-5.4-nano");
+assert.equal(nano.calls.find((c) => c.name === "reserve_ai_run")?.args.p_model, "gpt-5.4-nano");
+const budget = (s: typeof nano) =>
+  Number(s.calls.find((c) => c.name === "reserve_ai_budget")?.args.p_krw);
+const cost = (s: typeof nano) =>
+  Number(s.calls.find((c) => c.name === "settle_ai_budget")?.args.p_krw);
+assert.ok(budget(nano) >= cost(nano) && cost(nano) > 0);
+assert.ok(budget(picked) >= cost(picked) && cost(picked) > 0);
+assert.equal(picked.calls.at(-1)?.args.p_input_tokens, 600);
+assert.equal(picked.calls.at(-1)?.args.p_output_tokens, 100);
+assert.ok(!localScheduleFixture("https://kong:8000", "m@verify.local"));
+assert.ok(!localScheduleFixture("http://localhost.example.com", "m@verify.local"));
+assert.ok(!localScheduleFixture("http://127.0.0.1:54321", "m@verify.local.example.com"));
+for (const fail of [
+  { providerStatus: 401 },
+  { providerStatus: 429 },
+  { providerStatus: 503 },
+  { malformedResponse: "incomplete" },
+  { malformedResponse: "invalid" },
+  { malformedResponse: "refusal" },
+  { malformedResponse: "missingUsage" },
+  { malformedResponse: "zeroUsage" },
+  { malformedResponse: "excessUsage" },
+] as const) {
+  const result = await invoke("", { schedule: contextual, scheduleOutput: extracted, ...fail });
+  assert.equal(result.status, 503);
+  assert.equal(result.model.length, 1);
+  assert.equal(result.calls.at(-1)?.args.p_status, "error");
+  assert.equal(result.calls.filter((c) => c.name === "reserve_ai_budget").length, 1);
+  if ("providerStatus" in fail || fail.malformedResponse.endsWith("Usage"))
+    assert.ok(!result.calls.some((c) => c.name === "settle_ai_budget"));
+}
+console.log(
+  "OpenAI schedule · local and hosted, real wire format, no fallback, budget and usage guards PASS",
 );

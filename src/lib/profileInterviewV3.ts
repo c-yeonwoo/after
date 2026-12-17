@@ -2,6 +2,7 @@ import { publicProfileSignals } from "../../supabase/functions/_shared/profile-s
 import { isProfileFiller } from "../../supabase/functions/_shared/profile-editing";
 import type { Basics } from "@/components/onboarding/basics";
 import type { Profile } from "@/lib/api";
+import type { EpisodeMarker } from "./profileEpisode";
 import {
   CHOICE_QUESTIONS,
   storyFromAnswers,
@@ -34,6 +35,8 @@ export type ProfileInterviewV3Data = {
   choiceCustom: Record<string, string>;
   followups: Record<string, string>;
   followupIds: string[];
+  /** Restore one optional exchange without storing Haru's words or a second copy of the answer. */
+  episode?: EpisodeMarker;
   publicIds: string[];
   understanding: { text: string; sourceIds: string[] }[];
   contradictions: string[];

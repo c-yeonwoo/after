@@ -1,4 +1,5 @@
-import { budgetedAnthropicFetch } from "../_shared/ai-budget.ts";
+import { type BudgetDb } from "../_shared/ai-budget.ts";
+import { openAIResponse, OpenAIError } from "../_shared/haru-openai.ts";
 import { PROFILE_CHOICES } from "../_shared/profile-signals.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
@@ -12,6 +13,7 @@ import {
 import {
   PROFILE_ISSUES,
   applyProfileRepair,
+  prepareProfileRecheck,
   type ProfileSection,
   profileReview,
   profileUnderstanding,
@@ -23,17 +25,17 @@ import {
   needsProfileReview,
   verifiedDiscovery,
 } from "../_shared/profile-team.ts";
-import { DEFAULT_TEXT_MODEL } from "../_shared/ai-models.ts";
+import { DEFAULT_TEXT_MODEL, PROFILE_WRITER_MODEL } from "../_shared/ai-models.ts";
 import { addUsage, type ModelUsage } from "../_shared/ai-usage.ts";
 
 const URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-const API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
-const ANALYSIS_MODEL = Deno.env.get("PROFILE_ANALYSIS_MODEL") || DEFAULT_TEXT_MODEL;
-const EDITOR_MODEL = Deno.env.get("PROFILE_EDITOR_MODEL") || DEFAULT_TEXT_MODEL;
-const VERIFIER_MODEL = Deno.env.get("PROFILE_VERIFIER_MODEL") || DEFAULT_TEXT_MODEL;
-const VERSION = "profile-story-v3-13";
+const API_KEY = Deno.env.get("OPENAI_API_KEY");
+const ANALYSIS_MODEL = Deno.env.get("OPENAI_PROFILE_ANALYSIS_MODEL") || DEFAULT_TEXT_MODEL;
+const EDITOR_MODEL = Deno.env.get("OPENAI_PROFILE_EDITOR_MODEL") || PROFILE_WRITER_MODEL;
+const VERIFIER_MODEL = Deno.env.get("OPENAI_PROFILE_VERIFIER_MODEL") || DEFAULT_TEXT_MODEL;
+const VERSION = "profile-story-v3-20";
 const SECTION_IDS = ["daily_life", "getting_closer", "conversation"] as const;
 const QUESTION_IDS = ["walk", "series", "conversation", "food", "music", "weekend"] as const;
 const QUESTIONS: Record<string, string> = {
@@ -66,7 +68,9 @@ const CHOICES: Record<string, readonly string[]> = Object.fromEntries(
 
 type Source = { id: string; question: string; text: string; public: boolean };
 type Input = {
+  transferVersion?: string;
   mode: "analyze" | "compose";
+  episode?: { section: string; rhythm?: string };
   answers?: Record<string, string>;
   choices?: Record<string, string[]>;
   choiceCustom?: Record<string, string>;
@@ -101,7 +105,7 @@ const analysisSchema = objectSchema({
 });
 const sentenceSchema = objectSchema({ text: string, sourceIds: strings });
 const sectionSchema = objectSchema({
-  id: string,
+  id: { type: "string", enum: SECTION_IDS },
   sentences: { type: "array", items: sentenceSchema },
 });
 const storySchema = objectSchema({
@@ -113,7 +117,14 @@ const storySchema = objectSchema({
 const teamSchema = objectSchema({
   discovery: objectSchema({ sourceId: string, quote: string }),
   story: storySchema,
-  coach: objectSchema({ anchor: string, opener: string, reply: string }),
+  coach: objectSchema({
+    anchor: string,
+    opener: string,
+    adviceToAuthor: {
+      type: "string",
+      description: "작성자가 답할 때 참고할 조언. 답장 대필 금지.",
+    },
+  }),
 });
 const verificationSchema = objectSchema({
   findings: {
@@ -152,45 +163,35 @@ async function ask(
   material: unknown,
   schema: unknown,
   timeout: number,
-  providerFetch: typeof fetch,
+  db: BudgetDb,
 ) {
-  const response = await providerFetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    signal: AbortSignal.timeout(timeout),
-    headers: {
-      "x-api-key": API_KEY!,
-      "anthropic-version": "2023-06-01",
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: 1800,
-      output_config: { effort: "low", format: { type: "json_schema", schema } },
-      system,
-      messages: [{ role: "user", content: JSON.stringify(material) }],
-    }),
-  });
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    const type = typeof body?.error?.type === "string" ? body.error.type : "unknown";
-    throw new ProviderError(
-      errorCode(response.status, type),
-      response.status,
-      type,
-      response.headers.get("request-id") || "",
-    );
-  }
-  const body = await response.json();
-  if (body.stop_reason === "refusal") throw new ProviderError("refused", 422, "refusal", "");
-  const output = body.content?.find((block: { type: string }) => block.type === "text")?.text;
-  if (typeof output !== "string") throw new ProviderError("invalid_output", 502, "no_text", "");
   try {
+    const result = await openAIResponse(db, {
+      model,
+      key: API_KEY!,
+      instructions: system,
+      input: JSON.stringify(material),
+      schema: schema as Record<string, unknown>,
+      timeoutMs: timeout,
+      maxTokens: 2400,
+      purpose: "editor",
+    });
     return {
-      value: JSON.parse(output),
-      usage: body.usage as { input_tokens: number; output_tokens: number },
+      value: result.parsed as {
+        facts?: unknown;
+        contradictions?: unknown;
+        followupIds?: unknown;
+        summary?: unknown;
+        story?: Parameters<typeof needsProfileReview>[0];
+        discovery?: unknown;
+        coach?: { anchor: unknown; opener: unknown; adviceToAuthor?: unknown; reply?: unknown };
+      },
+      usage: result.usage,
     };
-  } catch {
-    throw new ProviderError("invalid_output", 502, "invalid_json", "");
+  } catch (error) {
+    if (!(error instanceof OpenAIError)) throw error;
+    const code = error.reason === "refusal" ? "refused" : errorCode(error.status, error.reason);
+    throw new ProviderError(code, error.status, error.reason, "");
   }
 }
 
@@ -397,10 +398,12 @@ Deno.serve(async (req) => {
   }
   if (!input || !["analyze", "compose"].includes(input.mode))
     return json({ status: "error", code: "invalid_request" }, 400);
+  if (input.transferVersion !== "openai-2026-12-17")
+    return json({ status: "error", code: "consent_required" }, 403);
   const material = sources(input);
   if (!material.length || JSON.stringify(input).length > 16000)
     return json({ status: "needs_input", questionIds: ["daily_life"] }, 422);
-  const publicSources = profileWritingSources(material);
+  const publicSources = profileWritingSources(material, input.episode);
   const publicIds = new Set(publicSources.map((s) => s.id));
   if (input.mode === "compose" && !publicSources.length)
     return json({ status: "needs_input", questionIds: ["daily_life"] }, 422);
@@ -430,6 +433,7 @@ Deno.serve(async (req) => {
           cached.analysis?.privateCoach,
           cached.candidate,
           verifiedDiscovery(cached.analysis?.discovery, publicSources, cached.candidate),
+          cached.analysis?.coachReviewed === true,
         ),
         runId: cached.ai_run_id,
         requestId,
@@ -474,11 +478,17 @@ Deno.serve(async (req) => {
     schema: unknown,
     timeout: number,
   ) => {
-    const result = await ask(m, system, body, schema, timeout, budgetedAnthropicFetch(db));
+    const result = await ask(m, system, body, schema, timeout, db);
     providerCalls++;
     inputTokens += result.usage?.input_tokens ?? 0;
     outputTokens += result.usage?.output_tokens ?? 0;
     addUsage(usageByModel, m, result.usage);
+    // The wire name separates coaching from a ghostwritten reply. Keep the
+    // existing owner-only storage and client contract unchanged.
+    if (schema === teamSchema && result.value?.coach) {
+      const { anchor, opener, adviceToAuthor } = result.value.coach;
+      result.value = { ...result.value, coach: { anchor, opener, reply: adviceToAuthor } };
+    }
     return result.value;
   };
   try {
@@ -509,8 +519,10 @@ facts는 20개 이내로, 먼저 각 주관식 답변의 핵심을 그 답변의
       // second billed analysis. Only show a known, unanswered prompt.
       analysis.followupIds = analysis.followupIds
         .filter(
-          (id: (typeof QUESTION_IDS)[number]) =>
-            QUESTION_IDS.includes(id) && !ids.has(`followup:${id}`),
+          (id: unknown) =>
+            typeof id === "string" &&
+            QUESTION_IDS.includes(id as (typeof QUESTION_IDS)[number]) &&
+            !ids.has(`followup:${id}`),
         )
         .slice(0, 1);
       analysis.summary = profileUnderstanding(material, analysis.facts);
@@ -523,19 +535,34 @@ facts는 20개 이내로, 먼저 각 주관식 답변의 핵심을 그 답변의
         meta: { usageByModel },
       });
     }
-    const review = async (candidate: { sections: ProfileSection[]; headline: string }) => {
+    type Draft = Parameters<typeof needsProfileReview>[0];
+    type Team = { discovery?: unknown; coach?: unknown };
+    const adviceFor = (candidate: Draft, team: Team, withReview: boolean) => {
+      const pick = verifiedDiscovery(team.discovery, publicSources, candidate);
+      return { pick, coach: checkedProfileAdvice(team.coach, candidate, pick, withReview) };
+    };
+    const review = async (candidate: Draft, advice: ReturnType<typeof adviceFor>) => {
       const result = await call(
         VERIFIER_MODEL,
         PROFILE_VERIFIER_VOICE,
-        { sources: publicSources, draft: candidate },
+        { sources: publicSources, draft: candidate, ...(advice.coach && { coach: advice.coach }) },
         verificationSchema,
         15000,
       );
-      const verdict = profileReview(result, publicSources, candidate.sections, candidate.headline);
+      const verdict = profileReview(
+        result,
+        publicSources,
+        candidate.sections,
+        candidate.headline,
+        candidate.summary,
+      );
       if (!verdict) throw new ProviderError("invalid_output", 502, "invalid_review", "");
-      return verdict;
+      // A bad private tip never fails a sound public profile or buys a retry.
+      const findings = verdict.findings.filter((f) => !advice.coach || f.sectionId !== "coach");
+      if (findings.length !== verdict.findings.length) advice.coach = null;
+      return { pass: findings.length === 0, findings };
     };
-    let team = await call(
+    const team = await call(
       EDITOR_MODEL,
       PROFILE_EDITOR_VOICE,
       { sources: publicSources },
@@ -552,21 +579,28 @@ facts는 20개 이내로, 먼저 각 주관식 답변의 핵심을 그 답변의
       return json({ status: "error", code: "invalid_output", requestId }, 502);
     }
     const discovery = verifiedDiscovery(team.discovery, publicSources, draft);
-    const local = profileReview({ findings: [] }, publicSources, draft.sections, draft.headline)!;
+    const local = profileReview(
+      { findings: [] },
+      publicSources,
+      draft.sections,
+      draft.headline,
+      draft.summary,
+    )!;
     // Review ambiguous material independently. A directly verifiable draft
     // needs no extra paid review, and a failed repair never triggers another.
     const independent = needsProfileReview(draft, publicSources, discovery);
-    let verification = independent ? await review(draft) : local;
+    let advice = adviceFor(draft, team, independent);
+    let verification = independent ? await review(draft, advice) : local;
     const repaired = !verification.pass;
     if (repaired) {
-      team = await call(
+      const corrected = await call(
         EDITOR_MODEL,
         PROFILE_REPAIR_VOICE,
         { sources: publicSources, draft, findings: verification.findings },
         teamSchema,
         25000,
       );
-      const revision = team?.story;
+      const revision = corrected?.story;
       if (Array.isArray(revision?.conversationHooks)) {
         revision.conversationHooks = revision.conversationHooks.slice(0, 2);
       }
@@ -575,12 +609,17 @@ facts는 20개 이내로, 먼저 각 주관식 답변의 핵심을 그 답변의
         return json({ status: "error", code: "invalid_output", requestId }, 502);
       }
       draft = applyProfileRepair(draft, revision, verification.findings);
+      draft = prepareProfileRecheck(draft, publicSources, verification.findings);
       if (!validStory(draft, publicIds)) {
         logInvalidStory("repair", draft, publicIds, requestId);
         await finish("invalid");
         return json({ status: "error", code: "invalid_output", requestId }, 502);
       }
-      verification = await review(draft);
+      // Keep an already good tip when its evidence survived selective repair.
+      // The final, combined pair gets reviewed together in either case.
+      const retained = adviceFor(draft, { discovery: advice.pick, coach: advice.coach }, true);
+      advice = retained.coach ? retained : adviceFor(draft, corrected, true);
+      verification = await review(draft, advice);
       if (!verification.pass) {
         await finish("invalid");
         return json({ status: "error", code: "grounding_failed", requestId }, 502);
@@ -588,8 +627,12 @@ facts는 20개 이내로, 먼저 각 주관식 답변의 핵심을 그 답변의
     }
     draft.sections = trimExtraQuestions(draft.sections, publicSources);
     const story = publicStory(draft);
-    const pick = verifiedDiscovery(team.discovery, publicSources, draft);
-    const privateCoach = checkedProfileAdvice(team.coach, draft, pick);
+    const coachReviewed = independent || repaired;
+    const { pick, coach: privateCoach } = adviceFor(
+      draft,
+      { discovery: advice.pick, coach: advice.coach },
+      coachReviewed,
+    );
     if (
       story.sections.some((section) => section.answer.length < 5) ||
       story.conversationHooks.some((hook: string) => typeof hook !== "string" || hook.length > 100)
@@ -607,6 +650,7 @@ facts는 20개 이내로, 먼저 각 주관식 답변의 핵심을 그 답변의
         publicSourceIds: [...publicIds],
         usageByModel,
         providerCalls,
+        coachReviewed,
         discovery: pick,
         privateCoach,
       },

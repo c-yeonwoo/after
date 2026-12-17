@@ -1,8 +1,8 @@
 import { supabase } from "@/lib/supabase";
 import { useMemberLiveQuery } from "@/lib/useMemberLiveQuery";
 
-type Plan = {
-  proposedAt: string;
+export type SecondDatePlan = {
+  proposedAt: string | null;
   place: string | null;
   revision: number;
   mine: boolean;
@@ -19,7 +19,7 @@ export function useSecondDatePlan(meetingId: string, userId: string | undefined,
         .rpc("my_second_date", { p_meeting_id: meetingId })
         .abortSignal(signal);
       if (error) throw error;
-      return data as Plan | null;
+      return data as SecondDatePlan | null;
     },
     enabled,
   );

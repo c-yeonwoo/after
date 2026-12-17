@@ -34,7 +34,12 @@ const call = async (target, token, consent = true) => {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ target, requestId: randomUUID(), consent }),
+    body: JSON.stringify({
+      target,
+      requestId: randomUUID(),
+      transferVersion: "openai-2026-12-17",
+      consent,
+    }),
     signal: AbortSignal.timeout(60000),
   });
   return { status: response.status, body: await response.json() };
@@ -52,6 +57,11 @@ try {
       '퇴근 후 동네를 걸으며 작은 카페를 찾아요. 주말에는 독립영화를 보고 기억에 남는 장면을 기록해요. 최근에는 수영을 배우기 시작했어요.',
       '일상에서 작은 즐거움을 찾는 편이에요','{"private":"PRIVATE-NEVER-SEND"}');`);
   }
+  // Synthetic owners only. No account outside this run receives consent.
+  for (const id of ids)
+    sql(`insert into assistant_preferences(owner_id,consented_at,policy_version)
+    values('${id}',now(),'haru-openai-v3') on conflict(owner_id) do update
+    set consented_at=now(),policy_version='haru-openai-v3',revision=assistant_preferences.revision+1`);
   const member = createClient(env.API_URL, env.ANON_KEY, { auth: { persistSession: false } });
   const { data, error } = await member.auth.signInWithPassword({ email: emails[0], password });
   assert.ifError(error);
