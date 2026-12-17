@@ -40,6 +40,7 @@ async function invoke(
   question: string,
   options: {
     used?: string[];
+    noMemory?: boolean;
     followup?: boolean;
     temporary?: { question: string; answer: string }[];
     revokeDuringReply?: boolean;
@@ -113,8 +114,8 @@ async function invoke(
                   },
                 ]
               : [],
-            memory_source_ids: ["11111111-1111-4111-8111-111111111113"],
-            memories: ["참고하지 않은 별도 취향"],
+            memory_source_ids: options.noMemory ? [] : ["11111111-1111-4111-8111-111111111113"],
+            memories: options.noMemory ? [] : ["참고하지 않은 별도 취향"],
             owner_profile: {
               age: 29,
               job: "기획자",
@@ -177,7 +178,7 @@ async function invoke(
           parsed_output:
             model.length === 1
               ? {
-                  ...(options.temporary
+                  ...(options.temporary || (options.noMemory && !options.followup)
                     ? {}
                     : { used: options.used ?? (options.followup ? ["q0"] : []) }),
                   reply: "가끔 산책한다는 문장은 이야기를 꺼낼 소재가 돼요.",
@@ -334,7 +335,28 @@ for (const [question, options] of [
     result.calls.some((c) => c.name === "assistant_finish_referenced_turn" && c.args.p_answer),
   );
 }
+// Real first-turn failure: the model treated the current question as past q0.
+const firstQuestion = "책방 이야기를 나눈 분에게 먼저 뭐라고 톡하면 좋을까요?";
+const fresh = await invoke(firstQuestion, { noMemory: true });
+assert.equal(fresh.status, 200);
+assert.equal((fresh.model[0] as { schema: z.ZodObject }).schema.shape.used, undefined);
+assert.deepEqual(
+  fresh.calls.find((c) => c.name === "assistant_finish_referenced_turn")?.args.p_questions,
+  [],
+);
+const first = await invoke(firstQuestion, { used: ["m0"] });
+const firstSchema = (first.model[0] as { schema: z.ZodObject }).schema;
+const reply = "어제 나눈 책방 이야기로 시작해 보세요.";
+assert.equal(first.status, 200);
+assert.equal(firstSchema.safeParse({ reply, used: ["m0"] }).success, true);
+assert.equal(firstSchema.safeParse({ reply, used: [] }).success, true);
+assert.equal(firstSchema.safeParse({ reply, used: ["q0"] }).success, false);
+assert.equal(firstSchema.safeParse({ reply, used: ["m0", "q0"] }).success, false);
+assert.equal((await invoke(firstQuestion, { used: ["q0"] })).body.stage, "source_boundary");
 const cited = await invoke("그럼 다른 장점도 알려줘", { followup: true });
+const followupSchema = (cited.model[0] as { schema: z.ZodObject }).schema;
+assert.equal(followupSchema.safeParse({ reply, used: ["q0", "a0", "m0"] }).success, true);
+assert.equal(followupSchema.safeParse({ reply, used: ["r0"] }).success, false);
 const verifierPayload = JSON.stringify(cited.model[1]);
 assert.match(verifierPayload, /내 프로필 장점 코칭해줘/);
 assert.doesNotMatch(
