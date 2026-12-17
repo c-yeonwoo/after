@@ -40,6 +40,14 @@ import {
 import { demoStory } from "./lib/demo-profile-stories.mjs";
 import { addUsage, type ModelUsage } from "../supabase/functions/_shared/ai-usage";
 import { estimateUsageUsd } from "./lib/ai-cost.mjs";
+import {
+  applyProfileRepair,
+  isProfileFiller,
+  trimExtraQuestions,
+  profileReview,
+  profileUnderstanding,
+  profileWritingSources,
+} from "../supabase/functions/_shared/profile-editing";
 
 const headlines = [
   "퇴근 후 산책으로 머리를 식히는 편이에요.",
@@ -425,7 +433,7 @@ for (const field of [
 ]) {
   assert.match(publicStoryBody, field, `public story compatibility: ${field}`);
 }
-assert.match(composeSource, /const VERSION = "profile-story-v3-8"/);
+assert.match(composeSource, /const VERSION = "profile-story-v3-12"/);
 assert.match(composeSource, /const hash = await sourceHash\(\{\s*material,\s*version: VERSION/);
 assert.match(composeSource, /p_prompt_version: VERSION/);
 assert.match(composeSource, /prompt_version: VERSION/);
@@ -544,13 +552,151 @@ assert.ok(
     .every(({ id }) => id !== "choice:contact:0"),
 );
 assert.notEqual(
-  await sourceHash({ material: scene, version: "profile-story-v3-8" }),
-  await sourceHash({ material: oldAnswer, version: "profile-story-v3-8" }),
+  await sourceHash({ material: scene, version: "profile-story-v3-12" }),
+  await sourceHash({ material: oldAnswer, version: "profile-story-v3-12" }),
 );
 assert.notEqual(
-  await sourceHash({ material: scene, version: "profile-story-v3-7" }),
-  await sourceHash({ material: scene, version: "profile-story-v3-8" }),
+  await sourceHash({ material: scene, version: "profile-story-v3-11" }),
+  await sourceHash({ material: scene, version: "profile-story-v3-12" }),
 );
+const contrast = assembled({
+  answers: {
+    daily_life: "지금은 쉬고 있어요. 나중에 클라이밍을 배워 보고 싶어요.",
+    getting_closer: "첫날에는 카페에 가고 그다음엔 바다를 보러 가고 싶어요.",
+    conversation: "비공개로 바꾼 옛 답변",
+  },
+  choiceCustom: { contact: "비공개 메모" },
+  publicIds: ["answer:daily_life", "answer:getting_closer"],
+});
+const facts = [
+  { text: "지금은 쉬고 있어요.", sourceIds: [contrast[0].id] },
+  { text: "나중에 클라이밍을 배워 보고 싶어요.", sourceIds: [contrast[0].id] },
+];
+assert.equal(profileUnderstanding(contrast, facts)[0].text, contrast[0].text);
+assert.equal(profileUnderstanding(contrast, facts.slice(0, 1))[0].text, contrast[0].text);
+assert.equal(
+  profileUnderstanding(contrast, [
+    { text: "잘못 섞인 비공개 내용", sourceIds: [contrast[0].id, contrast[2].id] },
+  ])[0].text,
+  contrast[0].text,
+);
+const choiceFacts = [{ text: "퇴근 후엔 혼자 쉬어요.", sourceIds: [choicesOnly[0].id] }];
+assert.deepEqual(profileUnderstanding(choicesOnly, choiceFacts), choiceFacts);
+const writing = profileWritingSources(contrast);
+assert.deepEqual(
+  writing[0].parts,
+  facts.map((f) => f.text),
+);
+assert.equal(writing.length, 2);
+assert.doesNotMatch(JSON.stringify(writing), /비공개/);
+assert.doesNotMatch(composeSource, /input\.confirmed/);
+const copied = contrast.slice(0, 2).map((s) => ({
+  id: s.id.split(":")[1],
+  sentences: [{ text: s.text, sourceIds: [s.id] }],
+}));
+assert.equal(profileReview({ findings: [] }, writing, copied)?.pass, false);
+const edited = structuredClone(copied);
+edited[0].sentences[0].text = "지금은 쉬고 있지만 언젠가 클라이밍을 배워 보고 싶어요.";
+assert.equal(profileReview({ findings: [] }, writing, edited)?.pass, true);
+assert.equal(profileReview({ findings: [] }, writing, edited.slice(0, 1))?.pass, false);
+const wrongCitation = structuredClone(edited);
+wrongCitation[0].sentences[0].sourceIds = [contrast[1].id];
+assert.equal(profileReview({ findings: [] }, writing, wrongCitation)?.pass, false);
+assert.equal(profileReview({ findings: [] }, writing.slice(0, 1), copied.slice(0, 1))?.pass, true);
+assert.deepEqual(profileWritingSources(contrast.map((s) => ({ ...s, public: false }))), []);
+const critical = {
+  sectionId: "daily_life",
+  reasonCode: "meaning_changed",
+  correction: "미래 계획을 현재 취미로 적었어요.",
+};
+assert.equal(profileReview({ findings: [critical] }, writing, edited)?.pass, false);
+for (const invalid of [
+  null,
+  {},
+  { pass: true, findings: [critical] },
+  { findings: [{}] },
+  { findings: [{ ...critical, reasonCode: "ok" }] },
+]) {
+  assert.equal(profileReview(invalid, writing, edited), null);
+}
+checked += 20;
+for (const filler of ["몰겠음", "암거나", "그냥요...", "음...", "ㅋㅋ"]) {
+  assert.equal(isProfileFiller(filler), true);
+}
+for (const meaningful of [
+  "술은 몰라도 차는 좋아요",
+  "비 오면 패스",
+  "게임",
+  "처음에는 좀 어색해요",
+]) {
+  assert.equal(isProfileFiller(meaningful), false);
+}
+assert.deepEqual(
+  profileWritingSources(
+    assembled({
+      answers: { daily_life: "그냥요" },
+      choices: { contact: ["틈틈이 짧게"], planning: ["며칠 전에 정하기"] },
+      publicIds: ["answer:daily_life", "choice:contact:0", "choice:planning:0"],
+    }),
+  ),
+  [],
+);
+const three = profileWritingSources(
+  assembled({
+    answers: {
+      daily_life: "매주 월요일은 집에 오면 커다란 퍼즐을 맞춰요.",
+      getting_closer: "공원에서 같이 걸을 때 대화가 편해요.",
+      conversation: "새로 생긴 서점에 대해 이야기하는 걸 좋아해요.",
+    },
+  }),
+);
+const verbatim = three.map((s) => ({
+  id: s.section!,
+  sentences: [{ text: s.parts!.join(" "), sourceIds: [s.id] }],
+}));
+const changedOne = structuredClone(verbatim);
+changedOne[2].sentences[0].text = "어떤 서점에 가 보고 싶으세요?";
+assert.equal(profileReview({ findings: [] }, three, changedOne)?.pass, false);
+assert.equal(profileReview({ findings: [] }, writing, edited, "이야기를 나누고요")?.pass, false);
+const previous = {
+  sections: edited,
+  headline: "편안한 대화",
+  summary: "함께 걷고 싶어요.",
+  conversationHooks: ["공원"],
+};
+const replacement = {
+  sections: copied,
+  headline: "어느새 가까워지는 순간",
+  summary: "수정하지 말아야 하는 내용",
+  conversationHooks: [],
+};
+assert.deepEqual(
+  applyProfileRepair(previous, replacement, [{ ...critical, sectionId: "headline" }]),
+  { ...previous, headline: replacement.headline },
+);
+assert.deepEqual(applyProfileRepair(previous, replacement, [critical]).sections, [
+  copied[0],
+  edited[1],
+]);
+assert.deepEqual(
+  applyProfileRepair(previous, replacement, [{ ...critical, sectionId: "unknown" }]),
+  replacement,
+);
+const questions = structuredClone(verbatim);
+questions[0].sentences.push({ text: "퍼즐 자주 맞추세요?", sourceIds: [three[0].id] });
+questions[2].sentences.push({ text: "기억나는 서점이 있으세요?", sourceIds: [three[2].id] });
+const concise = trimExtraQuestions(questions, three);
+assert.equal(concise[0].sentences.length, 1);
+assert.equal(concise[2].sentences.length, 2);
+assert.equal(questions[0].sentences.length, 2);
+questions[0].sentences[1].sourceIds = [three[1].id];
+assert.deepEqual(trimExtraQuestions(questions, three), questions);
+questions[0].sentences[1] = {
+  text: "그건 제 취미예요. 함께 해 보실래요?",
+  sourceIds: [three[0].id],
+};
+assert.deepEqual(trimExtraQuestions(questions, three), questions);
+checked += 20;
 const published = productionPublicStory({
   headline: "산책 이야기를 나눠요",
   summary: "산책 이야기를 나눠요.",
@@ -801,4 +947,5 @@ if (!oversized.success) {
 }
 checked += 3;
 assert.ok(checked >= 50, "AI 품질 회귀 케이스는 최소 50개여야 합니다.");
+await import("./check-profile-composition");
 console.log(`AI quality gates passed: ${checked} cases`);

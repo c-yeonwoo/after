@@ -1,4 +1,5 @@
 import { publicProfileSignals } from "../../supabase/functions/_shared/profile-signals";
+import { isProfileFiller } from "../../supabase/functions/_shared/profile-editing";
 import type { Basics } from "@/components/onboarding/basics";
 import type { Profile } from "@/lib/api";
 import {
@@ -204,15 +205,15 @@ export function sourceIdsFor(data: ProfileInterviewV3Data): string[] {
 }
 
 export function hasStoryMaterial(data: ProfileInterviewV3Data): boolean {
+  const useful = (text: string) => Boolean(text.trim()) && !isProfileFiller(text);
   return (
-    data.answers.daily_life.trim().length >= 5 ||
-    data.answers.getting_closer.trim().length >= 5 ||
-    data.answers.conversation.trim().length >= 5 ||
+    Object.values(data.answers).some(useful) ||
+    Object.values(data.followups).some(useful) ||
     Object.entries(data.choices).some(
       ([id, options]) => !["contact", "planning"].includes(id) && options.length > 0,
     ) ||
     Object.entries(data.choiceCustom).some(
-      ([id, text]) => !["contact", "planning"].includes(id) && text.trim().length >= 5,
+      ([id, text]) => !["contact", "planning"].includes(id) && useful(text),
     )
   );
 }

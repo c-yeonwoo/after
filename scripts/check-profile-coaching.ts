@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import { profileAnswerCoaching, profileCoachingSources } from "../src/lib/profileCoaching";
+import {
+  firstReplyAdvice,
+  profileAnswerCoaching,
+  profileCoachingSources,
+} from "../src/lib/profileCoaching";
 
 assert.equal(profileAnswerCoaching("daily_life", "  "), null, "blank answers need no extra prompt");
 assert.equal(
@@ -33,6 +37,16 @@ assert.doesNotMatch(
   profileAnswerCoaching("getting_closer", "대화하면 편안해요")!,
   /그 답도 그대로/,
 );
+
+assert.match(profileAnswerCoaching("daily_life", "게임이요")!, /웃을 수/);
+assert.match(profileAnswerCoaching("getting_closer", "커피")!, /어떤 얘기/);
+assert.match(profileAnswerCoaching("conversation", "암거나")!, /그 답도 그대로/);
+assert.match(firstReplyAdvice("한 곡만 추천해 줄래요? 플리 얘기요.")!, /한 소절/);
+assert.match(firstReplyAdvice("영화 이야기 어때요?")!, /스포 없이/);
+assert.match(firstReplyAdvice("좋아하는 동네 식당")!, /딱 하나/);
+assert.equal(firstReplyAdvice("영화 얘기는 불편해요"), null);
+assert.equal(firstReplyAdvice(""), null);
+assert.equal(firstReplyAdvice("모르겠음"), null);
 
 const data = {
   answers: {

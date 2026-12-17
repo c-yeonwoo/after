@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { Check, ChevronDown, ChevronLeft } from "lucide-react";
+
 import { ProfileDetail } from "@/components/app/ProfileDetail";
 import { Chip } from "@/components/onboarding/Chip";
+import { HaruStoryTurn } from "@/components/onboarding/HaruStoryTurn";
 import { StepShell } from "@/components/onboarding/StepShell";
 import type { Basics } from "@/components/onboarding/basics";
 import { Button } from "@/components/ui/button";
@@ -29,10 +32,12 @@ import {
 } from "../../../supabase/functions/_shared/profile-signals";
 import { PROFILE_INTERVIEW_PROMPTS } from "@/lib/profileInterviewPrompts";
 import {
+  firstReplyAdvice,
   profileAnswerCoaching,
   profileCoachingSources,
   type ProfileCoachingSource,
 } from "@/lib/profileCoaching";
+import { isProfileFiller } from "../../../supabase/functions/_shared/profile-editing";
 import { toProfileView } from "@/lib/profileView";
 import {
   CHOICE_QUESTIONS,
@@ -60,6 +65,8 @@ const INTERVIEW_STAGES: string[] = [
   "preview",
 ];
 
+const HELD_DRAFT = "내 답변과 뜻이 달라질 수 있어 초안을 보류했어요.";
+
 function resultError(result: StoryGenerationResult): string {
   if (result.status === "needs_input") return "내 이야기를 조금만 더 알려주세요.";
   if (result.status !== "error") return "";
@@ -73,7 +80,7 @@ function resultError(result: StoryGenerationResult): string {
     case "provider_request_invalid":
       return "소개글 생성 설정을 확인하고 있어요. 답변은 저장되어 있어요.";
     case "grounding_failed":
-      return "내 이야기와 다른 문장이 발견돼 초안을 보여드리지 않았어요. 다시 만들어 주세요.";
+      return HELD_DRAFT;
     case "invalid_output":
       return "소개글을 다듬는 과정이 끝나지 않았어요. 다시 시도해 주세요.";
     default:
@@ -84,9 +91,10 @@ function resultError(result: StoryGenerationResult): string {
 function SourceNotes({ sources, label }: { sources: ProfileCoachingSource[]; label: string }) {
   if (!sources.length) return null;
   return (
-    <details className="mt-2 text-sm">
-      <summary className="min-h-11 cursor-pointer content-center rounded-control py-2 font-medium text-primary-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <details className="group mt-2 text-sm">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-control py-2 font-medium text-primary-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
         {label}
+        <ChevronDown aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180" />
       </summary>
       <dl className="space-y-4 pb-3 pt-1">
         {sources.map((source) => (
@@ -267,7 +275,6 @@ export function ProfileInterviewV3({
       publicIds: snapshot.publicIds.filter((id) => sourceIdsFor(snapshot).includes(id)),
       smoking: basics.smoking,
       drinking: basics.drinking,
-      confirmed: mode === "compose" ? snapshot.understanding : undefined,
     });
 
   const analyze = async () => {
@@ -288,10 +295,13 @@ export function ProfileInterviewV3({
       const result = await request("analyze", snapshot);
       if (result.status === "success" && "analysis" in result) {
         const analysis: StoryAnalysis = result.analysis;
+        const followupIds = analysis.followupIds
+          .filter((id) => Object.hasOwn(FOLLOWUP_LABELS, id) && !snapshot.followups[id]?.trim())
+          .slice(0, 1);
         await advance({
           ...snapshot,
-          stage: analysis.followupIds.length ? "followups" : "understanding",
-          followupIds: analysis.followupIds.filter((id) => id in FOLLOWUP_LABELS).slice(0, 2),
+          stage: followupIds.length ? "followups" : "understanding",
+          followupIds,
           understanding: analysis.summary.slice(0, 3),
           contradictions: analysis.contradictions.slice(0, 2),
           generationError: undefined,
@@ -365,6 +375,14 @@ export function ProfileInterviewV3({
   };
 
   const picked = useMemo(() => sourceIdsFor(data), [data]);
+  const publishable = profileCoachingSources(data, picked, "public").filter(
+    (s) => !isProfileFiller(s.text),
+  );
+  const held = data.stage === "review" && actionError === HELD_DRAFT;
+  const retryPrompt =
+    held && publishable.some((s) => s.id === "answer:conversation")
+      ? profileAnswerCoaching("conversation", data.answers.conversation)
+      : null;
   const story = data.story;
   const preview = toProfileView({
     name: basics.name,
@@ -390,8 +408,9 @@ export function ProfileInterviewV3({
     loaded && data.stage !== "start" ? (
       <p
         aria-live="polite"
-        className={`text-xs font-medium ${saveStatus === "error" || saveStatus === "conflict" ? "text-destructive" : "text-muted-foreground"}`}
+        className={`flex items-center gap-1 text-xs font-normal ${saveStatus === "error" || saveStatus === "conflict" ? "text-destructive" : "text-muted-foreground"}`}
       >
+        {saveStatus === "saved" && <Check aria-hidden="true" className="size-3.5" />}
         {saveStatus === "saving"
           ? "저장 중…"
           : saveStatus === "saved"
@@ -404,9 +423,24 @@ export function ProfileInterviewV3({
     description: string,
     children: ReactNode,
     eyebrow = "하루와 프로필 준비",
+    turn?: { back: () => void; count: string; actions: ReactNode },
   ) => (
     <StepShell
-      assistant
+      interview={{
+        count: turn?.count,
+        back: turn && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="-ml-3 text-foreground [&_svg]:size-5"
+            aria-label="이전"
+            disabled={busy || advancing || saveStatus === "conflict"}
+            onClick={turn.back}
+          >
+            <ChevronLeft aria-hidden="true" />
+          </Button>
+        ),
+      }}
       step={progressStep}
       total={progressTotal}
       progressLabel="프로필 작성"
@@ -430,7 +464,7 @@ export function ProfileInterviewV3({
       >
         {children}
       </fieldset>
-      {actionError ? (
+      {actionError && data.stage !== "review" ? (
         <p role="alert" className="mt-5 text-sm text-destructive">
           {actionError}
         </p>
@@ -461,6 +495,14 @@ export function ProfileInterviewV3({
           </Button>
         </div>
       ) : null}
+      {turn && (
+        <fieldset
+          disabled={busy || advancing || saveStatus === "conflict"}
+          className="mt-auto min-w-0 pt-9"
+        >
+          {turn.actions}
+        </fieldset>
+      )}
     </StepShell>
   );
 
@@ -516,7 +558,7 @@ export function ProfileInterviewV3({
       <>
         <div className="space-y-5">
           {questions.map((question) => (
-            <div key={question.id} className="rounded-surface bg-card p-5">
+            <div key={question.id} className="py-1">
               <fieldset className="min-w-0">
                 <legend className="break-keep text-base font-semibold leading-snug text-foreground">
                   {question.title}
@@ -626,89 +668,53 @@ export function ProfileInterviewV3({
     const question = STORY_QUESTIONS[index];
     const prompt = PROFILE_INTERVIEW_PROMPTS[question.id];
     const value = data.answers[question.id];
-    const coaching = profileAnswerCoaching(question.id, value);
+    const last = index === CORE_KEYS.length - 1;
     return shell(
       prompt.question,
-      prompt.guide,
-      <>
-        <div>
-          <label htmlFor="story-answer" className="mb-2 block text-sm font-semibold">
-            내 답변
-          </label>
-          <Textarea
-            id="story-answer"
-            aria-describedby={
-              coaching ? "story-answer-note story-answer-help" : "story-answer-note"
-            }
-            rows={5}
-            maxLength={300}
-            className="text-base"
-            placeholder="평소 쓰는 말로 편하게 적어주세요."
-            value={value}
-            onChange={(event) =>
-              editInput({
-                answers: { ...data.answers, [question.id]: event.target.value },
-                publicIds: [...new Set([...data.publicIds, `answer:${question.id}`])],
-              })
-            }
-          />
-          <div className="mt-3 flex items-start justify-between gap-3">
-            <p id="story-answer-note" className="text-xs leading-relaxed text-muted-foreground">
-              쓴 내용은 마지막에 고치거나 빼실 수 있어요.
-            </p>
-            <output
-              className="shrink-0 text-xs text-muted-foreground tabular-nums"
-              aria-label="답변 글자 수"
-            >
-              {value.length}/300
-            </output>
-          </div>
-          {coaching ? (
-            <div id="story-answer-help" className="mt-5 text-sm leading-relaxed">
-              <p className="font-medium text-foreground">조금 더 떠올려보고 싶다면</p>
-              <p className="mt-1 break-keep text-muted-foreground">{coaching}</p>
-              <p className="mt-2 text-xs text-muted-foreground">지금 답변으로 넘어가도 괜찮아요.</p>
-            </div>
-          ) : null}
-        </div>
-        <div className="mt-8 flex gap-2">
-          <Button
-            variant="ghost"
-            onClick={() =>
-              void advance({
-                ...data,
-                stage:
-                  index === 0
-                    ? "choices2"
-                    : (`story${index - 1}` as ProfileInterviewV3Data["stage"]),
-              })
-            }
-          >
-            이전
-          </Button>
-          <Button
-            size="lg"
-            className="flex-1"
-            onClick={() =>
-              void advance({
-                ...data,
-                stage:
-                  index === 2
+      "",
+      <HaruStoryTurn
+        key={question.id}
+        id={question.id}
+        guide={prompt.guide}
+        value={value}
+        onChange={(answer) => {
+          setActionError("");
+          editInput({ answers: { ...data.answers, [question.id]: answer } });
+        }}
+      />,
+      `이야기 ${index + 1} / 3`,
+      {
+        count: `${index + 1} / 3`,
+        actions: (
+          <>
+            <Button
+              size="lg"
+              className="w-full"
+              onClick={() =>
+                void advance({
+                  ...data,
+                  stage: last
                     ? "analyzing"
                     : (`story${index + 1}` as ProfileInterviewV3Data["stage"]),
-              })
-            }
-          >
-            {index === 2 ? "답변 확인하기" : "다음 이야기"}
-          </Button>
-        </div>
-        {index === 2 ? (
-          <Button variant="ghost" className="mt-3 w-full" onClick={() => void analyze()}>
-            적은 답으로 바로 정리하기
-          </Button>
-        ) : null}
-      </>,
-      `이야기 ${index + 1} / 3`,
+                })
+              }
+            >
+              {last ? "답변 모아보기" : "다음 이야기"}
+            </Button>
+            {last && (
+              <Button variant="ghost" className="mt-1 w-full" onClick={() => void analyze()}>
+                바로 정리하기
+              </Button>
+            )}
+          </>
+        ),
+        back: () =>
+          void advance({
+            ...data,
+            stage:
+              index === 0 ? "choices2" : (`story${index - 1}` as ProfileInterviewV3Data["stage"]),
+          }),
+      },
     );
   }
 
@@ -717,6 +723,20 @@ export function ProfileInterviewV3({
       "내 이야기를 살펴볼게요",
       "소개할 내용을 정리한 뒤, 뜻이 맞는지 함께 확인해요.",
       <>
+        <dl className="mb-7 space-y-5">
+          {CORE_KEYS.map((id) =>
+            data.answers[id].trim() ? (
+              <div key={id}>
+                <dt className="text-sm text-muted-foreground">
+                  {PROFILE_INTERVIEW_PROMPTS[id].question}
+                </dt>
+                <dd className="mt-1 whitespace-pre-wrap text-base leading-relaxed [overflow-wrap:anywhere]">
+                  {data.answers[id]}
+                </dd>
+              </div>
+            ) : null,
+          )}
+        </dl>
         <Button size="lg" className="w-full" disabled={busy} onClick={() => void analyze()}>
           {busy ? "살펴보는 중…" : "내용 정리하기"}
         </Button>
@@ -735,6 +755,20 @@ export function ProfileInterviewV3({
       "답변은 그대로 있어요",
       data.generationError ?? "내용을 살펴보는 데 문제가 생겼어요.",
       <>
+        <dl className="mb-7 space-y-5">
+          {CORE_KEYS.map((id) =>
+            data.answers[id].trim() ? (
+              <div key={id}>
+                <dt className="text-sm text-muted-foreground">
+                  {PROFILE_INTERVIEW_PROMPTS[id].question}
+                </dt>
+                <dd className="mt-1 whitespace-pre-wrap text-base leading-relaxed [overflow-wrap:anywhere]">
+                  {data.answers[id]}
+                </dd>
+              </div>
+            ) : null,
+          )}
+        </dl>
         <Button size="lg" className="w-full" disabled={busy} onClick={() => void analyze()}>
           다시 시도
         </Button>
@@ -754,7 +788,7 @@ export function ProfileInterviewV3({
   if (data.stage === "followups")
     return shell(
       "조금만 더 들려주세요",
-      "최대 두 가지만 더 여쭤볼게요. 건너뛰어도 괜찮아요.",
+      "첫 대화의 실마리가 될 수 있어요. 건너뛰어도 괜찮아요.",
       <>
         <div className="space-y-5">
           {data.followupIds.map((id) => (
@@ -801,7 +835,7 @@ export function ProfileInterviewV3({
       "내 뜻과 같은가요? 원래 답변도 펼쳐볼 수 있어요.",
       <>
         {data.understanding.length ? (
-          <ul className="divide-y divide-border">
+          <ul className="space-y-1">
             {data.understanding.map((fact, index) => (
               <li key={index} className="py-4 text-base leading-relaxed">
                 {fact.text}
@@ -813,7 +847,9 @@ export function ProfileInterviewV3({
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted-foreground">답변을 한 번 더 확인해 주세요.</p>
+          <p className="text-sm text-muted-foreground">
+            다음 화면에서 소개할 이야기를 직접 골라 주세요.
+          </p>
         )}
         {data.contradictions.length ? (
           <div className="mt-5 rounded-control bg-muted p-4">
@@ -830,7 +866,7 @@ export function ProfileInterviewV3({
           className="mt-8 w-full"
           onClick={() => void advance({ ...data, stage: "review", understandingConfirmed: true })}
         >
-          맞아요
+          {data.understanding.length ? "맞아요" : "이야기 고르기"}
         </Button>
         <Button
           variant="outline"
@@ -847,7 +883,7 @@ export function ProfileInterviewV3({
       "프로필에 담을 이야기",
       "선택한 답변만 소개글로 다듬어요. 공개하지 않을 내용은 빼주세요.",
       <>
-        <div className="divide-y divide-border">
+        <div className="space-y-1">
           {picked
             .filter((id) => !id.startsWith("choice:contact") && !id.startsWith("choice:planning"))
             .map((id) => {
@@ -866,6 +902,7 @@ export function ProfileInterviewV3({
                               ] === option,
                           );
                     })();
+              if (!text || isProfileFiller(text)) return null;
               return (
                 <label
                   key={id}
@@ -875,32 +912,58 @@ export function ProfileInterviewV3({
                     type="checkbox"
                     className="mt-1 size-5 shrink-0 accent-selection"
                     checked={data.publicIds.includes(id)}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      setActionError("");
+                      const checked = event.currentTarget.checked;
                       setData((current) => ({
                         ...current,
-                        publicIds: event.target.checked
+                        publicIds: checked
                           ? [...new Set([...current.publicIds, id])]
                           : current.publicIds.filter((item) => item !== id),
                         sourceRevision: current.sourceRevision + 1,
                         story: null,
                         generatedStory: null,
                         generatedRunId: undefined,
-                      }))
-                    }
+                      }));
+                    }}
                   />
                   <span>{text}</span>
                 </label>
               );
             })}
         </div>
-        <Button
-          size="lg"
-          className="mt-8 w-full"
-          disabled={busy || !data.publicIds.some((id) => picked.includes(id))}
-          onClick={() => void generate()}
-        >
-          {busy ? "프로필을 다듬는 중…" : "이 내용으로 프로필 만들기"}
-        </Button>
+        {actionError && (
+          <div
+            role="alert"
+            className="mt-5 break-keep rounded-control bg-muted p-4 text-sm leading-relaxed"
+          >
+            <p>{actionError}</p>
+            {retryPrompt ? <p className="mt-1 font-medium">{retryPrompt}</p> : null}
+          </div>
+        )}
+        {held ? (
+          <Button
+            size="lg"
+            className="mt-4 w-full"
+            onClick={() => void advance({ ...data, stage: "story2" })}
+          >
+            이야기 한 줄 보태기
+          </Button>
+        ) : (
+          <Button
+            size="lg"
+            className="mt-5 w-full"
+            disabled={busy || !publishable.length}
+            onClick={() => void generate()}
+          >
+            {busy ? "프로필을 다듬는 중…" : "이 내용으로 프로필 만들기"}
+          </Button>
+        )}
+        {!publishable.length ? (
+          <p className="mt-2 text-sm text-muted-foreground" role="status">
+            공개할 이야기를 하나 고르거나 직접 적어 주세요.
+          </p>
+        ) : null}
         <Button size="lg" variant="outline" className="mt-3 w-full" onClick={manual}>
           직접 정리하기
         </Button>
@@ -936,6 +999,9 @@ export function ProfileInterviewV3({
     story.summary.trim().length >= 5 &&
     !hasContactDetail(JSON.stringify(story)) &&
     data.storySourceRevision === data.sourceRevision;
+  const replyTip = firstReplyAdvice(
+    story?.sections.find((s) => s.id === "conversation")?.answer ?? "",
+  );
   return shell(
     "이렇게 소개할까요?",
     "상대에게 보여줄 모습이에요. 확인하고 저장해 주세요.",
@@ -946,15 +1012,21 @@ export function ProfileInterviewV3({
           <p className="mt-1 break-keep text-muted-foreground">
             말투는 다듬어도 뜻은 그대로. 내 취향·경험과 다른 부분은 고쳐주세요.
           </p>
-          <SourceNotes
-            sources={profileCoachingSources(data, picked, "public")}
-            label="프로필 재료로 고른 내 답변 보기"
-          />
+          <SourceNotes sources={publishable} label="프로필 재료로 고른 내 답변 보기" />
         </div>
       ) : null}
       {story ? <ProfileDetail p={preview} /> : null}
+      {replyTip && !editingCopy && complete ? (
+        <details className="group mt-4 text-sm leading-relaxed">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-control py-2 font-medium text-primary-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            나만 보는 팁 · 답장이 오면 이렇게 이어 보세요
+            <ChevronDown aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180" />
+          </summary>
+          <p className="break-keep pb-2 text-muted-foreground">{replyTip}</p>
+        </details>
+      ) : null}
       {editingCopy ? (
-        <fieldset disabled={busy} className="mt-7 min-w-0 space-y-5 border-t border-border pt-6">
+        <fieldset disabled={busy} className="mt-7 min-w-0 space-y-5">
           <p className="text-sm leading-relaxed text-muted-foreground">
             여기서는 상대에게 보여줄 문장만 고쳐요. 인터뷰에서 남긴 원래 답변은 바뀌지 않아요.
           </p>

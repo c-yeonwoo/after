@@ -1689,13 +1689,25 @@ try {
     .waitFor();
   await femalePage.getByText("최근 본 것처럼 가벼운 이야기부터 적어도 좋아요.").waitFor();
   assert.equal(await femalePage.getByText("영화·드라마", { exact: true }).count(), 0);
-  await femalePage.getByLabel("내 답변").fill("주말에 본 영화를 이야기하고 싶어요");
+  await femalePage.getByLabel("내 답변", { exact: true }).fill("영화");
+  await femalePage.getByRole("button", { name: "하루에게 답하기" }).click();
+  await femalePage.getByText(/문득 떠오르는 장면/).waitFor();
+  await femalePage.getByLabel("한 줄 덧붙이기").fill("엔딩 장면");
+  await femalePage.getByRole("button", { name: "내 답변 수정" }).click();
+  assert.equal(
+    await femalePage.getByLabel("내 답변", { exact: true }).inputValue(),
+    "영화\n엔딩 장면",
+  );
+  await femalePage
+    .getByLabel("내 답변", { exact: true })
+    .fill("주말에 본 영화를 이야기하고 싶어요");
   await femalePage.getByText("저장 중…").waitFor();
   await femalePage.getByText("저장됨", { exact: true }).waitFor();
   await femalePage.getByRole("button", { name: "이전", exact: true }).click();
   await femalePage
     .getByRole("heading", { name: "누군가와 어색함이 풀렸던 순간이 있나요?" })
     .waitFor();
+  await femalePage.getByRole("button", { name: "내 답변 수정" }).click();
   assert.equal(
     await femalePage.getByLabel("내 답변").inputValue(),
     "처음에는 서로 이야기를 듣는 편이에요",
@@ -1709,6 +1721,7 @@ try {
   await femalePage
     .getByRole("heading", { name: "요즘 누군가에게 들려주고 싶은 이야기가 있나요?" })
     .waitFor();
+  await femalePage.getByRole("button", { name: "내 답변 수정" }).click();
   assert.equal(
     await femalePage.getByLabel("내 답변").inputValue(),
     "주말에 본 영화를 이야기하고 싶어요",
@@ -1771,13 +1784,13 @@ try {
     "3",
     "v3 draft version is retained after reload",
   );
-  await femalePage.getByLabel("내 답변").waitFor();
+  await femalePage.getByRole("button", { name: "내 답변 수정" }).click();
   assert.equal(
     await femalePage.getByLabel("내 답변").inputValue(),
     "주말에 본 영화를 이야기하고 싶어요",
     "draft answer survives reload",
   );
-  await femalePage.getByRole("button", { name: "답변 확인하기" }).click();
+  await femalePage.getByRole("button", { name: "답변 모아보기" }).click();
   let analysisCalls = 0;
   let composeCalls = 0;
   const composeRoute = "**/functions/v1/compose-profile-v3";
@@ -2121,6 +2134,7 @@ try {
   await femalePage
     .getByRole("heading", { name: "최근 퇴근 후 기억에 남는 작은 순간이 있나요?" })
     .waitFor();
+  await femalePage.getByRole("button", { name: "내 답변 수정" }).click();
   assert.equal(
     await femalePage.getByLabel("내 답변").inputValue(),
     "예전에는 퇴근 후 책을 읽었어요",

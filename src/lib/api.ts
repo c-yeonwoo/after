@@ -1077,7 +1077,6 @@ export async function generateProfileStory(input: {
   publicIds: string[];
   smoking: string;
   drinking: string;
-  confirmed?: { text: string; sourceIds: string[] }[];
 }): Promise<StoryGenerationResult> {
   try {
     const { data, error } = await supabase.functions.invoke<StoryGenerationResult>(

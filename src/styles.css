@@ -320,6 +320,29 @@
 .app-screen {
   background: linear-gradient(var(--background), var(--canvas) min(18rem, 40dvh));
 }
+/* A quiet writing surface keeps Haru's mark and the member's words in focus. */
+.haru-interview {
+  --safe-top: max(calc(env(safe-area-inset-top, 0px) + 0.5rem), 1rem);
+  --interview-answer: color-mix(in oklch, var(--canvas) 80%, var(--reading-paper));
+}
+.haru-interview main {
+  padding-bottom: calc(var(--safe-bottom) + 1.25rem);
+}
+.haru-interview .pressable {
+  font-weight: 470;
+}
+.haru-interview .app-primary-button:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 1rem;
+  font-weight: 560;
+  min-height: 3.25rem;
+  border-radius: 1rem;
+  box-shadow: none;
+}
+.haru-interview .app-primary-button:active:not(:disabled) {
+  opacity: 0.86;
+}
 .app-footer {
   box-shadow: var(--shadow-dock);
 }
