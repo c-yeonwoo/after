@@ -77,13 +77,20 @@ const Input = z.union([
   }),
 ]);
 const Output = z.object({ reply: z.string().min(10).max(1000) });
-const SavedOutput = Output.extend({ used: z.array(z.string()) });
+// Only expose positions present in this turn. The current question is never q0.
+function referenceLabels(context: NonNullable<ReturnType<typeof privateAssistantModelContext>>) {
+  return [
+    ...context.user_confirmed_memories.map((_, i) => "m" + i),
+    ...context.conversation_history.flatMap((_, i) => ["q" + i, "a" + i]),
+    ...(context.earlier_user_statements ?? []).map((_, i) => "r" + i),
+  ];
+}
 const Check = z.object({
   pass: z.boolean(),
   reason: z.enum(["ok", "ungrounded", "unsafe", "false_execution", "insufficient_coaching"]),
 });
 const MODEL = Deno.env.get("OPENAI_ASSISTANT_COACH_MODEL") || DEFAULT_TEXT_MODEL;
-const VERSION = "assistant-private-v10-situational";
+const VERSION = "assistant-private-v11-scoped-sources";
 
 Deno.serve(async (req) => {
   const json = (body: unknown, status = 200) =>
@@ -377,16 +384,21 @@ Deno.serve(async (req) => {
         const access = await caller.rpc("assistant_temporary_revision");
         return !access.error && access.data === turnRevision;
       });
+      const labels = temporary ? [] : referenceLabels(privateContext);
       const generated = await ai.parse({
         model: MODEL,
         maxTokens: coaching ? 1200 : 800,
-        schema: temporary ? Output : SavedOutput,
+        schema: labels.length
+          ? Output.extend({ used: z.array(z.enum(labels)).max(labels.length) })
+          : Output,
         system:
           PRIVATE_ASSISTANT_SYSTEM +
           (coaching ? "\n" + PROFILE_COACH_SYSTEM : "") +
           (temporary
             ? "\n현재는 임시 상담입니다. 이번 화면에서 나눈 이야기만 참고하세요. 지난 상담을 기억한다고 하거나 다음 상담에 기억해 두겠다고 약속하지 마세요."
-            : "\nused에는 답변 작성에 참고한 모든 과거 자료의 위치를 담으세요(0부터 시작). user_confirmed_memories는 m0, conversation_history의 user_message와 assistant_suggestion은 각각 q0, a0, earlier_user_statements는 r0입니다. 근거를 바꾸어 표현해도 포함하세요. 현재 질문과 공개 프로필만 참고했다면 빈 배열입니다."),
+            : labels.length
+              ? "\nused에는 실제 참고한 과거 자료의 위치만 중복 없이 담으세요(0부터 시작). m은 user_confirmed_memories, q와 a는 conversation_history의 user_message와 assistant_suggestion, r은 earlier_user_statements입니다. 바꾸어 표현한 근거도 포함하세요. current_user_message는 과거 대화가 아닙니다. 현재 질문과 공개 프로필만 참고했다면 빈 배열입니다."
+              : "\n제공된 과거 대화나 기억이 없습니다. 현재 질문과 본인 프로필만 참고하세요."),
         messages: [{ role: "user", content: JSON.stringify(modelContext) }],
       });
       inputTokens += generated.usage.input_tokens;
@@ -401,7 +413,11 @@ Deno.serve(async (req) => {
         : assistantCitedEvidence(
             modelContext,
             context,
-            "used" in generated.parsed_output ? generated.parsed_output.used : undefined,
+            "used" in generated.parsed_output
+              ? generated.parsed_output.used
+              : labels.length
+                ? undefined
+                : [],
           );
       if (!temporary && !cited) {
         await store(null);
