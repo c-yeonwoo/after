@@ -15,7 +15,6 @@ import {
   loadProfileInterviewDraft,
   saveProfileInterviewDraft,
   type Profile,
-  type StoryAnalysis,
   type StoryGenerationResult,
 } from "@/lib/api";
 import {
@@ -32,6 +31,8 @@ import {
 } from "../../../supabase/functions/_shared/profile-signals";
 import { PROFILE_INTERVIEW_PROMPTS } from "@/lib/profileInterviewPrompts";
 import {
+  consistencyPrompts,
+  selectedProfileInput,
   firstReplyAdvice,
   profileAnswerCoaching,
   profileCoachingSources,
@@ -262,59 +263,26 @@ export function ProfileInterviewV3({
       understandingConfirmed: false,
       generatedStory: null,
       generatedRunId: undefined,
+      privateCoach: null,
     }));
   };
 
-  const request = (mode: "analyze" | "compose", snapshot: ProfileInterviewV3Data) =>
-    generateProfileStory({
-      mode,
-      answers: snapshot.answers,
-      choices: snapshot.choices,
-      choiceCustom: snapshot.choiceCustom,
-      followups: snapshot.followups,
-      publicIds: snapshot.publicIds.filter((id) => sourceIdsFor(snapshot).includes(id)),
-      smoking: basics.smoking,
-      drinking: basics.drinking,
-    });
-
-  const analyze = async () => {
+  // New interviews ask for detail inline and review the original answers
+  // locally. Keep the older follow-up screens for interrupted saved drafts.
+  const reviewAnswers = () => {
     if (requestingRef.current || advancingRef.current) return;
     if (!hasStoryMaterial(data)) {
-      setActionError("선택이나 짧은 이야기 중 하나만 더 알려주세요.");
+      setActionError("선택한 항목이나 짧은 이야기 하나가 필요해요. 직접 쓰셔도 좋아요.");
       return;
     }
-    requestingRef.current = true;
-    setBusy(true);
-    setActionError("");
-    const snapshot = { ...data, stage: "analyzing" as const };
-    try {
-      await persist(snapshot);
-      currentDataRef.current = snapshot;
-      setData(snapshot);
-      setSaveStatus("saved");
-      const result = await request("analyze", snapshot);
-      if (result.status === "success" && "analysis" in result) {
-        const analysis: StoryAnalysis = result.analysis;
-        const followupIds = analysis.followupIds
-          .filter((id) => Object.hasOwn(FOLLOWUP_LABELS, id) && !snapshot.followups[id]?.trim())
-          .slice(0, 1);
-        await advance({
-          ...snapshot,
-          stage: followupIds.length ? "followups" : "understanding",
-          followupIds,
-          understanding: analysis.summary.slice(0, 3),
-          contradictions: analysis.contradictions.slice(0, 2),
-          generationError: undefined,
-        });
-      } else {
-        await advance({ ...snapshot, stage: "error", generationError: resultError(result) });
-      }
-    } catch {
-      setActionError("저장하지 못했어요. 다시 시도해 주세요.");
-    } finally {
-      requestingRef.current = false;
-      setBusy(false);
-    }
+    void advance({
+      ...data,
+      stage: "review",
+      understanding: [],
+      contradictions: [],
+      followupIds: [],
+      generationError: undefined,
+    });
   };
 
   const generate = async () => {
@@ -329,7 +297,10 @@ export function ProfileInterviewV3({
     const snapshot = data;
     try {
       await persist(snapshot);
-      const result = await request("compose", snapshot);
+      const result = await generateProfileStory({
+        mode: "compose",
+        ...selectedProfileInput(snapshot),
+      });
       if (result.status === "success" && "story" in result && validProfileStory(result.story)) {
         await advance({
           ...snapshot,
@@ -337,6 +308,8 @@ export function ProfileInterviewV3({
           story: result.story,
           generatedStory: result.story,
           generatedRunId: result.runId,
+          privateCoach: result.privateCoach ?? null,
+          mode: "interview",
           storySourceRevision: snapshot.sourceRevision,
           generationError: undefined,
         });
@@ -370,6 +343,7 @@ export function ProfileInterviewV3({
       storySourceRevision: data.sourceRevision,
       generatedStory: null,
       generatedRunId: undefined,
+      privateCoach: null,
     });
     setEditingCopy(true);
   };
@@ -520,7 +494,7 @@ export function ProfileInterviewV3({
   if (data.stage === "start")
     return shell(
       "내 이야기를 시작해 볼까요?",
-      "세 가지 이야기를 들려주세요. 소개글 초안을 읽고 공개할 답을 직접 고를 수 있어요.",
+      "세 가지 이야기를 들려주세요. 공개할 답을 고르면 하루가 소개글로 다듬어 드려요.",
       <>
         {data.story ? (
           <p className="mb-5 text-sm text-muted-foreground">
@@ -690,20 +664,21 @@ export function ProfileInterviewV3({
             <Button
               size="lg"
               className="w-full"
-              onClick={() =>
-                void advance({
-                  ...data,
-                  stage: last
-                    ? "analyzing"
-                    : (`story${index + 1}` as ProfileInterviewV3Data["stage"]),
-                })
+              onClick={
+                last
+                  ? reviewAnswers
+                  : () =>
+                      void advance({
+                        ...data,
+                        stage: `story${index + 1}` as ProfileInterviewV3Data["stage"],
+                      })
               }
             >
               {last ? "답변 모아보기" : "다음 이야기"}
             </Button>
             {last && (
-              <Button variant="ghost" className="mt-1 w-full" onClick={() => void analyze()}>
-                바로 정리하기
+              <Button variant="ghost" className="mt-1 w-full" onClick={manual}>
+                직접 소개글 쓰기
               </Button>
             )}
           </>
@@ -718,69 +693,23 @@ export function ProfileInterviewV3({
     );
   }
 
-  if (data.stage === "analyzing")
+  if (data.stage === "analyzing" || data.stage === "error")
     return shell(
-      "내 이야기를 살펴볼게요",
-      "소개할 내용을 정리한 뒤, 뜻이 맞는지 함께 확인해요.",
+      "답변을 이어서 볼까요?",
+      "남겨둔 이야기에서 공개할 내용만 골라주세요.",
       <>
-        <dl className="mb-7 space-y-5">
-          {CORE_KEYS.map((id) =>
-            data.answers[id].trim() ? (
-              <div key={id}>
-                <dt className="text-sm text-muted-foreground">
-                  {PROFILE_INTERVIEW_PROMPTS[id].question}
-                </dt>
-                <dd className="mt-1 whitespace-pre-wrap text-base leading-relaxed [overflow-wrap:anywhere]">
-                  {data.answers[id]}
-                </dd>
-              </div>
-            ) : null,
-          )}
-        </dl>
-        <Button size="lg" className="w-full" disabled={busy} onClick={() => void analyze()}>
-          {busy ? "살펴보는 중…" : "내용 정리하기"}
+        <Button size="lg" className="w-full" onClick={reviewAnswers}>
+          답변 모아보기
         </Button>
         <Button
           variant="ghost"
-          className="mt-3 w-full"
+          className="mt-2 w-full"
           onClick={() => void advance({ ...data, stage: "story2" })}
         >
           답변 수정
         </Button>
-      </>,
-    );
-
-  if (data.stage === "error")
-    return shell(
-      "답변은 그대로 있어요",
-      data.generationError ?? "내용을 살펴보는 데 문제가 생겼어요.",
-      <>
-        <dl className="mb-7 space-y-5">
-          {CORE_KEYS.map((id) =>
-            data.answers[id].trim() ? (
-              <div key={id}>
-                <dt className="text-sm text-muted-foreground">
-                  {PROFILE_INTERVIEW_PROMPTS[id].question}
-                </dt>
-                <dd className="mt-1 whitespace-pre-wrap text-base leading-relaxed [overflow-wrap:anywhere]">
-                  {data.answers[id]}
-                </dd>
-              </div>
-            ) : null,
-          )}
-        </dl>
-        <Button size="lg" className="w-full" disabled={busy} onClick={() => void analyze()}>
-          다시 시도
-        </Button>
-        <Button size="lg" variant="outline" className="mt-3 w-full" onClick={manual}>
-          내가 직접 정리하기
-        </Button>
-        <Button
-          variant="ghost"
-          className="mt-3 w-full"
-          onClick={() => void advance({ ...data, stage: "story2" })}
-        >
-          답변 수정
+        <Button variant="ghost" className="w-full" onClick={manual}>
+          직접 소개글 쓰기
         </Button>
       </>,
     );
@@ -878,11 +807,21 @@ export function ProfileInterviewV3({
       </>,
     );
 
-  if (data.stage === "review")
+  if (data.stage === "review") {
+    const checks = consistencyPrompts(
+      publishable.map((s) => s.text).join("\n"),
+      basics.smoking,
+      basics.drinking,
+    );
     return shell(
       "프로필에 담을 이야기",
       "선택한 답변만 소개글로 다듬어요. 공개하지 않을 내용은 빼주세요.",
       <>
+        {checks.map((text) => (
+          <p key={text} role="status" className="mb-3 break-keep text-sm text-muted-foreground">
+            {text}
+          </p>
+        ))}
         <div className="space-y-1">
           {picked
             .filter((id) => !id.startsWith("choice:contact") && !id.startsWith("choice:planning"))
@@ -924,6 +863,7 @@ export function ProfileInterviewV3({
                         story: null,
                         generatedStory: null,
                         generatedRunId: undefined,
+                        privateCoach: null,
                       }));
                     }}
                   />
@@ -970,14 +910,16 @@ export function ProfileInterviewV3({
         <Button
           variant="ghost"
           className="mt-3 w-full"
-          onClick={() => void advance({ ...data, stage: "understanding" })}
+          onClick={() => void advance({ ...data, stage: "story2" })}
         >
-          이전
+          답변 수정
         </Button>
       </>,
     );
+  }
 
-  const updateStory = (next: ProfileStoryV3) => setData((current) => ({ ...current, story: next }));
+  const updateStory = (next: ProfileStoryV3) =>
+    setData((current) => ({ ...current, story: next, privateCoach: null }));
   const updateSection = (id: StorySectionId, answer: string) => {
     const current = story ?? storyFromAnswers({});
     const meta = STORY_QUESTIONS.find((item) => item.id === id)!;
@@ -999,6 +941,17 @@ export function ProfileInterviewV3({
     story.summary.trim().length >= 5 &&
     !hasContactDetail(JSON.stringify(story)) &&
     data.storySourceRevision === data.sourceRevision;
+  const coach = data.privateCoach;
+  const personalTip =
+    coach &&
+    story &&
+    data.generatedStory &&
+    JSON.stringify(story) === JSON.stringify(data.generatedStory) &&
+    typeof coach.opener === "string" &&
+    typeof coach.reply === "string" &&
+    story.sections.some((s) => s.answer.includes(coach.anchor))
+      ? coach
+      : null;
   const replyTip = firstReplyAdvice(
     story?.sections.find((s) => s.id === "conversation")?.answer ?? "",
   );
@@ -1016,13 +969,26 @@ export function ProfileInterviewV3({
         </div>
       ) : null}
       {story ? <ProfileDetail p={preview} /> : null}
-      {replyTip && !editingCopy && complete ? (
+      {(personalTip || replyTip) && !editingCopy && complete ? (
         <details className="group mt-4 text-sm leading-relaxed">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-control py-2 font-medium text-primary-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-            나만 보는 팁 · 답장이 오면 이렇게 이어 보세요
+            {personalTip
+              ? "나만 보는 팁 · 상대가 이렇게 물어볼 수 있어요"
+              : "나만 보는 팁 · 답장이 오면 이렇게 이어 보세요"}
             <ChevronDown aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180" />
           </summary>
-          <p className="break-keep pb-2 text-muted-foreground">{replyTip}</p>
+          {personalTip ? (
+            <div className="space-y-2 pb-3">
+              <p className="break-keep text-base text-foreground [overflow-wrap:anywhere]">
+                “{personalTip.opener}”
+              </p>
+              <p className="break-keep text-muted-foreground [overflow-wrap:anywhere]">
+                {personalTip.reply}
+              </p>
+            </div>
+          ) : (
+            <p className="break-keep pb-2 text-muted-foreground">{replyTip}</p>
+          )}
         </details>
       ) : null}
       {editingCopy ? (

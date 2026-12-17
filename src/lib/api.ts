@@ -1062,6 +1062,7 @@ export type StoryGenerationResult =
   | {
       status: "success";
       story: import("@/lib/profileStory").ProfileStoryV3;
+      privateCoach?: import("../../supabase/functions/_shared/profile-team").ProfileAdvice | null;
       runId: number;
       requestId: string;
     }
@@ -1075,8 +1076,8 @@ export async function generateProfileStory(input: {
   choiceCustom?: Record<string, string>;
   followups: Record<string, string>;
   publicIds: string[];
-  smoking: string;
-  drinking: string;
+  smoking?: string;
+  drinking?: string;
 }): Promise<StoryGenerationResult> {
   try {
     const { data, error } = await supabase.functions.invoke<StoryGenerationResult>(

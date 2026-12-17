@@ -41,6 +41,8 @@ export type ProfileInterviewV3Data = {
   story: ProfileStoryV3 | null;
   generatedStory: ProfileStoryV3 | null;
   generatedRunId?: number;
+  /** Owner-only draft metadata. Kept outside story, the only published object. */
+  privateCoach?: import("../../supabase/functions/_shared/profile-team").ProfileAdvice | null;
   sourceRevision: number;
   storySourceRevision: number;
   generationError?: string;

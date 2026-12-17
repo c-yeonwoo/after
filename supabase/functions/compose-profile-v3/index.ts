@@ -18,6 +18,11 @@ import {
   profileWritingSources,
   trimExtraQuestions,
 } from "../_shared/profile-editing.ts";
+import {
+  checkedProfileAdvice,
+  needsProfileReview,
+  verifiedDiscovery,
+} from "../_shared/profile-team.ts";
 import { DEFAULT_TEXT_MODEL } from "../_shared/ai-models.ts";
 import { addUsage, type ModelUsage } from "../_shared/ai-usage.ts";
 
@@ -28,7 +33,7 @@ const API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
 const ANALYSIS_MODEL = Deno.env.get("PROFILE_ANALYSIS_MODEL") || DEFAULT_TEXT_MODEL;
 const EDITOR_MODEL = Deno.env.get("PROFILE_EDITOR_MODEL") || DEFAULT_TEXT_MODEL;
 const VERIFIER_MODEL = Deno.env.get("PROFILE_VERIFIER_MODEL") || DEFAULT_TEXT_MODEL;
-const VERSION = "profile-story-v3-12";
+const VERSION = "profile-story-v3-13";
 const SECTION_IDS = ["daily_life", "getting_closer", "conversation"] as const;
 const QUESTION_IDS = ["walk", "series", "conversation", "food", "music", "weekend"] as const;
 const QUESTIONS: Record<string, string> = {
@@ -104,6 +109,11 @@ const storySchema = objectSchema({
   headline: string,
   summary: string,
   conversationHooks: strings,
+});
+const teamSchema = objectSchema({
+  discovery: objectSchema({ sourceId: string, quote: string }),
+  story: storySchema,
+  coach: objectSchema({ anchor: string, opener: string, reply: string }),
 });
 const verificationSchema = objectSchema({
   findings: {
@@ -396,7 +406,7 @@ Deno.serve(async (req) => {
     return json({ status: "needs_input", questionIds: ["daily_life"] }, 422);
   const ids = new Set(material.map((source) => source.id));
   const hash = await sourceHash({
-    material,
+    material: input.mode === "compose" ? publicSources : material,
     version: VERSION,
     models: { analysis: ANALYSIS_MODEL, editor: EDITOR_MODEL, verifier: VERIFIER_MODEL },
     mode: input.mode,
@@ -406,7 +416,7 @@ Deno.serve(async (req) => {
   if (input.mode === "compose") {
     const { data: cached } = await db
       .from("profile_generation_versions")
-      .select("candidate,ai_run_id")
+      .select("candidate,ai_run_id,analysis")
       .eq("user_id", user.id)
       .eq("source_hash", hash)
       .order("created_at", { ascending: false })
@@ -416,10 +426,15 @@ Deno.serve(async (req) => {
       return json({
         status: "success",
         story: publicStory(cached.candidate),
+        privateCoach: checkedProfileAdvice(
+          cached.analysis?.privateCoach,
+          cached.candidate,
+          verifiedDiscovery(cached.analysis?.discovery, publicSources, cached.candidate),
+        ),
         runId: cached.ai_run_id,
         requestId,
         cached: true,
-        meta: { usageByModel: {} },
+        meta: { usageByModel: {}, providerCalls: 0 },
       });
     }
   }
@@ -440,6 +455,7 @@ Deno.serve(async (req) => {
       reservation?.reason === "daily_limit" ? 429 : 409,
     );
   const started = Date.now();
+  let providerCalls = 0;
   let inputTokens = 0;
   let outputTokens = 0;
   const usageByModel: ModelUsage = {};
@@ -459,6 +475,7 @@ Deno.serve(async (req) => {
     timeout: number,
   ) => {
     const result = await ask(m, system, body, schema, timeout, budgetedAnthropicFetch(db));
+    providerCalls++;
     inputTokens += result.usage?.input_tokens ?? 0;
     outputTokens += result.usage?.output_tokens ?? 0;
     addUsage(usageByModel, m, result.usage);
@@ -518,13 +535,14 @@ facts는 20개 이내로, 먼저 각 주관식 답변의 핵심을 그 답변의
       if (!verdict) throw new ProviderError("invalid_output", 502, "invalid_review", "");
       return verdict;
     };
-    let draft = await call(
+    let team = await call(
       EDITOR_MODEL,
       PROFILE_EDITOR_VOICE,
       { sources: publicSources },
-      storySchema,
+      teamSchema,
       25000,
     );
+    let draft = team?.story;
     if (Array.isArray(draft?.conversationHooks)) {
       draft.conversationHooks = draft.conversationHooks.slice(0, 2);
     }
@@ -533,15 +551,22 @@ facts는 20개 이내로, 먼저 각 주관식 답변의 핵심을 그 답변의
       await finish("invalid");
       return json({ status: "error", code: "invalid_output", requestId }, 502);
     }
-    let verification = await review(draft);
-    if (!verification.pass) {
-      const revision = await call(
+    const discovery = verifiedDiscovery(team.discovery, publicSources, draft);
+    const local = profileReview({ findings: [] }, publicSources, draft.sections, draft.headline)!;
+    // Review ambiguous material independently. A directly verifiable draft
+    // needs no extra paid review, and a failed repair never triggers another.
+    const independent = needsProfileReview(draft, publicSources, discovery);
+    let verification = independent ? await review(draft) : local;
+    const repaired = !verification.pass;
+    if (repaired) {
+      team = await call(
         EDITOR_MODEL,
         PROFILE_REPAIR_VOICE,
         { sources: publicSources, draft, findings: verification.findings },
-        storySchema,
+        teamSchema,
         25000,
       );
+      const revision = team?.story;
       if (Array.isArray(revision?.conversationHooks)) {
         revision.conversationHooks = revision.conversationHooks.slice(0, 2);
       }
@@ -563,6 +588,8 @@ facts는 20개 이내로, 먼저 각 주관식 답변의 핵심을 그 답변의
     }
     draft.sections = trimExtraQuestions(draft.sections, publicSources);
     const story = publicStory(draft);
+    const pick = verifiedDiscovery(team.discovery, publicSources, draft);
+    const privateCoach = checkedProfileAdvice(team.coach, draft, pick);
     if (
       story.sections.some((section) => section.answer.length < 5) ||
       story.conversationHooks.some((hook: string) => typeof hook !== "string" || hook.length > 100)
@@ -575,10 +602,16 @@ facts는 20개 이내로, 먼저 각 주관식 답변의 핵심을 그 답변의
       ai_run_id: reservation.run_id,
       source_hash: hash,
       prompt_version: VERSION,
-      model: `${EDITOR_MODEL}+${VERIFIER_MODEL}`,
-      analysis: { publicSourceIds: [...publicIds], usageByModel },
+      model: independent || repaired ? model : EDITOR_MODEL,
+      analysis: {
+        publicSourceIds: [...publicIds],
+        usageByModel,
+        providerCalls,
+        discovery: pick,
+        privateCoach,
+      },
       candidate: draft,
-      verification,
+      verification: { ...verification, independent: independent || repaired, repaired },
     });
     if (versionError) {
       await finish("error");
@@ -588,9 +621,10 @@ facts는 20개 이내로, 먼저 각 주관식 답변의 핵심을 그 답변의
     return json({
       status: "success",
       story,
+      privateCoach,
       runId: reservation.run_id,
       requestId,
-      meta: { usageByModel },
+      meta: { usageByModel, providerCalls, repaired },
     });
   } catch (caught) {
     await finish(

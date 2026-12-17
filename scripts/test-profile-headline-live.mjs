@@ -6,7 +6,7 @@ import { estimateUsageUsd } from "./lib/ai-cost.mjs";
 
 // Detect fixture drift before local account creation or paid provider work.
 // Keep this expectation explicit so prompt changes require a QA fixture review.
-const expectedPromptVersion = "profile-story-v3-12";
+const expectedPromptVersion = "profile-story-v3-13";
 const serverSource = await readFile(
   new URL("../supabase/functions/compose-profile-v3/index.ts", import.meta.url),
   "utf8",

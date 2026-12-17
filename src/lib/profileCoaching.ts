@@ -113,3 +113,41 @@ export function profileCoachingSources(
     return label && text?.trim() ? [{ id, label, text }] : [];
   });
 }
+
+// Only selected material leaves the device for composition. The server applies
+// the same allow-list independently. Do not forward raw drafts or old summaries.
+export function selectedProfileInput(data: SourceInputs) {
+  const sources = profileCoachingSources(data, data.publicIds, "public").filter(
+    (s) => !isProfileFiller(s.text),
+  );
+  const answers: Record<string, string> = {};
+  const choices: Record<string, string[]> = {};
+  const choiceCustom: Record<string, string> = {};
+  const followups: Record<string, string> = {};
+  for (const { id, text } of sources) {
+    const [kind, key, option] = id.split(":");
+    if (kind === "answer") answers[key] = text;
+    else if (kind === "followup") followups[key] = text;
+    else if (option === "custom") choiceCustom[key] = text;
+    else (choices[key] ??= []).push(text);
+  }
+  return { answers, choices, choiceCustom, followups, publicIds: sources.map((s) => s.id) };
+}
+
+// These are invitations to check an answer, not definitive claims about the person.
+export function consistencyPrompts(text: string, smoking: string, drinking: string) {
+  const checks: string[] = [];
+  if (
+    (smoking === "none" || smoking === "quit") &&
+    /담배(?:를|도)?\s*(?:가끔\s*)?(?:피워요|펴요|핍니다)|흡연(?:을\s*)?해요/u.test(text)
+  )
+    checks.push("흡연에 대한 답과 기본 정보가 같은지 확인해 주세요.");
+  if (
+    drinking === "none" &&
+    /(?:술|맥주|소주|와인)(?:을|를|도)?\s*(?:한\s*잔씩?\s*)?(?:마셔요|마십니다|마시는 편)/u.test(
+      text,
+    )
+  )
+    checks.push("음주에 대한 답과 기본 정보가 같은지 확인해 주세요.");
+  return checks;
+}

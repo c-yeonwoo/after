@@ -1790,34 +1790,26 @@ try {
     "주말에 본 영화를 이야기하고 싶어요",
     "draft answer survives reload",
   );
-  await femalePage.getByRole("button", { name: "답변 모아보기" }).click();
   let analysisCalls = 0;
   let composeCalls = 0;
   const composeRoute = "**/functions/v1/compose-profile-v3";
   await femalePage.route(composeRoute, async (route) => {
     const request = route.request().postDataJSON();
     await delay(800);
-    if (request.mode === "analyze" && ++analysisCalls > 1) {
+    if (request.mode === "analyze") analysisCalls++;
+    assert.equal(request.mode, "compose");
+    assert.equal(request.choices.contact, undefined);
+    assert.equal(request.choices.planning, undefined);
+    assert.equal(request.answers.getting_closer, undefined, "deselected answer stays local");
+    if (++composeCalls > 1) {
       await route.fulfill({
         json: {
           status: "success",
-          analysis: {
-            facts: [],
-            summary: [
-              {
-                text: "퇴근 후 동네를 걸으며 여유를 찾는 시간을 좋아해요.",
-                sourceIds: ["answer:daily_life"],
-              },
-            ],
-            contradictions: [],
-            followupIds: ["walk"],
+          privateCoach: {
+            anchor: "동네",
+            opener: "동네에서 문득 발길이 멈추는 곳이 있나요?",
+            reply: "익숙한 길에서 발견한 작은 변화 하나를 얘기해 보세요.",
           },
-        },
-      });
-    } else if (request.mode === "compose" && ++composeCalls > 1) {
-      await route.fulfill({
-        json: {
-          status: "success",
           story: {
             version: 3,
             headline: "산책 끝에 나누는 다정한 이야기",
@@ -1837,8 +1829,7 @@ try {
                 questionId: "getting_closer_v1",
                 questionVersion: 1,
                 question: "어떤 만남에서 편해지나요?",
-                answer:
-                  "처음에는 서로의 이야기를 듣는 편이에요. 천천히 이야기를 나누며 알아가는 시간이 좋아요.",
+                answer: "첫 만남은 커피 한 잔으로 짧게 시작하고 싶어요.",
               },
               {
                 id: "conversation",
@@ -1865,25 +1856,13 @@ try {
         }),
       });
   });
-  await femalePage.getByRole("button", { name: "내용 정리하기" }).click();
-  assert.equal(
-    await femalePage.getByRole("button", { name: "답변 수정", exact: true }).isDisabled(),
-    true,
-    "analysis keeps the submitted answers locked",
-  );
-  await femalePage.getByRole("heading", { name: "답변은 그대로 있어요" }).waitFor();
-  await femalePage.getByRole("button", { name: "다시 시도", exact: true }).click();
-  await femalePage.getByRole("heading", { name: "조금만 더 들려주세요" }).waitFor();
-  await femalePage
-    .getByLabel("걷는 시간은 어떤 점이 좋아요?", { exact: true })
-    .fill("익숙한 길을 걸으면 마음이 편안해져요.");
-  await femalePage.getByRole("button", { name: "계속하기", exact: true }).click();
-  await femalePage.getByRole("heading", { name: "이렇게 이해했어요" }).waitFor();
-  await checkPage(femalePage, "interview understanding");
-  if (screenshotDir)
-    await femalePage.screenshot({ path: join(screenshotDir, "interview-understanding.png") });
-  await femalePage.getByRole("button", { name: "맞아요", exact: true }).click();
+  await femalePage.getByRole("button", { name: "답변 모아보기" }).click();
   await femalePage.getByRole("heading", { name: "프로필에 담을 이야기" }).waitFor();
+  await femalePage
+    .getByRole("checkbox", { name: "처음에는 서로 이야기를 듣는 편이에요" })
+    .uncheck();
+  assert.equal(analysisCalls + composeCalls, 0, "no model call before selection");
+  await checkPage(femalePage, "interview public answer selection");
   await femalePage.getByRole("button", { name: "이 내용으로 프로필 만들기", exact: true }).click();
   assert.equal(
     await femalePage.getByRole("button", { name: "직접 정리하기", exact: true }).isDisabled(),
@@ -1896,9 +1875,24 @@ try {
     .waitFor();
   await femalePage.getByRole("button", { name: "이 내용으로 프로필 만들기", exact: true }).click();
   await femalePage.getByRole("heading", { name: "이렇게 소개할까요?" }).waitFor();
-  assert.equal(analysisCalls, 2);
+  assert.equal(analysisCalls, 0);
   assert.equal(composeCalls, 2);
   await femalePage.getByText("산책 끝에 나누는 다정한 이야기", { exact: true }).waitFor();
+  await femalePage.locator("summary").filter({ hasText: "나만 보는 팁" }).click();
+  await femalePage.getByText(/발길이 멈추는/).waitFor();
+  assert.equal(
+    sql(
+      `select data->'privateCoach'->>'anchor' from public.profile_interview_drafts where user_id='${female.id}'`,
+    ),
+    "동네",
+    "the owner can resume the tip with the saved preview",
+  );
+  assert.doesNotMatch(
+    sql(
+      `select (data->'story')::text from public.profile_interview_drafts where user_id='${female.id}'`,
+    ),
+    /privateCoach|발길이 멈추는|익숙한 길에서 발견/,
+  );
   await checkPage(femalePage, "generated interview preview");
   if (screenshotDir)
     await femalePage.screenshot({ path: join(screenshotDir, "interview-generated.png") });
@@ -1907,6 +1901,7 @@ try {
   await femalePage
     .getByLabel("카드에서 보일 짧은 소개")
     .fill("퇴근 후에는 동네를 걷고, 주말에 본 영화 이야기를 좋아해요.");
+  assert.equal(await femalePage.getByText(/발길이 멈추는/).count(), 0);
   await checkPage(femalePage, "interview preview mobile");
   // Keep publication in flight past the 800ms autosave debounce. A pending
   // autosave must not advance the revision between final save and publication.
@@ -2044,6 +2039,11 @@ try {
     sql(`select job from public.profiles where id='${female.id}'`),
     "제품 기획자",
     "interview preserves existing job",
+  );
+  assert.doesNotMatch(
+    sql(`select profile_story::text from public.profiles where id='${female.id}'`),
+    /privateCoach|발길이 멈추는|익숙한 길에서 발견/,
+    "private advice is absent from the published profile",
   );
   const publishedSections = JSON.parse(
     sql(`select profile_story->'sections' from public.profiles where id='${female.id}'`),

@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Transpiler } from "bun";
+import * as team from "../supabase/functions/_shared/profile-team";
 import * as editing from "../supabase/functions/_shared/profile-editing";
 import * as voices from "../supabase/functions/_shared/profile-voice";
 import { addUsage } from "../supabase/functions/_shared/ai-usage";
@@ -46,6 +47,7 @@ async function run(
   outputs: unknown[],
   mode = "compose",
   input: Record<string, unknown> = { answers, publicIds },
+  cache?: { candidate: unknown; analysis: unknown; ai_run_id: number },
 ) {
   let handler!: (req: Request) => Promise<Response>;
   const writes: unknown[] = [];
@@ -68,7 +70,7 @@ async function run(
         limit() {
           return this;
         },
-        maybeSingle: async () => ({ data: null }),
+        maybeSingle: async () => ({ data: cache ?? null }),
         insert: async (value: unknown) => {
           writes.push(value);
           return { error: null };
@@ -77,6 +79,7 @@ async function run(
     },
   };
   const bindings = {
+    ...team,
     ...editing,
     ...voices,
     addUsage,
@@ -96,7 +99,13 @@ async function run(
       const body = JSON.parse(init.body);
       const material = JSON.parse(body.messages[0].content);
       calls.push({ system: body.system, material });
-      const reply = outputs[calls.length - 1];
+      const scripted = outputs[calls.length - 1];
+      // Older recordings have no interviewer's excerpt. They must always
+      // go through the independent review, never the new one-call path.
+      const reply =
+        scripted && typeof scripted === "object" && "sections" in scripted
+          ? { story: scripted, discovery: null, coach: null }
+          : scripted;
       return Response.json({
         content: [{ type: "text", text: JSON.stringify(reply) }],
         usage: { input_tokens: 5, output_tokens: 2 },
@@ -116,7 +125,7 @@ async function run(
     }),
   );
   assert.equal(calls.length, outputs.length);
-  assert.equal(writes.length, Number(result.ok && mode === "compose"));
+  assert.equal(writes.length, Number(!cache && result.ok && mode === "compose"));
   if (mode === "compose") {
     assert.doesNotMatch(JSON.stringify({ calls, writes }), /비공개 답변|비공개 요약/);
     for (const call of calls) {
@@ -129,7 +138,19 @@ async function run(
       assert.equal(calls[3].system, voices.PROFILE_VERIFIER_VOICE);
     }
   }
-  return result.json();
+  const data = await result.json();
+  if (result.ok && mode === "compose") {
+    assert.equal(data.meta.providerCalls, calls.length);
+    assert.doesNotMatch(JSON.stringify(data.story), /discovery|privateCoach|opener|reply|sourceId/);
+    if (calls.length) {
+      for (const name of ["인터뷰어", "소개글 작가", "연애 코치"])
+        assert.ok(calls[0].system.includes(name));
+      const row = writes[0] as { candidate: unknown; analysis: { privateCoach: unknown } };
+      assert.doesNotMatch(JSON.stringify(row.candidate), /discovery|privateCoach|opener|reply/);
+      assert.deepEqual(row.analysis.privateCoach, data.privateCoach);
+    }
+  }
+  return data;
 }
 
 const invalidQuestion = await run(
@@ -215,4 +236,98 @@ assert.equal(
 );
 console.log(
   "10 synthetic profile interviews replayed offline, including final refusal and privacy checks",
+);
+
+const oneInput = {
+  answers: {
+    daily_life: "동네 서점에서 그림책을 골라요. 표지 색깔부터 봐요.",
+    conversation: "그림책 표지 이야기",
+    getting_closer: "비공개 답변",
+  },
+  publicIds: ["answer:daily_life", "answer:conversation"],
+};
+const teamResult = {
+  discovery: { sourceId: "answer:conversation", quote: "그림책" },
+  story: {
+    headline: "그림책 표지 이야기",
+    summary: "표지 색깔부터 봐요.",
+    sections: [
+      {
+        id: "daily_life",
+        sentences: [
+          { text: "표지 색깔부터 봐요.", sourceIds: ["answer:daily_life"] },
+          { text: "동네 서점에서 그림책을 골라요.", sourceIds: ["answer:daily_life"] },
+        ],
+      },
+      {
+        id: "conversation",
+        sentences: [{ text: "어떤 그림책 표지를 고를래요?", sourceIds: ["answer:conversation"] }],
+      },
+    ],
+    conversationHooks: ["그림책"],
+  },
+  coach: {
+    anchor: "그림책",
+    opener: "그림책 한 권을 선물한다면 어떤 책일까요?",
+    reply: "표지에 눈이 간 이유를 하나만 먼저 말해 보세요.",
+  },
+};
+const fast = await run([teamResult], "compose", oneInput);
+assert.deepEqual(fast.privateCoach, teamResult.coach);
+assert.equal(fast.meta.providerCalls, 1);
+assert.equal(fast.meta.repaired, false);
+const localIssue = structuredClone(teamResult);
+localIssue.story.sections[0].sentences.shift();
+localIssue.story.headline = "동네 서점에서 그림책을 골라요.";
+const corrected = await run([localIssue, teamResult, clear], "compose", oneInput);
+assert.equal(corrected.story.headline, teamResult.story.headline);
+assert.equal(corrected.meta.repaired, true);
+assert.equal(corrected.meta.providerCalls, 3);
+const uncertain = await run([{ ...teamResult, discovery: null }, clear], "compose", oneInput);
+assert.equal(uncertain.meta.providerCalls, 2);
+assert.equal(uncertain.privateCoach, null);
+const newClaim = structuredClone(teamResult);
+newClaim.story.sections[1].sentences[0].text = "그림책 베스트셀러 작가인가요?";
+assert.equal(
+  (await run([newClaim, rejected, teamResult, rejected], "compose", oneInput)).code,
+  "grounding_failed",
+);
+for (const bad of [
+  { ...teamResult.coach, anchor: "뮤지컬" },
+  { ...teamResult.coach, opener: "그림책 말고 연락처를 주실래요?" },
+  { ...teamResult.coach, reply: "거절해도 계속 연락을 해 보세요." },
+  { ...teamResult.coach, opener: "다음에 뵐까요?" },
+  { ...teamResult.coach, opener: "어떤 그림책 표지를 고를래요？" },
+  { ...teamResult.coach, reply: "https://invalid.example/ 에서 지금 구매하세요." },
+]) {
+  const fallback = await run([{ ...teamResult, coach: bad }], "compose", oneInput);
+  assert.equal(fallback.privateCoach, null);
+  assert.deepEqual(fallback.story, fast.story);
+}
+const cache = {
+  candidate: teamResult.story,
+  ai_run_id: 123,
+  analysis: { discovery: teamResult.discovery, privateCoach: teamResult.coach },
+};
+const hit = await run([], "compose", oneInput, cache);
+assert.deepEqual(hit.privateCoach, fast.privateCoach);
+assert.equal(hit.cached, true);
+assert.equal(hit.meta.providerCalls, 0);
+const changedCache = structuredClone(cache);
+changedCache.analysis.privateCoach.anchor = "영화";
+assert.equal((await run([], "compose", oneInput, changedCache)).privateCoach, null);
+for (const modified of [
+  { ...teamResult, discovery: { sourceId: "answer:getting_closer", quote: "그림책" } },
+  { ...teamResult, story: { ...teamResult.story, summary: "매일 서점에서 그림책을 골라요." } },
+  {
+    ...teamResult,
+    story: { ...teamResult.story, summary: "서점에서 그림책 대신 만화책을 골라요." },
+  },
+]) {
+  const result = await run([modified, rejected, teamResult, rejected], "compose", oneInput);
+  assert.equal(result.code, "grounding_failed");
+  assert.equal(result.privateCoach, undefined);
+}
+console.log(
+  "Haru three roles: single request, owner-only advice, cache hit, risky draft refusal passed",
 );

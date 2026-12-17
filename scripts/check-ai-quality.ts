@@ -433,8 +433,11 @@ for (const field of [
 ]) {
   assert.match(publicStoryBody, field, `public story compatibility: ${field}`);
 }
-assert.match(composeSource, /const VERSION = "profile-story-v3-12"/);
-assert.match(composeSource, /const hash = await sourceHash\(\{\s*material,\s*version: VERSION/);
+assert.match(composeSource, /const VERSION = "profile-story-v3-13"/);
+assert.match(
+  composeSource,
+  /const hash = await sourceHash\(\{\s*material: input\.mode === "compose" \? publicSources : material,\s*version: VERSION/,
+);
 assert.match(composeSource, /p_prompt_version: VERSION/);
 assert.match(composeSource, /prompt_version: VERSION/);
 checked += 1 + 1 + 6 + 4;
@@ -552,12 +555,12 @@ assert.ok(
     .every(({ id }) => id !== "choice:contact:0"),
 );
 assert.notEqual(
-  await sourceHash({ material: scene, version: "profile-story-v3-12" }),
-  await sourceHash({ material: oldAnswer, version: "profile-story-v3-12" }),
+  await sourceHash({ material: scene, version: "profile-story-v3-13" }),
+  await sourceHash({ material: oldAnswer, version: "profile-story-v3-13" }),
 );
 assert.notEqual(
-  await sourceHash({ material: scene, version: "profile-story-v3-11" }),
   await sourceHash({ material: scene, version: "profile-story-v3-12" }),
+  await sourceHash({ material: scene, version: "profile-story-v3-13" }),
 );
 const contrast = assembled({
   answers: {

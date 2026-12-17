@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import {
+  consistencyPrompts,
+  selectedProfileInput,
   firstReplyAdvice,
   profileAnswerCoaching,
   profileCoachingSources,
@@ -133,3 +135,12 @@ assert.deepEqual(
   "deleted original text cannot return as evidence",
 );
 console.log("Profile coaching: optional prompts and exact-source/public-selection checks passed.");
+
+const selected = selectedProfileInput(data);
+assert.deepEqual(selected.answers, { daily_life: data.answers.daily_life });
+assert.deepEqual(selected.followups, { walk: data.followups.walk });
+assert.deepEqual(selected.choices, { rhythm: ["동네 돌아보기"] });
+assert.deepEqual(selected.choiceCustom, { topics: "직접 적은 음악 이야기" });
+assert.doesNotMatch(JSON.stringify(selected), /개인 일정|틈틈이|영화 이야기|없는 질문/);
+assert.equal(consistencyPrompts("담배를 피워요. 맥주를 마셔요.", "none", "none").length, 2);
+assert.equal(consistencyPrompts("담배를 안 피워요. 맥주를 안 마셔요.", "none", "none").length, 0);
