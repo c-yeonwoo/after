@@ -142,8 +142,8 @@ export function ProfileInterview({
     }
   };
 
-  // One analysis after the three core questions. A failed call means zero extras.
-  useEffect(() => {
+  // A resumed interview must not transmit anything on page load.
+  const askForFollowups = () => {
     if (!loaded || data.stage !== "deepen" || data.analyzed || selectionRef.current) return;
     selectionRef.current = true;
     setSelecting(true);
@@ -171,14 +171,7 @@ export function ProfileInterview({
         setSelecting(false);
         selectionRef.current = false;
       });
-  }, [
-    loaded,
-    data.stage,
-    data.analyzed,
-    data.profile.eveningNote,
-    data.profile.knownAs,
-    data.profile.topicNote,
-  ]);
+  };
 
   const picked = useMemo(() => includedAnswers(data), [data]);
   const copy = ownWordsDraft(data);
@@ -479,12 +472,20 @@ export function ProfileInterview({
   if (data.stage === "deepen")
     return shell(
       "조금 더 알려주실래요?",
-      "필요한 질문만 골랐어요. 건너뛰어도 괜찮아요.",
+      "추가 질문은 건너뛰어도 괜찮아요.",
       <>
         {selecting && !data.analyzed ? (
           <p aria-live="polite" className="text-base">
             답변을 살펴보고 있어요…
           </p>
+        ) : !data.analyzed ? (
+          <>
+            <p>지금까지 쓴 세 답변을 OpenAI에 보내 추가 질문을 골라요.</p>
+            <OpenAITransferNotice />
+            <Button size="lg" className="mt-4 w-full" onClick={askForFollowups}>
+              국외 이전에 동의하고 질문 받기
+            </Button>
+          </>
         ) : followupQuestion ? (
           <>
             <p className="mb-4 text-base font-medium">{followupQuestion}</p>

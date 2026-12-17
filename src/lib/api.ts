@@ -1158,7 +1158,9 @@ export async function selectProfileFollowups(input: {
     const { data, error } = await supabase.functions.invoke<{
       ids: string[];
       topics: string[];
-    }>("compose-profile", { body: { ...input, mode: "followups" } });
+    }>("compose-profile", {
+      body: { ...input, mode: "followups", transferVersion: AI_TRANSFER_VERSION },
+    });
     if (error || !data || !Array.isArray(data.ids) || !Array.isArray(data.topics)) return null;
     return data;
   } catch {

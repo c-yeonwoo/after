@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { z } from "zod";
+import { strictOutputSchema } from "../supabase/functions/_shared/haru-openai";
 
 import {
   escapeXml,
@@ -887,6 +888,14 @@ assert.deepEqual(modelUsage, {
 assert.throws(() => addUsage(modelUsage, "invalid", { input_tokens: -1, output_tokens: 0 }));
 assert.throws(() => addUsage(modelUsage, "invalid", { input_tokens: 1.5, output_tokens: 0 }));
 assert.equal(estimateUsageUsd(modelUsage), 0.0006);
+assert.equal(
+  estimateUsageUsd({
+    "gpt-5.4": { input_tokens: 1_000_000, output_tokens: 1_000_000 },
+    "gpt-5.4-mini": { input_tokens: 1_000_000, output_tokens: 1_000_000 },
+  }),
+  22.75,
+);
+checked++;
 assert.equal(estimateUsageUsd({}), 0);
 assert.equal(estimateUsageUsd({ unknown: { input_tokens: 1, output_tokens: 1 } }), null);
 assert.throws(() =>
@@ -948,6 +957,8 @@ for (const [file, names, samples] of [
     const schema = context.exports[name];
     assert.equal(schema.safeParse(sample).success, true, `${file}/${name}: valid output`);
     assert.equal(schema.safeParse({}).success, false, `${file}/${name}: incomplete output`);
+    assert.equal(strictOutputSchema(z.toJSONSchema(schema)).additionalProperties, false);
+    checked++;
     assert.equal(z.toJSONSchema(schema).type, "object", `${file}/${name}: structured output`);
     checked += 3;
   }

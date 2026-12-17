@@ -1798,6 +1798,7 @@ try {
     await delay(800);
     if (request.mode === "analyze") analysisCalls++;
     assert.equal(request.mode, "compose");
+    assert.equal(request.transferVersion, "openai-2026-12-17");
     assert.equal(request.choices.contact, undefined);
     assert.equal(request.choices.planning, undefined);
     assert.equal(request.answers.getting_closer, undefined, "deselected answer stays local");

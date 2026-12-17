@@ -56,6 +56,7 @@ async function run(
   mode = "compose",
   input: Record<string, unknown> = { answers, publicIds },
   cache?: { candidate: unknown; analysis: unknown; ai_run_id: number },
+  transferVersion = "openai-2026-12-17",
 ) {
   let handler!: (req: Request) => Promise<Response>;
   const writes: unknown[] = [];
@@ -167,11 +168,16 @@ async function run(
       body: JSON.stringify({
         mode,
         ...input,
-        transferVersion: "openai-2026-12-17",
+        transferVersion,
         confirmed: [{ text: "비공개 요약을 예전 앱이 보냈어요", sourceIds: [publicIds[0]] }],
       }),
     }),
   );
+  if (transferVersion !== "openai-2026-12-17") {
+    assert.equal(result.status, 403);
+    assert.equal(calls.length, 0);
+    assert.equal(writes.length, 0);
+  }
   assert.equal(calls.length, outputs.length);
   assert.equal(writes.length, Number(!cache && result.ok && mode === "compose"));
   if (mode === "compose") {
@@ -200,6 +206,7 @@ async function run(
   }
   return data;
 }
+await run([], "compose", { answers, publicIds }, undefined, "manager-continuity-v2");
 
 const invalidQuestion = await run(
   [{ facts: [], followupIds: ["choice:care:3", "series"], contradictions: [] }],
