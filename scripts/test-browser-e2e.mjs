@@ -1814,8 +1814,9 @@ try {
           story: {
             version: 3,
             headline: "산책 끝에 나누는 다정한 이야기",
-            summary:
-              "동네를 천천히 걸으며 하루를 정리해요. 주말에 본 영화 이야기를 함께 나누고 싶어요.",
+            // A wish in the interview became a habit in the card. The author
+            // must be able to compare, apply and undo it without another API call.
+            summary: "첫 만남엔 커피 한 잔 먼저 해요.",
             sections: [
               {
                 id: "daily_life",
@@ -1830,7 +1831,7 @@ try {
                 questionId: "getting_closer_v1",
                 questionVersion: 1,
                 question: "어떤 만남에서 편해지나요?",
-                answer: "첫 만남은 커피 한 잔으로 짧게 시작하고 싶어요.",
+                answer: "첫 만남엔 커피 한 잔 먼저 하면 편해요.",
               },
               {
                 id: "conversation",
@@ -1901,6 +1902,18 @@ try {
   await checkPage(femalePage, "generated interview preview");
   if (screenshotDir)
     await femalePage.screenshot({ path: join(screenshotDir, "interview-generated.png") });
+  const currentCard = femalePage.getByRole("status").filter({ hasText: "현재 카드 문장" });
+  await currentCard.getByText("첫 만남엔 커피 한 잔 먼저 해요.", { exact: true }).waitFor();
+  await femalePage.getByRole("button", { name: "이 문장으로 카드 수정" }).click();
+  await femalePage
+    .getByRole("status")
+    .filter({ hasText: "수정한 카드 문장" })
+    .getByText("첫 만남엔 커피 한 잔 먼저 하면 편해요.", { exact: true })
+    .waitFor();
+  assert.equal(await femalePage.getByText(/발길이 멈추는/).count(), 0);
+  await femalePage.getByRole("button", { name: "처음 제안한 글 다시 보기" }).click();
+  await currentCard.waitFor();
+  assert.equal(composeCalls, 2);
   await femalePage.getByRole("button", { name: "프로필 수정", exact: true }).click();
   await femalePage.getByLabel("한 줄 소개").fill("퇴근 후 동네를 걷는 시간");
   await femalePage

@@ -1025,14 +1025,22 @@ export function ProfileInterviewV3({
     <>
       {data.generatedStory ? (
         <div className="mb-6 text-sm leading-relaxed">
-          <p className="font-medium text-foreground">선택한 답변을 AI가 다듬은 초안이에요</p>
-          <p className="mt-1 break-keep text-muted-foreground">
-            {draftHint ??
-              "내가 실제로 했던 말처럼 들리는지 읽어 보세요. 다른 부분은 직접 고칠 수 있어요."}
-          </p>
+          {story && !editingCopy && (draftHint || story.summary !== data.generatedStory.summary) ? (
+            <div role="status" aria-atomic="true">
+              <p className="font-medium text-foreground">
+                {story.summary === data.generatedStory.summary
+                  ? "현재 카드 문장"
+                  : "수정한 카드 문장"}
+              </p>
+              <p className="mt-1 break-keep [overflow-wrap:anywhere]">{story.summary}</p>
+            </div>
+          ) : (
+            <p className="font-medium text-foreground">선택한 답변을 AI가 다듬은 초안이에요</p>
+          )}
           {suggestion && story && !editingCopy ? (
-            <div className="mt-2">
-              <p className="break-keep">“{suggestion}”</p>
+            <div className="mt-3">
+              <p className="font-medium text-foreground">바라는 모습이라면 이렇게 바꿔 보세요</p>
+              <p className="mt-1 break-keep [overflow-wrap:anywhere]">{suggestion}</p>
               <Button
                 type="button"
                 variant="outline"
@@ -1043,6 +1051,11 @@ export function ProfileInterviewV3({
                 이 문장으로 카드 수정
               </Button>
             </div>
+          ) : draftHint || unchangedStory ? (
+            <p className="mt-1 break-keep text-muted-foreground">
+              {draftHint ??
+                "내가 실제로 했던 말처럼 들리는지 읽어 보세요. 다른 부분은 직접 고칠 수 있어요."}
+            </p>
           ) : null}
           <SourceNotes sources={publishable} label="프로필 재료로 고른 내 답변 보기" />
         </div>
