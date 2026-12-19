@@ -11,6 +11,8 @@ export type EpisodeMarker = {
   openingLength: number;
   where: "inline" | "review";
   rhythm?: string;
+  /** Missing on saved drafts from the original set of questions. */
+  version?: 2;
 };
 
 type Material = Pick<
@@ -65,11 +67,12 @@ export function episodePrompt(data: Material, only?: StorySectionId) {
       ? id === "daily_life" && chosen
         ? rhythmQuestion([chosen])
         : null
-      : sceneQuestion(text, id);
+      : sceneQuestion(text, id, saved && saved.version !== 2 ? 1 : 2);
     if (!question) continue;
     const detail = saved ? data.answers[id].slice(opening.length + (opening ? 1 : 0)) : "";
     const marker: EpisodeMarker = {
       section: id,
+      ...(!blank && question !== sceneQuestion(text, id, 1) ? { version: 2 as const } : {}),
       openingLength: blank ? 0 : opening.length,
       where: only ? "inline" : "review",
       ...(blank && chosen ? { rhythm: chosen } : {}),

@@ -1,3 +1,4 @@
+import { IntroCriteria } from "@/components/assistant/IntroCriteria";
 import { AFTER_LIKE_GUIDE } from "@/lib/brand";
 import { NotificationBell } from "@/components/app/NotificationBell";
 import {
@@ -581,6 +582,8 @@ function HomePage() {
             </p>
           </div>
         </details>
+      ) : waitingForIntro && owner.role === "member" ? (
+        <IntroCriteria owner={owner.id} />
       ) : null}
 
       {waitingForIntro && serverState?.first_intro_wait?.stage === "supply" && (

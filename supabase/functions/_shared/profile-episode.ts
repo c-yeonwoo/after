@@ -1,6 +1,6 @@
 // Rebuild the question from approved sources on both sides. Never take
 // instructions or a free-form question from a client or a stored draft.
-export function sceneQuestion(text: string, section = "daily_life"): string | null {
+export function sceneQuestion(text: string, section = "daily_life", version = 2): string | null {
   if (
     /패스|비밀|건너뛸|생략|싫|싶지\s*않|묻지\s*마|불편|거절|관심\s*없|어려워요|만\s*가능|잔만|별로|부담|피하고|(?:^|\s|[은는을를도가])안(?=\s|[해하했함봐보봤봄읽먹듣걸걷만가갔좋])|[?？]$/u.test(
       text,
@@ -12,6 +12,29 @@ export function sceneQuestion(text: string, section = "daily_life"): string | nu
     /쉬고|쉬는|그만|중단/u.test(text)
   )
     return "다시 시작하면 제일 반가울 순간이 뭐예요?";
+  if (version === 2 && !/못|않|없|모르|모름|아니/u.test(text)) {
+    if (/드립|농담|말장난|웃기(?:는|고|기)|유머/u.test(text))
+      return "최근에 누군가를 웃게 한 말 한마디, 기억나는 게 있어요?";
+    if (/공방|도예|도자기|목공/u.test(text)) return "둘이 공방에 간다면 뭘 만들어 보고 싶어요?";
+    if (/동물/u.test(text)) return "동물들의 어떤 모습에 제일 약해요?";
+    if (/배려|챙겨|챙기/u.test(text)) return "‘이런 것까지 신경 써줬네’ 싶었던 순간이 있어요?";
+    if (/개발자|앱\s*개발|사이드\s*프로젝트/u.test(text))
+      return "요즘 만들면서 시간 가는 줄 몰랐던 게 있어요?";
+  }
+  // A concrete object or shared ritual usually invites a better detail than
+  // asking for a feeling. A wish is never treated as a completed experience.
+  if (version === 2 && section === "daily_life") {
+    if (/언젠가|아직.{0,18}싶|꼭.{0,18}싶/u.test(text) && /직접|배워|가\s?보|해\s?보/u.test(text))
+      return "처음엔 뭘 보고 그런 마음이 들었어요?";
+    if (!/못|않|없|모르|모름|아니/u.test(text)) {
+      if (/사진/u.test(text) && /주고받|서로|나눠|보내/u.test(text))
+        return "최근에 주고받은 사진 중에 기억나는 한 장 있어요?";
+      if (/간직|책갈피|보관|모으는|모아\s?둔/u.test(text))
+        return "그걸 보면 생각나는 날이 있어요? 사소한 것도 좋아요.";
+      if (/식물|화분|텃밭|새 잎/u.test(text)) return "최근에 키우면서 발견한 작은 변화가 있어요?";
+      if (/놓[쳤친]|실수|깜빡|까먹/u.test(text)) return "그래서 나중엔 어떻게 됐어요?";
+    }
+  }
   if (/싶어|싶다|싶었|언젠가|해볼까/u.test(text)) return "처음 그 마음이 든 순간이 기억나요?";
   if (/못|않|없|모르|모름|아니/u.test(text)) return null;
   if (section === "getting_closer") {

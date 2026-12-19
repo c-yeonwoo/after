@@ -474,6 +474,7 @@ export const introPriorityLabels = {
 } as const;
 export type IntroPriority = keyof typeof introPriorityLabels;
 export type IntroEvidence = {
+  talking_point?: string | null;
   reaction_ref?: string;
   resonated?: boolean | null;
   reason: string;
@@ -1080,7 +1081,7 @@ export type StoryGenerationResult =
 
 export async function generateProfileStory(input: {
   mode: "analyze" | "compose";
-  episode?: { section: string; rhythm?: string };
+  episode?: { section: string; rhythm?: string; version?: 2 };
   answers: Record<string, string>;
   choices: Record<string, string[]>;
   choiceCustom?: Record<string, string>;

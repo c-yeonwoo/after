@@ -1,3 +1,4 @@
+import { IntroCriteria } from "@/components/assistant/IntroCriteria";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronRight, CalendarDays, CircleHelp, Receipt, Settings, Ticket } from "lucide-react";
@@ -231,6 +232,8 @@ function MePage() {
           </div>
         ) : null}
       </div>
+
+      {me.role === "member" && <IntroCriteria owner={me.id} />}
 
       {/* ── 메뉴 ──────────────────────────────── */}
       <nav className="mt-6" aria-label="설정 메뉴">

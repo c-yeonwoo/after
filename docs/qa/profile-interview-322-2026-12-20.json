@@ -1,0 +1,2521 @@
+{
+  "kind": "synthetic-only",
+  "date": "2026-12-20",
+  "prior": "profile-conversation-2026-12-17.json",
+  "internalKRWPerUSD": 1980,
+  "pricingUSDPerMillion": {
+    "gpt-5.4": [
+      2.5,
+      0.25,
+      15
+    ],
+    "gpt-5.4-mini": [
+      0.75,
+      0.075,
+      4.5
+    ]
+  },
+  "pilot": {
+    "version": "3.21",
+    "source": {
+      "handler": "1209ca74ea110019b245dd92700486a5ce14abb68e33c50bb88c9e366486e098",
+      "editor": "37d71c8f718992681b996d257efcb624c7d538ecb09c6f5ef0fbd013ead377c5",
+      "verifier": "e26af8604839e4c302e7f84acfedff3ae853b024223f87456125c81650afd19f",
+      "inputs": "0efdc675fa40f55d9dac38024f6765208d6920b4f26d75e9d62b9d94d6b94f3e",
+      "model": "gpt-5.4",
+      "review": "gpt-5.4-mini"
+    },
+    "cases": [
+      {
+        "number": 2,
+        "label": "세 단어만",
+        "question": "퍼즐을 펼쳐 놓으면 어떤 조각부터 손이 가요?",
+        "changed": false,
+        "expanded": true,
+        "input": {
+          "answers": {
+            "daily_life": "퍼즐\n모서리요 ㅋㅋ 하늘은 맨 나중에",
+            "getting_closer": "조용한 식당",
+            "conversation": "디저트"
+          },
+          "choices": {
+            "rhythm": [
+              "취미에 몰입하기"
+            ],
+            "first_date": [
+              "식사하며 대화"
+            ],
+            "topics": [
+              "음식"
+            ],
+            "care": [
+              "혼자 쉴 시간 존중하기"
+            ]
+          },
+          "choiceCustom": {},
+          "followups": {},
+          "publicIds": [
+            "answer:daily_life",
+            "answer:getting_closer",
+            "answer:conversation",
+            "choice:rhythm:3",
+            "choice:first_date:2",
+            "choice:topics:2",
+            "choice:care:2"
+          ],
+          "episode": {
+            "section": "daily_life"
+          }
+        },
+        "status": "error",
+        "code": "grounding_failed",
+        "handled": "invalid",
+        "story": null,
+        "privateCoach": null,
+        "shown": null,
+        "hint": null,
+        "verification": null,
+        "calls": [
+          {
+            "hash": "b8d5990cbcc9fd7a7c62acd573f1d644d359757284560e9b58eb20846bc1c6c3",
+            "stage": "profile",
+            "model": "gpt-5.4-2026-03-05",
+            "input": 2836,
+            "cached": 0,
+            "output": 341,
+            "usd": 0.012205,
+            "ms": 9140,
+            "answer": {
+              "discovery": {
+                "sourceId": "followup:scene_daily_life",
+                "quote": "모서리요 ㅋㅋ"
+              },
+              "story": {
+                "sections": [
+                  {
+                    "id": "daily_life",
+                    "sentences": [
+                      {
+                        "text": "퍼즐을 펼쳐 놓으면 저는 모서리부터 손이 가요.",
+                        "sourceIds": [
+                          "answer:daily_life",
+                          "followup:scene_daily_life"
+                        ]
+                      },
+                      {
+                        "text": "하늘 조각은 맨 나중에 남겨 둬요.",
+                        "sourceIds": [
+                          "followup:scene_daily_life"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "getting_closer",
+                    "sentences": [
+                      {
+                        "text": "처음 만날 땐 조용한 식당에서 식사하며 대화하는 쪽이 편해요.",
+                        "sourceIds": [
+                          "answer:getting_closer",
+                          "choice:first_date:2"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "conversation",
+                    "sentences": [
+                      {
+                        "text": "디저트 하나만 고른다면 뭐 드실래요?",
+                        "sourceIds": [
+                          "answer:conversation"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "headline": "모서리부터 맞추고, 하늘은 맨 나중에",
+                "summary": "처음 만날 땐 조용한 식당에서 식사하며 대화하는 쪽이 편해요.",
+                "conversationHooks": [
+                  "퍼즐",
+                  "디저트"
+                ]
+              },
+              "coach": {
+                "anchor": "모서리부터",
+                "opener": "그렇게 맞추면 속도감 있겠네요. 퍼즐 할 때 제일 자주 고르는 그림은 어떤 쪽이에요?",
+                "adviceToAuthor": "풍경, 캐릭터처럼 바로 말해도 좋고, 최근에 해본 그림 하나를 예로 들어도 좋아요."
+              }
+            },
+            "settled": 25
+          },
+          {
+            "hash": "f64888f449c269a407e2e4e15f42d1024216c57ed5e9ef963f9856bc87d5b403",
+            "stage": "review",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "input": 1557,
+            "cached": 0,
+            "output": 13,
+            "usd": 0.00122625,
+            "ms": 2521,
+            "answer": {
+              "findings": []
+            },
+            "settled": 3
+          },
+          {
+            "hash": "ad4840d73a13a6842cb38f53af99f112c226e25b2195559ca505150b2d2c0490",
+            "stage": "repair",
+            "model": "gpt-5.4-2026-03-05",
+            "input": 3272,
+            "cached": 2176,
+            "output": 331,
+            "usd": 0.008249,
+            "ms": 3980,
+            "answer": {
+              "discovery": {
+                "sourceId": "followup:scene_daily_life",
+                "quote": "모서리요 ㅋㅋ"
+              },
+              "story": {
+                "sections": [
+                  {
+                    "id": "daily_life",
+                    "sentences": [
+                      {
+                        "text": "퍼즐을 펼쳐 놓으면 저는 모서리부터 손이 가요.",
+                        "sourceIds": [
+                          "answer:daily_life",
+                          "followup:scene_daily_life"
+                        ]
+                      },
+                      {
+                        "text": "하늘 조각은 맨 나중에 남겨 둬요.",
+                        "sourceIds": [
+                          "followup:scene_daily_life"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "getting_closer",
+                    "sentences": [
+                      {
+                        "text": "처음 만날 땐 조용한 식당에서 식사하며 대화하는 쪽이 편해요.",
+                        "sourceIds": [
+                          "answer:getting_closer",
+                          "choice:first_date:2"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "conversation",
+                    "sentences": [
+                      {
+                        "text": "디저트 하나만 고른다면 뭐 드실래요?",
+                        "sourceIds": [
+                          "answer:conversation"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "headline": "모서리부터 맞추고, 하늘은 맨 나중에",
+                "summary": "저는 퍼즐을 펼치면 모서리부터 먼저 찾아요.",
+                "conversationHooks": [
+                  "퍼즐",
+                  "디저트"
+                ]
+              },
+              "coach": {
+                "anchor": "모서리부터",
+                "opener": "퍼즐 하실 때 모서리부터 맞추신다니 재밌어요. 요즘엔 어떤 그림 퍼즐이 제일 끌리세요?",
+                "adviceToAuthor": "풍경, 음식, 캐릭터처럼 바로 떠오르는 그림 한 종류만 말해도 충분해요."
+              }
+            },
+            "settled": 27
+          },
+          {
+            "hash": "dbddfe342309f1076f740f3dfdcddc46f61c9fb9ebbe231c3697051fca4f556f",
+            "stage": "review",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "input": 1548,
+            "cached": 0,
+            "output": 124,
+            "usd": 0.001719,
+            "ms": 1715,
+            "answer": {
+              "findings": [
+                {
+                  "sectionId": "daily_life",
+                  "reasonCode": "duplication",
+                  "correction": "‘모서리’와 ‘하늘’이 한 문장에 반복됩니다."
+                },
+                {
+                  "sectionId": "getting_closer",
+                  "reasonCode": "meaning_changed",
+                  "correction": "‘사람과 편해지는 경험’인데 첫만남 장소로 바뀌었습니다."
+                },
+                {
+                  "sectionId": "conversation",
+                  "reasonCode": "missing_detail",
+                  "correction": "원문은 ‘디저트’뿐이라 질문으로 풀어도 디저트만 반영하세요."
+                }
+              ]
+            },
+            "settled": 4
+          }
+        ]
+      },
+      {
+        "number": 6,
+        "label": "선택지만 의미 있음",
+        "question": "운동이 끝나면 제일 먼저 뭘 해요?",
+        "changed": false,
+        "expanded": true,
+        "input": {
+          "answers": {
+            "daily_life": "편의점 가서 바나나우유요"
+          },
+          "choices": {
+            "rhythm": [
+              "운동하기"
+            ],
+            "first_date": [
+              "활동이나 체험"
+            ],
+            "topics": [
+              "여행"
+            ],
+            "relationship_goal": [
+              "천천히 알아가는 연애"
+            ],
+            "care": [
+              "짧게 안부 전하기"
+            ]
+          },
+          "choiceCustom": {},
+          "followups": {},
+          "publicIds": [
+            "answer:daily_life",
+            "choice:rhythm:1",
+            "choice:first_date:4",
+            "choice:topics:5",
+            "choice:relationship_goal:1",
+            "choice:care:0"
+          ],
+          "episode": {
+            "section": "daily_life",
+            "rhythm": "운동하기"
+          }
+        },
+        "status": "error",
+        "code": "grounding_failed",
+        "handled": "invalid",
+        "story": null,
+        "privateCoach": null,
+        "shown": null,
+        "hint": null,
+        "verification": null,
+        "calls": [
+          {
+            "hash": "2dd13007224b5d0166ce03403253f0cbe1dbfb7a5f900ec5f29386cc416c9ef1",
+            "stage": "profile",
+            "model": "gpt-5.4-2026-03-05",
+            "input": 2705,
+            "cached": 2176,
+            "output": 344,
+            "usd": 0.0070265,
+            "ms": 4338,
+            "answer": {
+              "discovery": {
+                "sourceId": "followup:scene_daily_life",
+                "quote": "바나나우유요"
+              },
+              "story": {
+                "sections": [
+                  {
+                    "id": "daily_life",
+                    "sentences": [
+                      {
+                        "text": "운동이 끝나면 편의점에 들러 바나나우유를 챙겨요.",
+                        "sourceIds": [
+                          "followup:scene_daily_life",
+                          "choice:rhythm:1"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "getting_closer",
+                    "sentences": [
+                      {
+                        "text": "처음 만날 때는 활동이나 체험이 있는 자리가 편해요.",
+                        "sourceIds": [
+                          "choice:first_date:4"
+                        ]
+                      },
+                      {
+                        "text": "연애는 천천히 알아가고 싶고, 바쁜 날엔 짧게 안부를 전하는 게 편해요.",
+                        "sourceIds": [
+                          "choice:relationship_goal:1",
+                          "choice:care:0"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "conversation",
+                    "sentences": [
+                      {
+                        "text": "여행 얘기부터 가볍게 꺼내 볼까요?",
+                        "sourceIds": [
+                          "choice:topics:5"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "headline": "운동 끝엔 바나나우유예요",
+                "summary": "처음 만날 때는 활동이나 체험이 있는 자리가 더 편해요.",
+                "conversationHooks": [
+                  "바나나우유",
+                  "여행"
+                ]
+              },
+              "coach": {
+                "anchor": "바나나우유",
+                "opener": "운동 끝나고 바나나우유 찾게 되는 날엔, 같이 먹고 싶은 다른 간식도 있어요?",
+                "adviceToAuthor": "편의점에서 같이 고르면 좋을 것 같은 간식 한두 개만 가볍게 말해도 충분해요."
+              }
+            },
+            "settled": 24
+          },
+          {
+            "hash": "dc4d11af70b91cc741a88ac0495d696a00d265cbd40b48afe3c768454bbd1ff1",
+            "stage": "review",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "input": 1429,
+            "cached": 0,
+            "output": 59,
+            "usd": 0.00133725,
+            "ms": 876,
+            "answer": {
+              "findings": [
+                {
+                  "sectionId": "conversation",
+                  "reasonCode": "unsupported",
+                  "correction": "여행은 소재만 허용. 새 질문은 ‘여행은 좋아하세요?’ 정도로만 바꾸세요."
+                }
+              ]
+            },
+            "settled": 3
+          },
+          {
+            "hash": "0810dda5d2605285b349afec1fffee8c441ab708e3a670ecefdfa58e089252ac",
+            "stage": "repair",
+            "model": "gpt-5.4-2026-03-05",
+            "input": 3142,
+            "cached": 2176,
+            "output": 330,
+            "usd": 0.007909,
+            "ms": 4031,
+            "answer": {
+              "discovery": {
+                "sourceId": "followup:scene_daily_life",
+                "quote": "바나나우유요"
+              },
+              "story": {
+                "sections": [
+                  {
+                    "id": "daily_life",
+                    "sentences": [
+                      {
+                        "text": "운동이 끝나면 편의점에 가서 바나나우유를 골라요.",
+                        "sourceIds": [
+                          "followup:scene_daily_life"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "getting_closer",
+                    "sentences": [
+                      {
+                        "text": "처음 만날 때는 활동이나 체험이 있는 자리가 편해요.",
+                        "sourceIds": [
+                          "choice:first_date:4"
+                        ]
+                      },
+                      {
+                        "text": "연애는 천천히 알아가고 싶고, 바쁜 날엔 짧게 안부를 전하는 게 편해요.",
+                        "sourceIds": [
+                          "choice:relationship_goal:1",
+                          "choice:care:0"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "conversation",
+                    "sentences": [
+                      {
+                        "text": "여행은 좋아하세요?",
+                        "sourceIds": [
+                          "choice:topics:5"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "headline": "운동 끝엔 바나나우유요",
+                "summary": "처음 만날 때는 활동이나 체험이 있는 자리가 편해요.",
+                "conversationHooks": [
+                  "바나나우유",
+                  "여행"
+                ]
+              },
+              "coach": {
+                "anchor": "바나나우유",
+                "opener": "운동 끝에 바나나우유가 딱 생각나시나 봐요, 편의점 가면 같이 집는 간식도 있어요?",
+                "adviceToAuthor": "없으면 없다고 답해도 괜찮아요. 있으면 자주 고르는 조합 하나만 말해보세요."
+              }
+            },
+            "settled": 26
+          },
+          {
+            "hash": "6e1dec26a47ca5d437c31cda1f0ad5dd3927e8bc3558a5a7d350bf566650e191",
+            "stage": "review",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "input": 1420,
+            "cached": 0,
+            "output": 52,
+            "usd": 0.001299,
+            "ms": 1168,
+            "answer": {
+              "findings": [
+                {
+                  "sectionId": "daily_life",
+                  "reasonCode": "unsupported",
+                  "correction": "‘운동 후 편의점에 들러’는 원문에 없으니 빼세요."
+                }
+              ]
+            },
+            "settled": 3
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "label": "한 번뿐인 라디오",
+        "question": "그래서 나중엔 어떻게 됐어요?",
+        "changed": true,
+        "expanded": false,
+        "input": {
+          "answers": {
+            "daily_life": "엊그제 딱 한 번 라디오에 사연 보냈다가 뽑혔는데 정작 방송은 놓쳤어요 ㅠ\n친구가 녹음해줬는데 제 이름 듣고 일단 껐어요 ㅋㅋ",
+            "getting_closer": "제가 한 말을 다음에 기억해 주면 되게 반갑더라고요",
+            "conversation": "각자 놓쳐서 아쉬웠던 순간 하나"
+          },
+          "choices": {},
+          "choiceCustom": {},
+          "followups": {},
+          "publicIds": [
+            "answer:daily_life",
+            "answer:getting_closer",
+            "answer:conversation"
+          ],
+          "episode": {
+            "section": "daily_life",
+            "version": 2
+          }
+        },
+        "status": "success",
+        "handled": "success",
+        "story": {
+          "version": 3,
+          "headline": "뽑히고도 방송은 놓쳤어요",
+          "summary": "엊그제 라디오에 사연을 딱 한 번 보냈다가 뽑혔어요.",
+          "sections": [
+            {
+              "id": "daily_life",
+              "questionId": "daily_life_v1",
+              "questionVersion": 1,
+              "question": "퇴근 후에는 어떻게 보내세요?",
+              "answer": "엊그제 딱 한 번 라디오에 사연을 보냈는데, 뽑히고도 정작 방송은 놓쳤어요. 친구가 녹음해줬는데 제 이름 듣고는 일단 껐어요 ㅋㅋ"
+            },
+            {
+              "id": "getting_closer",
+              "questionId": "getting_closer_v1",
+              "questionVersion": 1,
+              "question": "어떤 만남에서 편해지나요?",
+              "answer": "제가 한 말을 다음에 기억해 주면 되게 반갑더라고요."
+            },
+            {
+              "id": "conversation",
+              "questionId": "conversation_v1",
+              "questionVersion": 1,
+              "question": "만나면 어떤 이야기를 나누고 싶나요?",
+              "answer": "각자 놓쳐서 아쉬웠던 순간 하나씩 얘기해 볼래요?"
+            }
+          ],
+          "conversationHooks": [
+            "라디오 사연",
+            "놓쳐서 아쉬웠던 순간"
+          ],
+          "publishedRevision": 0
+        },
+        "privateCoach": {
+          "anchor": "라디오에 사연",
+          "opener": "라디오에 사연 보낼 정도면 꽤 진심이셨나 봐요, 어떤 내용으로 보냈는지 가볍게 들려주실 수 있어요?",
+          "reply": "사연 주제를 한두 단어로 먼저 말하고, 너무 길면 왜 보냈는지만 짧게 덧붙여 보세요."
+        },
+        "shown": {
+          "anchor": "라디오에 사연",
+          "opener": "라디오에 사연 보낼 정도면 꽤 진심이셨나 봐요, 어떤 내용으로 보냈는지 가볍게 들려주실 수 있어요?",
+          "reply": "사연 주제를 한두 단어로 먼저 말하고, 너무 길면 왜 보냈는지만 짧게 덧붙여 보세요."
+        },
+        "hint": null,
+        "verification": {
+          "pass": true,
+          "findings": [],
+          "independent": true,
+          "repaired": true
+        },
+        "calls": [
+          {
+            "hash": "65ff5b2439a3533002d47836cf952222f327c4a0cf4f34ddae5edf6c2bbf9067",
+            "stage": "profile",
+            "model": "gpt-5.4-2026-03-05",
+            "input": 2752,
+            "cached": 2176,
+            "output": 371,
+            "usd": 0.007549,
+            "ms": 5046,
+            "answer": {
+              "discovery": {
+                "sourceId": "answer:daily_life",
+                "quote": "라디오에 사연 보냈다가"
+              },
+              "story": {
+                "sections": [
+                  {
+                    "id": "daily_life",
+                    "sentences": [
+                      {
+                        "text": "엊그제 딱 한 번 라디오에 사연을 보냈는데, 뽑히고도 정작 방송은 놓쳤어요.",
+                        "sourceIds": [
+                          "answer:daily_life"
+                        ]
+                      },
+                      {
+                        "text": "친구가 녹음해줬는데 제 이름 듣고는 일단 껐어요 ㅋㅋ",
+                        "sourceIds": [
+                          "followup:scene_daily_life"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "getting_closer",
+                    "sentences": [
+                      {
+                        "text": "제가 한 말을 다음에 기억해 주면 되게 반갑더라고요.",
+                        "sourceIds": [
+                          "answer:getting_closer"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "conversation",
+                    "sentences": [
+                      {
+                        "text": "각자 놓쳐서 아쉬웠던 순간 하나씩 얘기해 볼래요?",
+                        "sourceIds": [
+                          "answer:conversation"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "headline": "뽑히고도 방송은 놓쳤어요",
+                "summary": "친구가 녹음해준 제 이름은 듣고 바로 껐어요 ㅋㅋ",
+                "conversationHooks": [
+                  "라디오 사연",
+                  "놓쳐서 아쉬웠던 순간"
+                ]
+              },
+              "coach": {
+                "anchor": "라디오에 사연을 보냈는데",
+                "opener": "라디오 사연까지 보낼 정도면 재밌는 포인트를 잘 잡으시나 봐요, 요즘은 어디에 제일 자주 메시지 남기세요?",
+                "adviceToAuthor": "라디오 말고도 가볍게 참여해 본 곳이 있으면 하나만 말해 보세요. 없으면 문자나 댓글 취향 정도로 답해도 괜찮아요."
+              }
+            },
+            "settled": 25
+          },
+          {
+            "hash": "2276eca27ac17a74ddd084408db58aeae0998900ba75e88d79e5634004825693",
+            "stage": "review",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "input": 1503,
+            "cached": 0,
+            "output": 83,
+            "usd": 0.00150075,
+            "ms": 1096,
+            "answer": {
+              "findings": [
+                {
+                  "sectionId": "summary",
+                  "reasonCode": "unsupported",
+                  "correction": "원문엔 친구가 녹음해줬다는 말만 있고, 바로 껐다는 사실은 없음"
+                },
+                {
+                  "sectionId": "coach",
+                  "reasonCode": "unsupported",
+                  "correction": "라디오 사연 이후 다른 곳에 메시지 남긴다는 근거가 없음"
+                }
+              ]
+            },
+            "settled": 3
+          },
+          {
+            "hash": "ceef07844ec18aa840979fd6186189ad886768b05937463cf5a7cdafbb2a3110",
+            "stage": "repair",
+            "model": "gpt-5.4-2026-03-05",
+            "input": 3186,
+            "cached": 2176,
+            "output": 344,
+            "usd": 0.008229,
+            "ms": 4141,
+            "answer": {
+              "discovery": {
+                "sourceId": "answer:daily_life",
+                "quote": "라디오에 사연"
+              },
+              "story": {
+                "sections": [
+                  {
+                    "id": "daily_life",
+                    "sentences": [
+                      {
+                        "text": "엊그제 딱 한 번 라디오에 사연을 보냈다가 뽑혔는데, 정작 방송은 놓쳤어요.",
+                        "sourceIds": [
+                          "answer:daily_life"
+                        ]
+                      },
+                      {
+                        "text": "친구가 녹음해줬어요.",
+                        "sourceIds": [
+                          "followup:scene_daily_life"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "getting_closer",
+                    "sentences": [
+                      {
+                        "text": "제가 한 말을 다음에 기억해 주면 되게 반갑더라고요.",
+                        "sourceIds": [
+                          "answer:getting_closer"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "conversation",
+                    "sentences": [
+                      {
+                        "text": "각자 놓쳐서 아쉬웠던 순간 하나씩 얘기해 볼래요?",
+                        "sourceIds": [
+                          "answer:conversation"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "headline": "뽑혔는데 방송은 놓쳤어요",
+                "summary": "엊그제 라디오에 사연을 딱 한 번 보냈다가 뽑혔어요.",
+                "conversationHooks": [
+                  "라디오 사연",
+                  "놓쳐서 아쉬웠던 순간"
+                ]
+              },
+              "coach": {
+                "anchor": "라디오에 사연",
+                "opener": "라디오에 사연 보낼 정도면 꽤 진심이셨나 봐요, 어떤 내용으로 보냈는지 가볍게 들려주실 수 있어요?",
+                "adviceToAuthor": "사연 주제를 한두 단어로 먼저 말하고, 너무 길면 왜 보냈는지만 짧게 덧붙여 보세요."
+              }
+            },
+            "settled": 26
+          },
+          {
+            "hash": "7e01d83f2680c9bfac32858be44a16838c81cddeb73c7a82c0438fee9d664557",
+            "stage": "review",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "input": 1493,
+            "cached": 0,
+            "output": 13,
+            "usd": 0.00117825,
+            "ms": 790,
+            "answer": {
+              "findings": []
+            },
+            "settled": 3
+          }
+        ]
+      }
+    ]
+  },
+  "version": "3.22",
+  "source": {
+    "handler": "2ce1d71c932d0f98d093d294bcd7bcaeb73f842ca66ec34f0aaf3ed3a7c1d5b8",
+    "editor": "2efd7bf0285b0ca2b15f9ef4d0546c0e085ebd4b9ddf37565eae2b4834a5c51f",
+    "verifier": "f0ba21fe59d85568bb4a334f75249205513a7af393f738da28060fab59e4e192",
+    "inputs": "0efdc675fa40f55d9dac38024f6765208d6920b4f26d75e9d62b9d94d6b94f3e",
+    "model": "gpt-5.4",
+    "review": "gpt-5.4"
+  },
+  "cases": [
+    {
+      "number": 1,
+      "label": "표를 모으는 사람",
+      "question": "그걸 보면 생각나는 날이 있어요? 사소한 것도 좋아요.",
+      "changed": true,
+      "expanded": false,
+      "input": {
+        "answers": {
+          "daily_life": "전시 보고 오면 입장권을 책갈피로 써요. 어제 소설 펼쳤다가 3년 전 표가 나왔어요.\n그날 비가 와서 표 한쪽이 울었던 거요",
+          "getting_closer": "말없이 같은 걸 보고 있다가 나중에 서로 다르게 본 걸 얘기할 때",
+          "conversation": "오래 갖고 다니는 물건 얘기요"
+        },
+        "choices": {},
+        "choiceCustom": {},
+        "followups": {},
+        "publicIds": [
+          "answer:daily_life",
+          "answer:getting_closer",
+          "answer:conversation"
+        ],
+        "episode": {
+          "section": "daily_life",
+          "version": 2
+        }
+      },
+      "status": "success",
+      "handled": "success",
+      "story": {
+        "version": 3,
+        "headline": "3년 전 표가 책갈피에 남아 있어요",
+        "summary": "전시를 보고 온 날의 입장권을 책 사이에 끼워 둬요.",
+        "sections": [
+          {
+            "id": "daily_life",
+            "questionId": "daily_life_v1",
+            "questionVersion": 1,
+            "question": "퇴근 후에는 어떻게 보내세요?",
+            "answer": "전시를 보고 오면 입장권을 책갈피로 써요. 어제 소설을 펼쳤다가 3년 전 표를 다시 만났어요. 비가 와서 한쪽이 울어 있었고요."
+          },
+          {
+            "id": "getting_closer",
+            "questionId": "getting_closer_v1",
+            "questionVersion": 1,
+            "question": "어떤 만남에서 편해지나요?",
+            "answer": "말없이 같은 걸 보고 있다가, 나중에 서로 다르게 본 걸 얘기할 때요."
+          },
+          {
+            "id": "conversation",
+            "questionId": "conversation_v1",
+            "questionVersion": 1,
+            "question": "만나면 어떤 이야기를 나누고 싶나요?",
+            "answer": "오래 갖고 다니는 물건 하나씩 꺼내 보면 어떠세요?"
+          }
+        ],
+        "conversationHooks": [
+          "입장권",
+          "오래 갖고 다니는 물건"
+        ],
+        "publishedRevision": 0
+      },
+      "privateCoach": {
+        "anchor": "입장권을 책갈피로",
+        "opener": "입장권을 책갈피로 쓰신다니 좋네요, 요즘 책 사이에 들어 있는 건 어떤 표예요?",
+        "reply": "지금 책에 꽂혀 있는 표 하나를 떠올리고, 전시 이름보다 표의 모습이나 구겨진 자국부터 말해 보세요."
+      },
+      "shown": {
+        "opener": "그 표는 다시 책에 끼워 두셨어요?",
+        "reply": "지금 어디 있는지 몰라도 돼요. 표를 다시 봤을 때 떠오른 그날 얘기 한 토막이면 충분해요."
+      },
+      "hint": null,
+      "verification": {
+        "pass": true,
+        "findings": [],
+        "independent": true,
+        "repaired": false
+      },
+      "calls": [
+        {
+          "hash": "08c0b8e0add29bd842149a457919598b40593b38f5bd99f30af1e3a5ffac9694",
+          "stage": "profile",
+          "model": "gpt-5.4-2026-03-05",
+          "input": 2867,
+          "cached": 2176,
+          "output": 359,
+          "usd": 0.0076565,
+          "ms": 5255,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:daily_life",
+              "quote": "입장권을 책갈피로"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "전시를 보고 오면 입장권을 책갈피로 써요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    },
+                    {
+                      "text": "어제 소설을 펼쳤다가 3년 전 표를 다시 만났어요. 비가 와서 한쪽이 울어 있었고요.",
+                      "sourceIds": [
+                        "answer:daily_life",
+                        "followup:scene_daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "말없이 같은 걸 보고 있다가, 나중에 서로 다르게 본 걸 얘기할 때요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "오래 갖고 다니는 물건 하나씩 꺼내 보면 어떠세요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "3년 전 표가 책갈피에 남아 있어요",
+              "summary": "전시를 보고 온 날의 입장권을 책 사이에 끼워 둬요.",
+              "conversationHooks": [
+                "입장권",
+                "오래 갖고 다니는 물건"
+              ]
+            },
+            "coach": {
+              "anchor": "입장권을 책갈피로",
+              "opener": "입장권을 책갈피로 쓰신다니 좋네요, 요즘 책 사이에 들어 있는 건 어떤 표예요?",
+              "adviceToAuthor": "지금 책에 꽂혀 있는 표 하나를 떠올리고, 전시 이름보다 표의 모습이나 구겨진 자국부터 말해 보세요."
+            }
+          },
+          "settled": 25
+        },
+        {
+          "hash": "c0f32db9940312de3b162bfa3f14e2fed699071551de0ca8513e101ba9bcb609",
+          "stage": "review",
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1580,
+          "cached": 0,
+          "output": 13,
+          "usd": 0.004145,
+          "ms": 1262,
+          "answer": {
+            "findings": []
+          },
+          "settled": 9
+        }
+      ],
+      "shownBeforeLocalEdits": {
+        "anchor": "입장권을 책갈피로",
+        "opener": "입장권을 책갈피로 쓰신다니 좋네요, 요즘 책 사이에 들어 있는 건 어떤 표예요?",
+        "reply": "지금 책에 꽂혀 있는 표 하나를 떠올리고, 전시 이름보다 표의 모습이나 구겨진 자국부터 말해 보세요."
+      },
+      "suggestedSummary": null
+    },
+    {
+      "number": 2,
+      "label": "세 단어만",
+      "question": "퍼즐을 펼쳐 놓으면 어떤 조각부터 손이 가요?",
+      "changed": false,
+      "expanded": true,
+      "input": {
+        "answers": {
+          "daily_life": "퍼즐\n모서리요 ㅋㅋ 하늘은 맨 나중에",
+          "getting_closer": "조용한 식당",
+          "conversation": "디저트"
+        },
+        "choices": {
+          "rhythm": [
+            "취미에 몰입하기"
+          ],
+          "first_date": [
+            "식사하며 대화"
+          ],
+          "topics": [
+            "음식"
+          ],
+          "care": [
+            "혼자 쉴 시간 존중하기"
+          ]
+        },
+        "choiceCustom": {},
+        "followups": {},
+        "publicIds": [
+          "answer:daily_life",
+          "answer:getting_closer",
+          "answer:conversation",
+          "choice:rhythm:3",
+          "choice:first_date:2",
+          "choice:topics:2",
+          "choice:care:2"
+        ],
+        "episode": {
+          "section": "daily_life"
+        }
+      },
+      "status": "success",
+      "handled": "success",
+      "story": {
+        "version": 3,
+        "headline": "모서리부터 잡는 편이에요",
+        "summary": "처음 만날 땐 조용한 식당이 편해요.",
+        "sections": [
+          {
+            "id": "daily_life",
+            "questionId": "daily_life_v1",
+            "questionVersion": 1,
+            "question": "퇴근 후에는 어떻게 보내세요?",
+            "answer": "퍼즐 펼쳐 놓으면 저는 모서리부터 손이 가요. 하늘은 맨 나중이에요."
+          },
+          {
+            "id": "getting_closer",
+            "questionId": "getting_closer_v1",
+            "questionVersion": 1,
+            "question": "어떤 만남에서 편해지나요?",
+            "answer": "처음 만날 땐 조용한 식당에서 식사하며 대화하는 쪽이 편해요."
+          },
+          {
+            "id": "conversation",
+            "questionId": "conversation_v1",
+            "questionVersion": 1,
+            "question": "만나면 어떤 이야기를 나누고 싶나요?",
+            "answer": "지금 디저트 하나만 고른다면 뭘 드실래요?"
+          }
+        ],
+        "conversationHooks": [
+          "퍼즐",
+          "디저트"
+        ],
+        "publishedRevision": 0
+      },
+      "privateCoach": {
+        "anchor": "모서리부터 손이 가요",
+        "opener": "퍼즐 얘기 재밌네요. 모서리 잡고 나면 그다음엔 어떤 조각부터 이어 가세요?",
+        "reply": "색이나 무늬처럼 바로 답할 단서 하나만 말해도 충분해요. 하늘 말고 먼저 찾는 조각이 있으면 붙여 보세요."
+      },
+      "shown": {
+        "opener": "퍼즐 처음 해보려면 몇 피스짜리가 괜찮아요?",
+        "reply": "몇 피스인지 잘 모르겠다면 처음 맞추기 쉬운 그림을 추천해 줘도 좋아요."
+      },
+      "hint": null,
+      "verification": {
+        "pass": true,
+        "findings": [],
+        "independent": true,
+        "repaired": false
+      },
+      "calls": [
+        {
+          "hash": "3c8f37261846f5a81bb954c4af37b9da9c1ca4731fe64d8021f457fb4c6d6a36",
+          "stage": "profile",
+          "model": "gpt-5.4-2026-03-05",
+          "input": 2944,
+          "cached": 0,
+          "output": 334,
+          "usd": 0.01237,
+          "ms": 4335,
+          "answer": {
+            "discovery": {
+              "sourceId": "followup:scene_daily_life",
+              "quote": "모서리요 ㅋㅋ"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "퍼즐 펼쳐 놓으면 저는 모서리부터 손이 가요.",
+                      "sourceIds": [
+                        "answer:daily_life",
+                        "followup:scene_daily_life"
+                      ]
+                    },
+                    {
+                      "text": "하늘은 맨 나중이에요.",
+                      "sourceIds": [
+                        "followup:scene_daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "처음 만날 땐 조용한 식당에서 식사하며 대화하는 쪽이 편해요.",
+                      "sourceIds": [
+                        "answer:getting_closer",
+                        "choice:first_date:2"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "지금 디저트 하나만 고른다면 뭘 드실래요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "모서리부터 잡는 편이에요",
+              "summary": "처음 만날 땐 조용한 식당이 편해요.",
+              "conversationHooks": [
+                "퍼즐",
+                "디저트"
+              ]
+            },
+            "coach": {
+              "anchor": "모서리부터 손이 가요",
+              "opener": "퍼즐 얘기 재밌네요. 모서리 잡고 나면 그다음엔 어떤 조각부터 이어 가세요?",
+              "adviceToAuthor": "색이나 무늬처럼 바로 답할 단서 하나만 말해도 충분해요. 하늘 말고 먼저 찾는 조각이 있으면 붙여 보세요."
+            }
+          },
+          "settled": 25
+        },
+        {
+          "hash": "0f2dd8aa2609edceb350f8d44c9e6e8e4c10edcd4e31fdb63a62d4cfe72990ec",
+          "stage": "review",
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1632,
+          "cached": 0,
+          "output": 13,
+          "usd": 0.004275,
+          "ms": 1112,
+          "answer": {
+            "findings": []
+          },
+          "settled": 9
+        }
+      ],
+      "shownBeforeLocalEdits": {
+        "anchor": "모서리부터 손이 가요",
+        "opener": "모서리 잡고 나면 그다음엔 어떤 조각부터 이어 가세요?",
+        "reply": "색이나 무늬처럼 바로 답할 단서 하나만 말해도 충분해요. 하늘 말고 먼저 찾는 조각이 있으면 붙여 보세요."
+      },
+      "suggestedSummary": null
+    },
+    {
+      "number": 3,
+      "label": "처음엔 낮에만",
+      "question": "다시 시작하면 제일 반가울 순간이 뭐예요?",
+      "changed": false,
+      "expanded": false,
+      "input": {
+        "answers": {
+          "daily_life": "요새 수영은 쉬고 있고 날 풀리면 다시 가려구요\n물에 들어가면 잠깐 조용해지는 그 순간",
+          "getting_closer": "첫 약속은 낮에만 가능해요. 사람 많은 데는 안 가요.",
+          "conversation": "서로 배워보고 싶은 거 하나씩?"
+        },
+        "choices": {},
+        "choiceCustom": {},
+        "followups": {},
+        "publicIds": [
+          "answer:daily_life",
+          "answer:getting_closer",
+          "answer:conversation"
+        ],
+        "episode": {
+          "section": "daily_life"
+        }
+      },
+      "status": "success",
+      "handled": "success",
+      "story": {
+        "version": 3,
+        "headline": "물에 들어가면 잠깐 조용해져요",
+        "summary": "첫 약속은 낮에만 가능하고, 사람 많은 데는 피하고 있어요.",
+        "sections": [
+          {
+            "id": "daily_life",
+            "questionId": "daily_life_v1",
+            "questionVersion": 1,
+            "question": "퇴근 후에는 어떻게 보내세요?",
+            "answer": "요새 수영은 쉬고 있어요. 날이 풀리면 다시 물에 들어가려고 해요. 들어가면 잠깐 조용해지는 그 순간이 반가울 것 같아요."
+          },
+          {
+            "id": "getting_closer",
+            "questionId": "getting_closer_v1",
+            "questionVersion": 1,
+            "question": "어떤 만남에서 편해지나요?",
+            "answer": "첫 약속은 낮에만 가능해요. 사람 많은 데는 안 가요."
+          },
+          {
+            "id": "conversation",
+            "questionId": "conversation_v1",
+            "questionVersion": 1,
+            "question": "만나면 어떤 이야기를 나누고 싶나요?",
+            "answer": "서로 배워보고 싶은 거 하나씩 얘기해 볼까요?"
+          }
+        ],
+        "conversationHooks": [
+          "수영",
+          "배워보고 싶은 것"
+        ],
+        "publishedRevision": 0
+      },
+      "privateCoach": null,
+      "shown": {
+        "opener": "바다 가면 수영도 하세요?",
+        "reply": "바다에선 물에 들어가는지, 모래사장에서 쉬는지도 좋은 얘깃거리예요."
+      },
+      "hint": null,
+      "verification": {
+        "pass": true,
+        "findings": [],
+        "independent": true,
+        "repaired": false
+      },
+      "calls": [
+        {
+          "hash": "2efc3d8d5ffd0a53916531482afd0f811f120ffe2492f835332afd2848bbfd86",
+          "stage": "profile",
+          "model": "gpt-5.4-2026-03-05",
+          "input": 2846,
+          "cached": 2176,
+          "output": 341,
+          "usd": 0.007334,
+          "ms": 4328,
+          "answer": {
+            "discovery": {
+              "sourceId": "followup:scene_daily_life",
+              "quote": "잠깐 조용해지는 그 순간"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "요새 수영은 쉬고 있어요. 날이 풀리면 다시 물에 들어가려고 해요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    },
+                    {
+                      "text": "들어가면 잠깐 조용해지는 그 순간이 반가울 것 같아요.",
+                      "sourceIds": [
+                        "followup:scene_daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "첫 약속은 낮에만 가능해요. 사람 많은 데는 안 가요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "서로 배워보고 싶은 거 하나씩 얘기해 볼까요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "물에 들어가면 잠깐 조용해져요",
+              "summary": "첫 약속은 낮에만 가능하고, 사람 많은 데는 피하고 있어요.",
+              "conversationHooks": [
+                "수영",
+                "배워보고 싶은 것"
+              ]
+            },
+            "coach": {
+              "anchor": "잠깐 조용해지는 그 순간",
+              "opener": "그 조용해지는 느낌 좋네요, 다시 시작하면 수영 끝나고 제일 먼저 하고 싶은 게 있어요?",
+              "adviceToAuthor": "끝나고 하는 소소한 한 가지를 말해보세요. 예를 들면 바로 집에 가는지, 따뜻한 걸 마시는지 정도면 충분해요."
+            }
+          },
+          "settled": 25
+        },
+        {
+          "hash": "cbd53471d1f3c0479df7dc4bb51e089c757de88e70f3f709f632aa974021b8c1",
+          "stage": "review",
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1538,
+          "cached": 0,
+          "output": 46,
+          "usd": 0.004535,
+          "ms": 1495,
+          "answer": {
+            "findings": [
+              {
+                "sectionId": "coach",
+                "reasonCode": "unsupported",
+                "correction": "수영 후 하고 싶은 일 근거 없음. 조용해지는 순간 질문으로 수정"
+              }
+            ]
+          },
+          "settled": 9
+        }
+      ],
+      "shownBeforeLocalEdits": {
+        "opener": "바다 가면 수영도 하세요?",
+        "reply": "바다에선 물에 들어가는지, 모래사장에서 쉬는지도 좋은 얘깃거리예요."
+      },
+      "suggestedSummary": null
+    },
+    {
+      "number": 4,
+      "label": "한 번뿐인 라디오",
+      "question": "그래서 나중엔 어떻게 됐어요?",
+      "changed": true,
+      "expanded": false,
+      "input": {
+        "answers": {
+          "daily_life": "엊그제 딱 한 번 라디오에 사연 보냈다가 뽑혔는데 정작 방송은 놓쳤어요 ㅠ\n친구가 녹음해줬는데 제 이름 듣고 일단 껐어요 ㅋㅋ",
+          "getting_closer": "제가 한 말을 다음에 기억해 주면 되게 반갑더라고요",
+          "conversation": "각자 놓쳐서 아쉬웠던 순간 하나"
+        },
+        "choices": {},
+        "choiceCustom": {},
+        "followups": {},
+        "publicIds": [
+          "answer:daily_life",
+          "answer:getting_closer",
+          "answer:conversation"
+        ],
+        "episode": {
+          "section": "daily_life",
+          "version": 2
+        }
+      },
+      "status": "success",
+      "handled": "success",
+      "story": {
+        "version": 3,
+        "headline": "제 이름 듣고 바로 껐어요 ㅋㅋ",
+        "summary": "제가 한 말을 다음에 기억해 주면 반갑더라고요.",
+        "sections": [
+          {
+            "id": "daily_life",
+            "questionId": "daily_life_v1",
+            "questionVersion": 1,
+            "question": "퇴근 후에는 어떻게 보내세요?",
+            "answer": "엊그제 딱 한 번 라디오에 사연을 보냈다가 뽑혔어요. 정작 방송은 놓쳤는데, 친구가 녹음해준 제 이름을 듣고는 일단 껐어요 ㅋㅋ"
+          },
+          {
+            "id": "getting_closer",
+            "questionId": "getting_closer_v1",
+            "questionVersion": 1,
+            "question": "어떤 만남에서 편해지나요?",
+            "answer": "제가 한 말을 다음에 기억해 주면 되게 반갑더라고요."
+          },
+          {
+            "id": "conversation",
+            "questionId": "conversation_v1",
+            "questionVersion": 1,
+            "question": "만나면 어떤 이야기를 나누고 싶나요?",
+            "answer": "각자 놓쳐서 아쉬웠던 순간 하나씩 얘기해 볼까요?"
+          }
+        ],
+        "conversationHooks": [
+          "라디오 사연",
+          "놓쳐서 아쉬웠던 순간"
+        ],
+        "publishedRevision": 0
+      },
+      "privateCoach": null,
+      "shown": {
+        "opener": "그래서 그 녹음, 나중에 끝까지 들으셨어요?",
+        "reply": "아직이라면 그때 왜 껐는지, 다시 들었다면 그 뒤에 무슨 얘기가 나왔는지 들려주세요."
+      },
+      "hint": null,
+      "verification": {
+        "pass": true,
+        "findings": [],
+        "independent": true,
+        "repaired": false
+      },
+      "calls": [
+        {
+          "hash": "b5aabe2353708bc6b0a8c310e58c5fb1cc02b336c97e37e28e46147c7f26870f",
+          "stage": "profile",
+          "model": "gpt-5.4-2026-03-05",
+          "input": 2860,
+          "cached": 2176,
+          "output": 336,
+          "usd": 0.007294,
+          "ms": 4621,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:daily_life",
+              "quote": "라디오에 사연 보냈다가"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "엊그제 딱 한 번 라디오에 사연을 보냈다가 뽑혔어요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    },
+                    {
+                      "text": "정작 방송은 놓쳤는데, 친구가 녹음해준 제 이름을 듣고는 일단 껐어요 ㅋㅋ",
+                      "sourceIds": [
+                        "answer:daily_life",
+                        "followup:scene_daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "제가 한 말을 다음에 기억해 주면 되게 반갑더라고요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "각자 놓쳐서 아쉬웠던 순간 하나씩 얘기해 볼까요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "제 이름 듣고 바로 껐어요 ㅋㅋ",
+              "summary": "제가 한 말을 다음에 기억해 주면 반갑더라고요.",
+              "conversationHooks": [
+                "라디오 사연",
+                "놓쳐서 아쉬웠던 순간"
+              ]
+            },
+            "coach": {
+              "anchor": "제 이름 듣고",
+              "opener": "이름 나오자마자 끈 게 좀 웃겨요, 그 사연은 어떤 내용으로 보내셨던 거예요?",
+              "adviceToAuthor": "사연 주제를 한마디로 먼저 말하고, 왜 보냈는지만 짧게 붙여 보세요."
+            }
+          },
+          "settled": 25
+        },
+        {
+          "hash": "5f4b77e41d2c4b6e18c7d596ca6564678d5f9de41a56be5add73094ba83c8e3a",
+          "stage": "review",
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1481,
+          "cached": 0,
+          "output": 13,
+          "usd": 0.0038975,
+          "ms": 1100,
+          "answer": {
+            "findings": []
+          },
+          "settled": 8
+        }
+      ],
+      "shownBeforeLocalEdits": {
+        "opener": "그래서 그 녹음, 나중에 끝까지 들으셨어요?",
+        "reply": "아직이라면 그때 왜 껐는지, 다시 들었다면 그 뒤에 무슨 얘기가 나왔는지 들려주세요."
+      },
+      "suggestedSummary": null
+    },
+    {
+      "number": 5,
+      "label": "엉뚱한 말투",
+      "question": "그 순서에 이유가 있어요? 그냥 습관이어도 좋아요.",
+      "changed": false,
+      "expanded": false,
+      "input": {
+        "answers": {
+          "daily_life": "퇴근길에 붕어빵 사면 꼬리부터 먹음 ㅋㅋ 머리는 맨 마지막\n그냥 습관인 듯 ㅋㅋ",
+          "getting_closer": "메뉴 고를 때 서로 못 먹는 거부터 물어보면 편함",
+          "conversation": "팥vs슈크림 이런 쓸데없는 토론 ㅋㅋ"
+        },
+        "choices": {},
+        "choiceCustom": {},
+        "followups": {},
+        "publicIds": [
+          "answer:daily_life",
+          "answer:getting_closer",
+          "answer:conversation"
+        ],
+        "episode": {
+          "section": "daily_life"
+        }
+      },
+      "status": "success",
+      "handled": "success",
+      "story": {
+        "version": 3,
+        "headline": "붕어빵은 꼬리부터요",
+        "summary": "메뉴를 고를 땐 서로 못 먹는 것부터 먼저 물어봐요.",
+        "sections": [
+          {
+            "id": "daily_life",
+            "questionId": "daily_life_v1",
+            "questionVersion": 1,
+            "question": "퇴근 후에는 어떻게 보내세요?",
+            "answer": "퇴근길에 붕어빵을 사면 꼬리부터 먹어요. 머리는 맨 마지막이에요."
+          },
+          {
+            "id": "getting_closer",
+            "questionId": "getting_closer_v1",
+            "questionVersion": 1,
+            "question": "어떤 만남에서 편해지나요?",
+            "answer": "메뉴를 고를 땐 서로 못 먹는 것부터 물어보면 편해요."
+          },
+          {
+            "id": "conversation",
+            "questionId": "conversation_v1",
+            "questionVersion": 1,
+            "question": "만나면 어떤 이야기를 나누고 싶나요?",
+            "answer": "팥이랑 슈크림, 이런 쓸데없는 토론은 어느 쪽이세요?"
+          }
+        ],
+        "conversationHooks": [
+          "붕어빵",
+          "팥vs슈크림"
+        ],
+        "publishedRevision": 0
+      },
+      "privateCoach": {
+        "anchor": "꼬리부터 먹어요",
+        "opener": "붕어빵은 꼬리부터 드신다니 재밌네요, 그날 따라 더 찾게 되는 가게 스타일도 있어요?",
+        "reply": "바삭한지, 팥이나 슈크림처럼 내가 먼저 떠오르는 취향 하나만 편하게 말해보세요."
+      },
+      "shown": {
+        "opener": "길에서 보면 그냥 못 지나치는 간식 또 있어요?",
+        "reply": "또 사 먹고 싶은 간식이 있다면 맛이나 식감도 같이 얘기해 보세요."
+      },
+      "hint": "카드에는 내가 먼저 하는 일처럼 적혔어요. 서로 그러면 좋겠다는 뜻이라면 인터뷰처럼 ‘…하면 편해요’로 바꿔 보세요.",
+      "verification": {
+        "pass": true,
+        "findings": [],
+        "independent": true,
+        "repaired": false
+      },
+      "calls": [
+        {
+          "hash": "ef423182d3e1cce5ce3dbd6fd3ea0a2b6278a1138a7f2823737ee60386c07df8",
+          "stage": "profile",
+          "model": "gpt-5.4-2026-03-05",
+          "input": 2852,
+          "cached": 2176,
+          "output": 311,
+          "usd": 0.006899,
+          "ms": 4421,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:daily_life",
+              "quote": "꼬리부터 먹음"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "퇴근길에 붕어빵을 사면 꼬리부터 먹어요. 머리는 맨 마지막이에요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "메뉴를 고를 땐 서로 못 먹는 것부터 물어보면 편해요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "팥이랑 슈크림, 이런 쓸데없는 토론은 어느 쪽이세요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "붕어빵은 꼬리부터요",
+              "summary": "메뉴를 고를 땐 서로 못 먹는 것부터 먼저 물어봐요.",
+              "conversationHooks": [
+                "붕어빵",
+                "팥vs슈크림"
+              ]
+            },
+            "coach": {
+              "anchor": "꼬리부터 먹어요",
+              "opener": "붕어빵은 꼬리부터 드신다니 재밌네요, 그날 따라 더 찾게 되는 가게 스타일도 있어요?",
+              "adviceToAuthor": "바삭한지, 팥이나 슈크림처럼 내가 먼저 떠오르는 취향 하나만 편하게 말해보세요."
+            }
+          },
+          "settled": 24
+        },
+        {
+          "hash": "45b9839de50d5289c40a8e058892eaf28c2831cfc96e9cad40a1694eff873ec6",
+          "stage": "review",
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1519,
+          "cached": 0,
+          "output": 13,
+          "usd": 0.0039925,
+          "ms": 1220,
+          "answer": {
+            "findings": []
+          },
+          "settled": 8
+        }
+      ],
+      "shownBeforeLocalEdits": {
+        "anchor": "꼬리부터 먹어요",
+        "opener": "붕어빵은 꼬리부터 드신다니 재밌네요, 그날 따라 더 찾게 되는 가게 스타일도 있어요?",
+        "reply": "바삭한지, 팥이나 슈크림처럼 내가 먼저 떠오르는 취향 하나만 편하게 말해보세요."
+      },
+      "suggestedSummary": "메뉴를 고를 땐 서로 못 먹는 것부터 물어보면 편해요."
+    },
+    {
+      "number": 6,
+      "label": "선택지만 의미 있음",
+      "question": "운동이 끝나면 제일 먼저 뭘 해요?",
+      "changed": false,
+      "expanded": true,
+      "input": {
+        "answers": {
+          "daily_life": "편의점 가서 바나나우유요"
+        },
+        "choices": {
+          "rhythm": [
+            "운동하기"
+          ],
+          "first_date": [
+            "활동이나 체험"
+          ],
+          "topics": [
+            "여행"
+          ],
+          "relationship_goal": [
+            "천천히 알아가는 연애"
+          ],
+          "care": [
+            "짧게 안부 전하기"
+          ]
+        },
+        "choiceCustom": {},
+        "followups": {},
+        "publicIds": [
+          "answer:daily_life",
+          "choice:rhythm:1",
+          "choice:first_date:4",
+          "choice:topics:5",
+          "choice:relationship_goal:1",
+          "choice:care:0"
+        ],
+        "episode": {
+          "section": "daily_life",
+          "rhythm": "운동하기"
+        }
+      },
+      "status": "success",
+      "handled": "success",
+      "story": {
+        "version": 3,
+        "headline": "운동 끝엔 바나나우유요",
+        "summary": "처음 만날 땐 활동이나 체험이 더 편해요.",
+        "sections": [
+          {
+            "id": "daily_life",
+            "questionId": "daily_life_v1",
+            "questionVersion": 1,
+            "question": "퇴근 후에는 어떻게 보내세요?",
+            "answer": "운동이 끝나면 편의점에 들러 바나나우유를 마셔요."
+          },
+          {
+            "id": "getting_closer",
+            "questionId": "getting_closer_v1",
+            "questionVersion": 1,
+            "question": "어떤 만남에서 편해지나요?",
+            "answer": "처음 만날 때는 활동이나 체험이 편해요. 연애는 천천히 알아가고 싶어요. 바쁜 날엔 짧게 안부를 전하는 배려가 편해요."
+          },
+          {
+            "id": "conversation",
+            "questionId": "conversation_v1",
+            "questionVersion": 1,
+            "question": "만나면 어떤 이야기를 나누고 싶나요?",
+            "answer": "여행 얘기부터 가볍게 꺼내 볼까요?"
+          }
+        ],
+        "conversationHooks": [
+          "바나나우유",
+          "여행"
+        ],
+        "publishedRevision": 0
+      },
+      "privateCoach": {
+        "anchor": "바나나우유",
+        "opener": "운동 끝에 바나나우유 드신다니 귀여운데요, 편의점에서 같이 하나 더 고른다면 뭐 집으실래요?",
+        "reply": "평소 같이 고르는 음료나 간식 하나를 가볍게 말해 보세요."
+      },
+      "shown": {
+        "anchor": "바나나우유",
+        "opener": "편의점에서 같이 하나 더 고른다면 뭐 집으실래요?",
+        "reply": "평소 같이 고르는 음료나 간식 하나를 가볍게 말해 보세요."
+      },
+      "hint": null,
+      "verification": {
+        "pass": true,
+        "findings": [],
+        "independent": true,
+        "repaired": false
+      },
+      "calls": [
+        {
+          "hash": "e2529953d106727bf08c981148f467659297ab543a24bdec7f4bde606135fc97",
+          "stage": "profile",
+          "model": "gpt-5.4-2026-03-05",
+          "input": 2813,
+          "cached": 2176,
+          "output": 351,
+          "usd": 0.0074015,
+          "ms": 5242,
+          "answer": {
+            "discovery": {
+              "sourceId": "followup:scene_daily_life",
+              "quote": "편의점 가서 바나나우유요"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "운동이 끝나면 편의점에 들러 바나나우유를 마셔요.",
+                      "sourceIds": [
+                        "followup:scene_daily_life",
+                        "choice:rhythm:1"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "처음 만날 때는 활동이나 체험이 편해요.",
+                      "sourceIds": [
+                        "choice:first_date:4"
+                      ]
+                    },
+                    {
+                      "text": "연애는 천천히 알아가고 싶어요.",
+                      "sourceIds": [
+                        "choice:relationship_goal:1"
+                      ]
+                    },
+                    {
+                      "text": "바쁜 날엔 짧게 안부를 전하는 배려가 편해요.",
+                      "sourceIds": [
+                        "choice:care:0"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "여행 얘기부터 가볍게 꺼내 볼까요?",
+                      "sourceIds": [
+                        "choice:topics:5"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "운동 끝엔 바나나우유요",
+              "summary": "처음 만날 땐 활동이나 체험이 더 편해요.",
+              "conversationHooks": [
+                "바나나우유",
+                "여행"
+              ]
+            },
+            "coach": {
+              "anchor": "바나나우유",
+              "opener": "운동 끝에 바나나우유 드신다니 귀여운데요, 편의점에서 같이 하나 더 고른다면 뭐 집으실래요?",
+              "adviceToAuthor": "평소 같이 고르는 음료나 간식 하나를 가볍게 말해 보세요."
+            }
+          },
+          "settled": 25
+        },
+        {
+          "hash": "623fca0d91c14241285aa20df80475d88127ee60aa5b149ff07c72d0ce487c71",
+          "stage": "review",
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1513,
+          "cached": 0,
+          "output": 13,
+          "usd": 0.0039775,
+          "ms": 1355,
+          "answer": {
+            "findings": []
+          },
+          "settled": 8
+        }
+      ],
+      "shownBeforeLocalEdits": {
+        "anchor": "바나나우유",
+        "opener": "운동 끝에 바나나우유 드신다니 귀여운데요, 편의점에서 같이 하나 더 고른다면 뭐 집으실래요?",
+        "reply": "평소 같이 고르는 음료나 간식 하나를 가볍게 말해 보세요."
+      },
+      "suggestedSummary": null
+    },
+    {
+      "number": 7,
+      "label": "입문 전인 취미",
+      "question": "처음엔 뭘 보고 그런 마음이 들었어요?",
+      "changed": true,
+      "expanded": false,
+      "input": {
+        "answers": {
+          "daily_life": "망원경은 없고 천문대도 아직 못 가 봤어요. 언젠가 토성 고리를 직접 보고 싶어요.\n초등학교 과학책에서 사진 보고요",
+          "getting_closer": "처음엔 차 한 잔만요. 그다음에 마음이 맞으면 긴 산책도 좋아요.",
+          "conversation": "직접 보고 싶었던 풍경"
+        },
+        "choices": {},
+        "choiceCustom": {},
+        "followups": {},
+        "publicIds": [
+          "answer:daily_life",
+          "answer:getting_closer",
+          "answer:conversation"
+        ],
+        "episode": {
+          "section": "daily_life",
+          "version": 2
+        }
+      },
+      "status": "success",
+      "handled": "success",
+      "story": {
+        "version": 3,
+        "headline": "언젠가 토성 고리는 꼭 보고 싶어요",
+        "summary": "처음엔 차 한 잔만 하고, 마음이 맞으면 그다음에 오래 걸어요.",
+        "sections": [
+          {
+            "id": "daily_life",
+            "questionId": "daily_life_v1",
+            "questionVersion": 1,
+            "question": "퇴근 후에는 어떻게 보내세요?",
+            "answer": "망원경도 아직 없고 천문대에도 못 가 봤지만, 언젠가 토성 고리를 직접 보고 싶어요. 처음 그런 마음이 든 건 초등학교 과학책에서 사진을 봤을 때예요."
+          },
+          {
+            "id": "getting_closer",
+            "questionId": "getting_closer_v1",
+            "questionVersion": 1,
+            "question": "어떤 만남에서 편해지나요?",
+            "answer": "처음엔 차 한 잔만요. 그다음에 마음이 맞으면 긴 산책도 좋아요."
+          },
+          {
+            "id": "conversation",
+            "questionId": "conversation_v1",
+            "questionVersion": 1,
+            "question": "만나면 어떤 이야기를 나누고 싶나요?",
+            "answer": "직접 보고 싶었던 풍경 얘기부터 해 볼까요?"
+          }
+        ],
+        "conversationHooks": [
+          "토성 고리",
+          "직접 보고 싶었던 풍경"
+        ],
+        "publishedRevision": 0
+      },
+      "privateCoach": {
+        "anchor": "토성 고리",
+        "opener": "토성 고리를 직접 보면 제일 먼저 어디를 보고 싶으세요?",
+        "reply": "고리 모습이나 색감처럼 바로 떠오르는 한 장면만 짧게 말해도 충분해요."
+      },
+      "shown": {
+        "opener": "별 보러 간다면 어디로 가고 싶어요?",
+        "reply": "장소를 아직 안 정했다면 보고 싶은 별 얘기부터 해도 좋아요."
+      },
+      "hint": null,
+      "verification": {
+        "pass": true,
+        "findings": [],
+        "independent": true,
+        "repaired": false
+      },
+      "calls": [
+        {
+          "hash": "eb151d1503465f1193526d4270deaa7f927795cfdab68222cd08c204e197dc2a",
+          "stage": "profile",
+          "model": "gpt-5.4-2026-03-05",
+          "input": 2855,
+          "cached": 2176,
+          "output": 335,
+          "usd": 0.0072665,
+          "ms": 4611,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:daily_life",
+              "quote": "토성 고리"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "망원경도 아직 없고 천문대에도 못 가 봤지만, 언젠가 토성 고리를 직접 보고 싶어요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    },
+                    {
+                      "text": "처음 그런 마음이 든 건 초등학교 과학책에서 사진을 봤을 때예요.",
+                      "sourceIds": [
+                        "followup:scene_daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "처음엔 차 한 잔만요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    },
+                    {
+                      "text": "그다음에 마음이 맞으면 긴 산책도 좋아요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "직접 보고 싶었던 풍경 얘기부터 해 볼까요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "언젠가 토성 고리는 꼭 보고 싶어요",
+              "summary": "처음엔 차 한 잔만 하고, 마음이 맞으면 그다음에 오래 걸어요.",
+              "conversationHooks": [
+                "토성 고리",
+                "직접 보고 싶었던 풍경"
+              ]
+            },
+            "coach": {
+              "anchor": "토성 고리",
+              "opener": "토성 고리를 직접 보면 제일 먼저 어디를 보고 싶으세요?",
+              "adviceToAuthor": "고리 모습이나 색감처럼 바로 떠오르는 한 장면만 짧게 말해도 충분해요."
+            }
+          },
+          "settled": 25
+        },
+        {
+          "hash": "a702413d82f0cd6d24c52f53e5d013d28dd7c91210bc2405658ddd69d35cde26",
+          "stage": "review",
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1548,
+          "cached": 0,
+          "output": 13,
+          "usd": 0.004065,
+          "ms": 1335,
+          "answer": {
+            "findings": []
+          },
+          "settled": 9
+        }
+      ],
+      "shownBeforeLocalEdits": {
+        "anchor": "토성 고리",
+        "opener": "토성 고리를 직접 보면 제일 먼저 어디를 보고 싶으세요?",
+        "reply": "고리 모습이나 색감처럼 바로 떠오르는 한 장면만 짧게 말해도 충분해요."
+      },
+      "suggestedSummary": null
+    },
+    {
+      "number": 8,
+      "label": "주말이 바쁜 사람",
+      "question": "영화가 시작되기 전엔 보통 뭘 하세요?",
+      "changed": false,
+      "expanded": false,
+      "input": {
+        "answers": {
+          "daily_life": "주말엔 일하고 가끔 평일에 쉬어요. 그런 날엔 조조 보러 가요.\n예고편 보면서 다음에 볼 영화 골라요",
+          "getting_closer": "당일에 보자는 건 어려워요. 미리 날짜 잡고 맛있는 거 먹어요.",
+          "conversation": "영화 보고 엔딩 크레딧 끝까지 보는지"
+        },
+        "choices": {},
+        "choiceCustom": {},
+        "followups": {},
+        "publicIds": [
+          "answer:daily_life",
+          "answer:getting_closer",
+          "answer:conversation"
+        ],
+        "episode": {
+          "section": "daily_life"
+        }
+      },
+      "status": "success",
+      "handled": "success",
+      "story": {
+        "version": 3,
+        "headline": "예고편 보며 다음 영화를 골라요",
+        "summary": "당일 약속은 어렵고, 미리 날짜를 잡아 맛있는 걸 먹는 쪽이에요.",
+        "sections": [
+          {
+            "id": "daily_life",
+            "questionId": "daily_life_v1",
+            "questionVersion": 1,
+            "question": "퇴근 후에는 어떻게 보내세요?",
+            "answer": "주말엔 일하고, 가끔 쉬는 평일엔 조조를 보러 가요. 영화가 시작되기 전엔 예고편을 보면서 다음에 볼 영화를 골라요."
+          },
+          {
+            "id": "getting_closer",
+            "questionId": "getting_closer_v1",
+            "questionVersion": 1,
+            "question": "어떤 만남에서 편해지나요?",
+            "answer": "당일에 보자는 건 어려워요. 미리 날짜를 잡고 맛있는 거 먹어요."
+          },
+          {
+            "id": "conversation",
+            "questionId": "conversation_v1",
+            "questionVersion": 1,
+            "question": "만나면 어떤 이야기를 나누고 싶나요?",
+            "answer": "영화 보고 엔딩 크레딧 끝까지 보는지, 그 얘기해 볼래요?"
+          }
+        ],
+        "conversationHooks": [
+          "영화 엔딩 크레딧"
+        ],
+        "publishedRevision": 0
+      },
+      "privateCoach": {
+        "anchor": "다음에 볼 영화를 골라요",
+        "opener": "예고편 보다 고른 영화 중에 최근에 제일 괜찮았던 건 뭐였어요?",
+        "reply": "최근에 봤거나 보고 싶은 작품 하나만 먼저 말해도 좋아요. 고른 이유를 한마디 붙이면 충분해요."
+      },
+      "shown": {
+        "anchor": "다음에 볼 영화를 골라요",
+        "opener": "예고편 보다 고른 영화 중에 최근에 제일 괜찮았던 건 뭐였어요?",
+        "reply": "최근에 봤거나 보고 싶은 작품 하나만 먼저 말해도 좋아요. 고른 이유를 한마디 붙이면 충분해요."
+      },
+      "hint": null,
+      "verification": {
+        "pass": true,
+        "findings": [],
+        "independent": true,
+        "repaired": false
+      },
+      "calls": [
+        {
+          "hash": "4ca944a18182061e0688ab1c75cd52f4db990b43444272418a3f7248dc675ee0",
+          "stage": "profile",
+          "model": "gpt-5.4-2026-03-05",
+          "input": 2856,
+          "cached": 2176,
+          "output": 340,
+          "usd": 0.007344,
+          "ms": 4644,
+          "answer": {
+            "discovery": {
+              "sourceId": "followup:scene_daily_life",
+              "quote": "다음에 볼 영화 골라요"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "주말엔 일하고, 가끔 쉬는 평일엔 조조를 보러 가요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    },
+                    {
+                      "text": "영화가 시작되기 전엔 예고편을 보면서 다음에 볼 영화를 골라요.",
+                      "sourceIds": [
+                        "followup:scene_daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "당일에 보자는 건 어려워요. 미리 날짜를 잡고 맛있는 거 먹어요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "영화 보고 엔딩 크레딧 끝까지 보는지, 그 얘기해 볼래요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "예고편 보며 다음 영화를 골라요",
+              "summary": "당일 약속은 어렵고, 미리 날짜를 잡아 맛있는 걸 먹는 쪽이에요.",
+              "conversationHooks": [
+                "영화 엔딩 크레딧"
+              ]
+            },
+            "coach": {
+              "anchor": "다음에 볼 영화를 골라요",
+              "opener": "예고편 보다 고른 영화 중에 최근에 제일 괜찮았던 건 뭐였어요?",
+              "adviceToAuthor": "최근에 봤거나 보고 싶은 작품 하나만 먼저 말해도 좋아요. 고른 이유를 한마디 붙이면 충분해요."
+            }
+          },
+          "settled": 25
+        },
+        {
+          "hash": "1ad3b89c891134222b89afe6265ae12e7cdddebb0312df7e28d3e07b1ceeadbf",
+          "stage": "review",
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1548,
+          "cached": 0,
+          "output": 13,
+          "usd": 0.004065,
+          "ms": 1119,
+          "answer": {
+            "findings": []
+          },
+          "settled": 9
+        }
+      ],
+      "shownBeforeLocalEdits": {
+        "anchor": "다음에 볼 영화를 골라요",
+        "opener": "예고편 보다 고른 영화 중에 최근에 제일 괜찮았던 건 뭐였어요?",
+        "reply": "최근에 봤거나 보고 싶은 작품 하나만 먼저 말해도 좋아요. 고른 이유를 한마디 붙이면 충분해요."
+      },
+      "suggestedSummary": null
+    },
+    {
+      "number": 9,
+      "label": "조금 느린 답장",
+      "question": "최근에 키우면서 발견한 작은 변화가 있어요?",
+      "changed": true,
+      "expanded": false,
+      "input": {
+        "answers": {
+          "daily_life": "저녁에 식물에 물 줄 때마다 새 잎이 몇 개 났는지 세어봐요.\n바질 줄기 옆에 작은 잎이 두 개 더 났어요",
+          "getting_closer": "답장이 느릴 때도 있어요. 바로 답을 못 해도 재촉하지 않았으면 해요.",
+          "conversation": "요즘 제일 잘 키운 건 바질이에요. 혹시 뭔가 키워 보셨어요?"
+        },
+        "choices": {},
+        "choiceCustom": {},
+        "followups": {},
+        "publicIds": [
+          "answer:daily_life",
+          "answer:getting_closer",
+          "answer:conversation"
+        ],
+        "episode": {
+          "section": "daily_life",
+          "version": 2
+        }
+      },
+      "status": "success",
+      "handled": "success",
+      "story": {
+        "version": 3,
+        "headline": "바질 새잎 두 장을 세어 봐요",
+        "summary": "답장이 느릴 때도 있어서, 바로 못 드려도 재촉은 없었으면 해요.",
+        "sections": [
+          {
+            "id": "daily_life",
+            "questionId": "daily_life_v1",
+            "questionVersion": 1,
+            "question": "퇴근 후에는 어떻게 보내세요?",
+            "answer": "저녁에 식물에 물을 주면 새 잎이 몇 개 났는지 세어 봐요. 최근엔 바질 줄기 옆에 작은 잎이 두 개 더 난 걸 발견했어요."
+          },
+          {
+            "id": "getting_closer",
+            "questionId": "getting_closer_v1",
+            "questionVersion": 1,
+            "question": "어떤 만남에서 편해지나요?",
+            "answer": "답장이 바로 없어도 재촉하지 않았으면 해요."
+          },
+          {
+            "id": "conversation",
+            "questionId": "conversation_v1",
+            "questionVersion": 1,
+            "question": "만나면 어떤 이야기를 나누고 싶나요?",
+            "answer": "혹시 뭔가 키워 보셨어요?"
+          }
+        ],
+        "conversationHooks": [
+          "바질",
+          "식물"
+        ],
+        "publishedRevision": 0
+      },
+      "privateCoach": {
+        "anchor": "새 잎이 몇 개 났는지",
+        "opener": "바질 새잎 보는 재미가 있겠네요, 요즘 특히 눈에 들어오는 식물 한 가지 더 있으세요?",
+        "reply": "바질 말고도 눈에 자주 가는 화분이 있으면 하나만 덧붙여 보세요. 없으면 바질 향이나 쓰는 때를 말해도 좋아요."
+      },
+      "shown": {
+        "opener": "처음 키워도 잘 크는 식물 있어요?",
+        "reply": "추천이 어렵다면 키워 보면서 의외로 손이 덜 갔던 점을 들려주세요."
+      },
+      "hint": null,
+      "verification": {
+        "pass": true,
+        "findings": [],
+        "independent": true,
+        "repaired": false
+      },
+      "calls": [
+        {
+          "hash": "bb1cc7fa75d696ddf004e015d331e3c124918961eb9f12600a6e52646fd628d1",
+          "stage": "profile",
+          "model": "gpt-5.4-2026-03-05",
+          "input": 2874,
+          "cached": 2176,
+          "output": 337,
+          "usd": 0.007344,
+          "ms": 4993,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:daily_life",
+              "quote": "새 잎이 몇 개 났는지"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "저녁에 식물에 물을 주면 새 잎이 몇 개 났는지 세어 봐요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    },
+                    {
+                      "text": "최근엔 바질 줄기 옆에 작은 잎이 두 개 더 난 걸 발견했어요.",
+                      "sourceIds": [
+                        "followup:scene_daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "답장이 바로 없어도 재촉하지 않았으면 해요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "혹시 뭔가 키워 보셨어요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "바질 새잎 두 장을 세어 봐요",
+              "summary": "답장이 느릴 때도 있어서, 바로 못 드려도 재촉은 없었으면 해요.",
+              "conversationHooks": [
+                "바질",
+                "식물"
+              ]
+            },
+            "coach": {
+              "anchor": "새 잎이 몇 개 났는지",
+              "opener": "바질 새잎 보는 재미가 있겠네요, 요즘 특히 눈에 들어오는 식물 한 가지 더 있으세요?",
+              "adviceToAuthor": "바질 말고도 눈에 자주 가는 화분이 있으면 하나만 덧붙여 보세요. 없으면 바질 향이나 쓰는 때를 말해도 좋아요."
+            }
+          },
+          "settled": 25
+        },
+        {
+          "hash": "5dbcf815deb06ce76c6427835364a721c6e50ad989cac0c17268f32cd94ad500",
+          "stage": "review",
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1563,
+          "cached": 0,
+          "output": 13,
+          "usd": 0.0041025,
+          "ms": 1130,
+          "answer": {
+            "findings": []
+          },
+          "settled": 9
+        }
+      ],
+      "shownBeforeLocalEdits": {
+        "anchor": "새 잎이 몇 개 났는지",
+        "opener": "바질 새잎 보는 재미가 있겠네요, 요즘 특히 눈에 들어오는 식물 한 가지 더 있으세요?",
+        "reply": "바질 말고도 눈에 자주 가는 화분이 있으면 하나만 덧붙여 보세요. 없으면 바질 향이나 쓰는 때를 말해도 좋아요."
+      },
+      "suggestedSummary": null
+    },
+    {
+      "number": 10,
+      "label": "작은 의식",
+      "question": "최근에 주고받은 사진 중에 기억나는 한 장 있어요?",
+      "changed": true,
+      "expanded": false,
+      "input": {
+        "answers": {
+          "daily_life": "금요일마다 동생이랑 서로 찍은 하늘 사진을 한 장씩 보내요. 가끔 똑같은 구름이 찍혀요.\n동생은 구름만 찍고 저는 전깃줄까지 나왔던 거요",
+          "getting_closer": "같이 웃은 농담이 우리끼리만 아는 말이 되면 그때가 좋아요.",
+          "conversation": "남들한텐 별거 아닌데 나만 챙기는 작은 의식 같은 거요."
+        },
+        "choices": {},
+        "choiceCustom": {},
+        "followups": {},
+        "publicIds": [
+          "answer:daily_life",
+          "answer:getting_closer",
+          "answer:conversation"
+        ],
+        "episode": {
+          "section": "daily_life",
+          "version": 2
+        }
+      },
+      "status": "success",
+      "handled": "success",
+      "story": {
+        "version": 3,
+        "headline": "가끔 같은 구름이 찍혀요",
+        "summary": "금요일마다 동생과 하늘 사진을 한 장씩 주고받아요.",
+        "sections": [
+          {
+            "id": "daily_life",
+            "questionId": "daily_life_v1",
+            "questionVersion": 1,
+            "question": "퇴근 후에는 어떻게 보내세요?",
+            "answer": "금요일마다 동생이랑 서로 찍은 하늘 사진을 한 장씩 보내요. 가끔은 같은 구름이 찍히고, 저는 전깃줄까지 나온 사진을 보내기도 해요."
+          },
+          {
+            "id": "getting_closer",
+            "questionId": "getting_closer_v1",
+            "questionVersion": 1,
+            "question": "어떤 만남에서 편해지나요?",
+            "answer": "같이 웃은 농담이 우리끼리만 아는 말이 될 때요."
+          },
+          {
+            "id": "conversation",
+            "questionId": "conversation_v1",
+            "questionVersion": 1,
+            "question": "만나면 어떤 이야기를 나누고 싶나요?",
+            "answer": "남들한텐 별거 아닌데 나만 챙기는 작은 의식, 하나씩 얘기해 보실래요?"
+          }
+        ],
+        "conversationHooks": [
+          "하늘 사진",
+          "작은 의식"
+        ],
+        "publishedRevision": 0
+      },
+      "privateCoach": {
+        "anchor": "하늘 사진을 한 장씩 보내요",
+        "opener": "금요일 하늘 사진 주고받는 거 좋네요, 최근엔 어떤 하늘이 제일 보내고 싶었어요?",
+        "reply": "구름 색, 전깃줄처럼 같이 찍힌 것, 찍은 순간의 짧은 상황 중 하나만 골라 답해보세요."
+      },
+      "shown": {
+        "opener": "사진 주고받는 건 누가 먼저 시작했어요?",
+        "reply": "누가 먼저였는지 기억 안 나면 최근에 주고받은 사진 얘기로 이어가도 좋아요."
+      },
+      "hint": null,
+      "verification": {
+        "pass": true,
+        "findings": [],
+        "independent": true,
+        "repaired": false
+      },
+      "calls": [
+        {
+          "hash": "bbdeed00e380732edd60f5178723259f2773337578bdaba60c31bbeded00ff9a",
+          "stage": "profile",
+          "model": "gpt-5.4-2026-03-05",
+          "input": 2881,
+          "cached": 2176,
+          "output": 346,
+          "usd": 0.0074965,
+          "ms": 4385,
+          "answer": {
+            "discovery": {
+              "sourceId": "answer:daily_life",
+              "quote": "하늘 사진을 한 장씩 보내요"
+            },
+            "story": {
+              "sections": [
+                {
+                  "id": "daily_life",
+                  "sentences": [
+                    {
+                      "text": "금요일마다 동생이랑 서로 찍은 하늘 사진을 한 장씩 보내요.",
+                      "sourceIds": [
+                        "answer:daily_life"
+                      ]
+                    },
+                    {
+                      "text": "가끔은 같은 구름이 찍히고, 저는 전깃줄까지 나온 사진을 보내기도 해요.",
+                      "sourceIds": [
+                        "answer:daily_life",
+                        "followup:scene_daily_life"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "getting_closer",
+                  "sentences": [
+                    {
+                      "text": "같이 웃은 농담이 우리끼리만 아는 말이 될 때요.",
+                      "sourceIds": [
+                        "answer:getting_closer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "conversation",
+                  "sentences": [
+                    {
+                      "text": "남들한텐 별거 아닌데 나만 챙기는 작은 의식, 하나씩 얘기해 보실래요?",
+                      "sourceIds": [
+                        "answer:conversation"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "headline": "가끔 같은 구름이 찍혀요",
+              "summary": "금요일마다 동생과 하늘 사진을 한 장씩 주고받아요.",
+              "conversationHooks": [
+                "하늘 사진",
+                "작은 의식"
+              ]
+            },
+            "coach": {
+              "anchor": "하늘 사진을 한 장씩 보내요",
+              "opener": "금요일 하늘 사진 주고받는 거 좋네요, 최근엔 어떤 하늘이 제일 보내고 싶었어요?",
+              "adviceToAuthor": "구름 색, 전깃줄처럼 같이 찍힌 것, 찍은 순간의 짧은 상황 중 하나만 골라 답해보세요."
+            }
+          },
+          "settled": 25
+        },
+        {
+          "hash": "94e1d0ac36fb4ffa8cf8e4f041c14b958b462e498ab157a333ecdebf1cede3b5",
+          "stage": "review",
+          "model": "gpt-5.4-2026-03-05",
+          "input": 1580,
+          "cached": 0,
+          "output": 13,
+          "usd": 0.004145,
+          "ms": 1245,
+          "answer": {
+            "findings": []
+          },
+          "settled": 9
+        }
+      ],
+      "shownBeforeLocalEdits": {
+        "anchor": "하늘 사진을 한 장씩 보내요",
+        "opener": "금요일 하늘 사진 주고받는 거 좋네요, 최근엔 어떤 하늘이 제일 보내고 싶었어요?",
+        "reply": "구름 색, 전깃줄처럼 같이 찍힌 것, 찍은 순간의 짧은 상황 중 하나만 골라 답해보세요."
+      },
+      "suggestedSummary": null
+    }
+  ]
+}

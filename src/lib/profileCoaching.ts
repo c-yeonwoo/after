@@ -60,6 +60,19 @@ export function profileAnswerCoaching(id: StorySectionId, answer: string): strin
   return DETAIL_PROMPTS[id];
 }
 
+// Only suggest an existing public sentence, and only when the whole subject
+// matches. A similar verb about something else isn't evidence of intent.
+export function conditionalSummary(story: ProfileStoryV3): string | null {
+  const answer = story.sections.find((s) => s.id === "getting_closer")?.answer.trim();
+  if (!answer || answer.length > 300 || /[.!?。]\s*\S/u.test(answer)) return null;
+  const normalized = (text: string) => text.replace(/(?:\s+먼저(?=\s)|\s|[.!]$)/gu, "");
+  const habit = answer.replace(
+    /(물어보|챙기|하)면\s*(?:편해요|좋아요|반가워요)[.!]?$/u,
+    (_, verb: string) => (verb === "물어보" ? "물어봐요" : verb === "챙기" ? "챙겨요" : "해요"),
+  );
+  return habit !== answer && normalized(habit) === normalized(story.summary.trim()) ? answer : null;
+}
+
 // Flag one concrete place to review. Never silently change approved wording.
 export function profileDraftHint(story: ProfileStoryV3): string | null {
   if (/(?:는지|싶은지|좋은지|는데|면서|지만|하다가|라서)[.…\s]*$/u.test(story.headline))
@@ -139,7 +152,14 @@ export function previewConversationTip(story: ProfileStoryV3, tip: ProfileAdvice
     /(?:하나만 꼽|하나씩 얘기).{0,30}(?:남아요|떠오르는 건)|(?:늘|항상) (?:들고|갖고|가지고|들어) .{0,10}물건/u.test(
       tip.opener,
     );
+  // A follow-up should open up conversation, not quiz someone on the
+  // next step of a routine or require a possession they may no longer have.
+  const quiz =
+    /그\s*다음.{0,12}(?:어떤|뭘|어느).{0,10}부터|(?:본다면|보면).{0,10}먼저\s*어디를\s*보|(?:요즘|지금).{0,22}(?:꽂혀|들어\s*있).{0,10}(?:어떤|무슨)|그날\s*따라.{0,18}스타일|어떤\s+.{1,12}제일\s+보내고\s*싶었|특히.{0,12}한\s*가지\s*더/u.test(
+      tip.opener,
+    );
   if (
+    !quiz &&
     !recall &&
     !assumesEvent &&
     !interview &&
@@ -159,7 +179,11 @@ export function previewConversationTip(story: ProfileStoryV3, tip: ProfileAdvice
       /^[^.!?]{1,45}(?:(?:얘기|이야기)(?:가|도)? (?:재밌|인상적이|흥미롭)네요|떠오르는 [가-힣]{1,6}이 있네요)\.\s+/u,
       "",
     );
-    const question = shorter.replace(/^[^.,?!]{1,25}다니 반갑네요,\s+/u, "");
+    const question = shorter.replace(
+      /^[^.,?!]{1,30}(?:다니 (?:반갑네요|귀여운데요|귀엽네요|좋네요|재밌네요)|재미가 있겠네요|거 좋네요)[,.]\s+/u,
+      "",
+    );
+    if (/귀여운데요|귀엽네요/u.test(question)) return topicTip(line);
     if (/예고편/u.test(line) && /예고편.*찜해\s*둔 영화/u.test(question))
       return {
         opener: "요즘 예고편 보고 찜해 둔 영화 있어요?",
@@ -184,7 +208,7 @@ function topicTip(line: string) {
   if (
     /천문대|별 보러|별을 보|밤하늘|은하수/u.test(line) &&
     /(?:보|가)고 싶/u.test(line) &&
-    !/못/u.test(line.replace(/아직\s*못\s*(?:가\s*)?봤/gu, ""))
+    !/못/u.test(line.replace(/(?:아직\s*못\s*(?:가\s*)?봤|천문대에?도\s*못\s*가\s*봤)/gu, ""))
   )
     return {
       opener: "별 보러 간다면 어디로 가고 싶어요?",
@@ -200,6 +224,16 @@ function topicTip(line: string) {
     return {
       opener: "그래서 그 녹음, 나중에 끝까지 들으셨어요?",
       reply: "아직이라면 그때 왜 껐는지, 다시 들었다면 그 뒤에 무슨 얘기가 나왔는지 들려주세요.",
+    };
+  if (
+    /책갈피/u.test(line) &&
+    /입장권|티켓/u.test(line) &&
+    /다시\s*(?:봄|보|봤|만났)|나왔/u.test(line)
+  )
+    return {
+      opener: "그 표는 다시 책에 끼워 두셨어요?",
+      reply:
+        "지금 어디 있는지 몰라도 돼요. 표를 다시 봤을 때 떠오른 그날 얘기 한 토막이면 충분해요.",
     };
   if (/전시|미술관/u.test(line) && /봤|보[고면]|다녀|갔/u.test(line))
     return {
@@ -361,7 +395,11 @@ export function selectedProfileInput(data: SourceInputs) {
     publicIds: sources.map((s) => s.id),
     ...(hasDetail
       ? {
-          episode: { section: marker.section, ...(marker.rhythm ? { rhythm: marker.rhythm } : {}) },
+          episode: {
+            section: marker.section,
+            ...(marker.version === 2 ? { version: 2 as const } : {}),
+            ...(marker.rhythm ? { rhythm: marker.rhythm } : {}),
+          },
         }
       : {}),
   };

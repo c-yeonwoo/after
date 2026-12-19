@@ -1,3 +1,4 @@
+import { IntroCriteria } from "@/components/assistant/IntroCriteria";
 import { OpenAITransferNotice } from "@/components/assistant/OpenAITransferNotice";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
@@ -37,6 +38,7 @@ import {
   selectedProfileInput,
   firstReplyAdvice,
   firstMeetingTip,
+  conditionalSummary,
   profileDraftHint,
   profileAnswerCoaching,
   profileCoachingSources,
@@ -1013,6 +1015,7 @@ export function ProfileInterviewV3({
       : null;
   const personalTip = unchangedStory ? firstMeetingTip(unchangedStory, coach) : null;
   const draftHint = unchangedStory ? profileDraftHint(unchangedStory) : null;
+  const suggestion = unchangedStory && draftHint ? conditionalSummary(unchangedStory) : null;
   const replyTip = firstReplyAdvice(
     story?.sections.find((s) => s.id === "conversation")?.answer ?? "",
   );
@@ -1027,6 +1030,20 @@ export function ProfileInterviewV3({
             {draftHint ??
               "내가 실제로 했던 말처럼 들리는지 읽어 보세요. 다른 부분은 직접 고칠 수 있어요."}
           </p>
+          {suggestion && story && !editingCopy ? (
+            <div className="mt-2">
+              <p className="break-keep">“{suggestion}”</p>
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-2"
+                disabled={busy}
+                onClick={() => updateStory({ ...story, summary: suggestion })}
+              >
+                이 문장으로 카드 수정
+              </Button>
+            </div>
+          ) : null}
           <SourceNotes sources={publishable} label="프로필 재료로 고른 내 답변 보기" />
         </div>
       ) : null}
@@ -1129,9 +1146,10 @@ export function ProfileInterviewV3({
           처음 제안한 글 다시 보기
         </Button>
       ) : null}
+      {complete && !editingCopy && <IntroCriteria owner={userId} placement="onboarding" />}
       <Button
         size="lg"
-        className="mt-8 w-full"
+        className="mt-6 w-full"
         disabled={!complete || busy || saveStatus === "conflict"}
         onClick={async () => {
           if (!complete || publishingRef.current) return;
