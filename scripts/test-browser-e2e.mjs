@@ -1680,14 +1680,18 @@ try {
     "story1",
   );
   await femalePage.unroute(saveDraftRoute);
-  await femalePage.getByText("함께 있던 때나 오간 말을 한두 문장으로 적어도 좋아요.").waitFor();
+  await femalePage
+    .getByText("친해지면 슬쩍 나오는 내 모습이나, 둘이 웃었던 말 한마디도 좋아요.", { exact: true })
+    .waitFor();
   assert.equal(await femalePage.getByText("짧게 커피", { exact: true }).count(), 0);
   await femalePage.getByLabel("내 답변").fill("처음에는 서로 이야기를 듣는 편이에요");
   await femalePage.getByRole("button", { name: "다음 이야기" }).click();
   await femalePage
     .getByRole("heading", { name: "요즘 누군가에게 들려주고 싶은 이야기가 있나요?" })
     .waitFor();
-  await femalePage.getByText("최근 본 것처럼 가벼운 이야기부터 적어도 좋아요.").waitFor();
+  await femalePage
+    .getByText("나도 모르게 말이 길어지는 주제라면 뭐든 좋아요.", { exact: true })
+    .waitFor();
   assert.equal(await femalePage.getByText("영화·드라마", { exact: true }).count(), 0);
   await femalePage.getByLabel("내 답변", { exact: true }).fill("영화");
   await femalePage.getByRole("button", { name: "하루에게 답하기" }).click();
