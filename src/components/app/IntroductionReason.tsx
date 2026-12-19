@@ -202,6 +202,14 @@ export function IntroductionReason({
                   )}
                 </div>
               )}
+              {evidence.talking_point && (
+                <div className="mt-4 rounded-control bg-muted p-4">
+                  <p className="text-sm font-medium">서로 맞춰 볼 부분</p>
+                  <p className="mt-1 break-keep text-sm leading-relaxed">
+                    {evidence.talking_point}
+                  </p>
+                </div>
+              )}
               {evidence.source !== "selection" && evidence.reaction_ref && (
                 <ReasonReaction
                   key={me.id + evidence.reaction_ref}

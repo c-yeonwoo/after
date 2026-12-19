@@ -34,8 +34,8 @@ const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const API_KEY = Deno.env.get("OPENAI_API_KEY");
 const ANALYSIS_MODEL = Deno.env.get("OPENAI_PROFILE_ANALYSIS_MODEL") || DEFAULT_TEXT_MODEL;
 const EDITOR_MODEL = Deno.env.get("OPENAI_PROFILE_EDITOR_MODEL") || PROFILE_WRITER_MODEL;
-const VERIFIER_MODEL = Deno.env.get("OPENAI_PROFILE_VERIFIER_MODEL") || DEFAULT_TEXT_MODEL;
-const VERSION = "profile-story-v3-20";
+const VERIFIER_OVERRIDE = Deno.env.get("OPENAI_PROFILE_VERIFIER_MODEL");
+const VERSION = "profile-story-v3-22";
 const SECTION_IDS = ["daily_life", "getting_closer", "conversation"] as const;
 const QUESTION_IDS = ["walk", "series", "conversation", "food", "music", "weekend"] as const;
 const QUESTIONS: Record<string, string> = {
@@ -70,7 +70,7 @@ type Source = { id: string; question: string; text: string; public: boolean };
 type Input = {
   transferVersion?: string;
   mode: "analyze" | "compose";
-  episode?: { section: string; rhythm?: string };
+  episode?: { section: string; rhythm?: string; version?: 2 };
   answers?: Record<string, string>;
   choices?: Record<string, string[]>;
   choiceCustom?: Record<string, string>;
@@ -407,11 +407,18 @@ Deno.serve(async (req) => {
   const publicIds = new Set(publicSources.map((s) => s.id));
   if (input.mode === "compose" && !publicSources.length)
     return json({ status: "needs_input", questionIds: ["daily_life"] }, 422);
+  // Short follow-ups depend on both a reconstructed question and its answer.
+  // Choose once from approved sources. Use the same model for the hash and both reviews.
+  const verifierModel =
+    VERIFIER_OVERRIDE ||
+    (input.mode === "compose" && publicSources.some((s) => s.id.startsWith("followup:scene_"))
+      ? PROFILE_WRITER_MODEL
+      : DEFAULT_TEXT_MODEL);
   const ids = new Set(material.map((source) => source.id));
   const hash = await sourceHash({
     material: input.mode === "compose" ? publicSources : material,
     version: VERSION,
-    models: { analysis: ANALYSIS_MODEL, editor: EDITOR_MODEL, verifier: VERIFIER_MODEL },
+    models: { analysis: ANALYSIS_MODEL, editor: EDITOR_MODEL, verifier: verifierModel },
     mode: input.mode,
   });
   const requestId = crypto.randomUUID();
@@ -443,7 +450,7 @@ Deno.serve(async (req) => {
     }
   }
   const feature = input.mode === "analyze" ? "profile_followup" : "profile_copy";
-  const model = input.mode === "analyze" ? ANALYSIS_MODEL : `${EDITOR_MODEL}+${VERIFIER_MODEL}`;
+  const model = input.mode === "analyze" ? ANALYSIS_MODEL : `${EDITOR_MODEL}+${verifierModel}`;
   const { data: reservation, error: reserveError } = await db.rpc("reserve_ai_run", {
     p_user: user.id,
     p_feature: feature,
@@ -543,7 +550,7 @@ facts는 20개 이내로, 먼저 각 주관식 답변의 핵심을 그 답변의
     };
     const review = async (candidate: Draft, advice: ReturnType<typeof adviceFor>) => {
       const result = await call(
-        VERIFIER_MODEL,
+        verifierModel,
         PROFILE_VERIFIER_VOICE,
         { sources: publicSources, draft: candidate, ...(advice.coach && { coach: advice.coach }) },
         verificationSchema,

@@ -23,7 +23,8 @@ export function PublicSignalEditor({
     "care",
     "rhythm",
     "first_date",
-    ...["closeness", "topics"].filter((id) => selected[id]?.length || prior[id]?.length),
+    ...(selected.closeness?.length || prior.closeness?.length ? ["closeness"] : []),
+    "topics",
   ];
   return (
     <section aria-labelledby="profile-style-title" className="space-y-5">
@@ -42,7 +43,7 @@ export function PublicSignalEditor({
       ) : null}
       {ids.map((id) => {
         const q = PROFILE_CHOICES.find((question) => question.id === id)!;
-        return (
+        const field = (
           <fieldset key={id} className="min-w-0">
             <legend className="break-keep text-sm font-medium">{q.title}</legend>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -53,6 +54,11 @@ export function PublicSignalEditor({
                 <Chip
                   key={option}
                   selected={selected[id]?.includes(option) ?? false}
+                  disabled={
+                    id === "topics" &&
+                    (selected[id]?.length ?? 0) >= q.max &&
+                    !selected[id]?.includes(option)
+                  }
                   onClick={() => {
                     const values = selected[id] ?? [];
                     onChange({
@@ -68,6 +74,25 @@ export function PublicSignalEditor({
               ))}
             </div>
           </fieldset>
+        );
+        if (id !== "topics") return field;
+        return (
+          <details key={id} className="rounded-control bg-muted px-4">
+            <summary className="min-h-12 cursor-pointer py-3 text-sm font-medium">
+              요즘 관심사만 바꾸기
+              <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                {selected.topics?.join(" · ") || "프로필에 공개할 대화 소재를 골라 보세요."}
+              </span>
+            </summary>
+            <div className="pb-4">
+              {field}
+              {selected.topics?.length === q.max && (
+                <p role="status" className="mt-2 text-xs text-muted-foreground">
+                  다른 소재를 고르려면 하나를 먼저 해제해 주세요.
+                </p>
+              )}
+            </div>
+          </details>
         );
       })}
     </section>

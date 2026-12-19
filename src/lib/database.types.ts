@@ -4295,6 +4295,18 @@ export type Database = {
       next_candidate_with_evidence: { Args: never; Returns: Json }
       intro_teaser_with_evidence: { Args: never; Returns: Json }
       save_intro_signal_weight: { Args: { p_owner: string; p_signal: string; p_less: boolean }; Returns: undefined }
+      my_intro_criteria: { Args: { p_owner: string }; Returns: Json }
+      save_intro_criteria: {
+        Args: {
+          p_owner: string
+          p_revision: number
+          p_traits: Json
+          p_wants: Json
+          p_must: string[]
+          p_agree: boolean
+        }
+        Returns: Json
+      }
       save_intro_priority: { Args: { p_owner: string; p_choice: string }; Returns: undefined }
       admin_first_intro_waits: { Args: { p_limit: number; p_offset: number }; Returns: Json }
       admin_review_first_intro_wait: { Args: { p_member: string; p_stage: string; p_step: string; p_hours: number; p_previous: string | null }; Returns: undefined }

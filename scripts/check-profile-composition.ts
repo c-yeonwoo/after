@@ -11,6 +11,7 @@ import { scrubUserText, sourceHash } from "../supabase/functions/_shared/ai-grou
 import { PROFILE_CHOICES } from "../supabase/functions/_shared/profile-signals";
 import { episodePrompt, addEpisode } from "../src/lib/profileEpisode";
 import {
+  conditionalSummary,
   firstReplyAdvice,
   firstMeetingTip,
   selectedProfileInput,
@@ -57,6 +58,7 @@ async function run(
   input: Record<string, unknown> = { answers, publicIds },
   cache?: { candidate: unknown; analysis: unknown; ai_run_id: number },
   transferVersion = "openai-2026-12-17",
+  verifierOverride?: string,
 ) {
   let handler!: (req: Request) => Promise<Response>;
   const writes: unknown[] = [];
@@ -97,17 +99,25 @@ async function run(
     PROFILE_CHOICES,
     createClient: () => db,
     corsHeaders: {},
-    DEFAULT_TEXT_MODEL: "test",
+    DEFAULT_TEXT_MODEL: "test-mini",
     Deno: {
-      env: { get: () => "test" },
+      env: {
+        get: (key: string) =>
+          key === "OPENAI_PROFILE_VERIFIER_MODEL"
+            ? verifierOverride
+            : key === "OPENAI_PROFILE_EDITOR_MODEL"
+              ? undefined
+              : "test",
+      },
       serve: (fn: typeof handler) => {
         handler = fn;
       },
     },
-    PROFILE_WRITER_MODEL: "test",
+    PROFILE_WRITER_MODEL: "test-writer",
     openAIResponse: async (
       _db: unknown,
       options: {
+        model: string;
         instructions: string;
         input: string;
         schema: {
@@ -125,6 +135,12 @@ async function run(
         output_config: { format: { schema: options.schema } },
       };
       const material = JSON.parse(options.input);
+      if (body.system === voices.PROFILE_VERIFIER_VOICE) {
+        const hasScene = material.sources.some((s: { id: string }) =>
+          s.id.startsWith("followup:scene_"),
+        );
+        assert.equal(options.model, verifierOverride ?? (hasScene ? "test-writer" : "test-mini"));
+      }
       calls.push({ system: body.system, material });
       const scripted = outputs[calls.length - 1];
       // Older recordings have no interviewer's excerpt. They must always
@@ -645,11 +661,15 @@ for (const [i, person] of episodes.cases.entries()) {
       ),
     ],
   };
-  const prompt = episodePrompt(initial);
+  // These receipts predate the second set of interview questions.
+  const fresh = episodePrompt(initial);
+  assert.ok(fresh);
+  const legacyMarker = { ...fresh.marker, version: undefined };
+  const prompt = episodePrompt({ ...initial, episode: legacyMarker });
   assert.ok(prompt);
   assert.equal(prompt.question, person.episodeQuestion);
-  assert.equal(prompt.expanded, person.expanded);
-  if (prompt.expanded) autoOffered.push(person.number);
+  assert.equal(fresh.expanded, person.expanded);
+  if (fresh.expanded) autoOffered.push(person.number);
   const updated = {
     ...initial,
     episode: prompt.marker,
@@ -732,3 +752,66 @@ assert.deepEqual(localTips, [4, 7]);
 assert.deepEqual(draftWarnings, [5, 7]);
 assert.deepEqual(reviewedTips, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
 console.log("3.20: 10 identical inputs, 1 repair, 8 validated model tips and 2 local-only tips");
+
+const interviews = JSON.parse(
+  readFileSync(
+    new URL("../docs/qa/profile-interview-322-2026-12-20.json", import.meta.url),
+    "utf8",
+  ),
+);
+assert.equal(interviews.kind, "synthetic-only");
+assert.equal(interviews.cases.length, 10);
+assert.equal(
+  interviews.pilot.cases.filter((p: { status: string }) => p.status !== "success").length,
+  2,
+);
+const changedQuestions: number[] = [];
+for (const [i, p] of interviews.cases.entries()) {
+  const old = conversations.cases[i];
+  assert.equal(p.number, old.number);
+  const [daily_life, getting_closer, conversation] = old.answers;
+  const initial = {
+    ...old.input,
+    episode: undefined,
+    answers: { daily_life, getting_closer, conversation },
+  };
+  const ask = episodePrompt(initial);
+  assert.ok(ask);
+  assert.equal(ask.question, p.question);
+  if (ask.question !== old.episodeQuestion) changedQuestions.push(p.number);
+  const material = selectedProfileInput({
+    ...initial,
+    episode: ask.marker,
+    answers: { ...initial.answers, [ask.marker.section]: addEpisode(ask.opening, old.extraAnswer) },
+  });
+  assert.deepEqual(material, p.input);
+  assert.deepEqual(material.answers, old.input.answers);
+  const outputs = p.calls.map((call: { answer: unknown }) => call.answer);
+  assert.equal(outputs.length, 2);
+  const result = await run(outputs, "compose", material);
+  assert.equal(result.meta.repaired, false);
+  assert.deepEqual(result.story, p.story);
+  assert.deepEqual(result.privateCoach ?? null, p.privateCoach);
+  assert.deepEqual(profileDraftHint(result.story), p.hint);
+  const tip = firstMeetingTip(result.story, result.privateCoach);
+  assert.ok(tip);
+  assert.deepEqual(tip, p.shown);
+  assert.doesNotMatch(tip.opener, /귀여운데요|어떤 조각부터|제일 먼저 어디를 보|스타일도 있어요/u);
+  assert.equal(conditionalSummary(result.story), p.suggestedSummary);
+  if (p.number === 5) {
+    assert.equal(
+      p.suggestedSummary,
+      result.story.sections.find((s: { id: string }) => s.id === "getting_closer").answer,
+    );
+    assert.equal(
+      conditionalSummary({ ...result.story, summary: "제가 먼저 안부를 물어봐요." }),
+      null,
+    );
+  } else assert.equal(p.suggestedSummary, null);
+  if (i === 0)
+    await run(outputs, "compose", material, undefined, "openai-2026-12-17", "explicit-verifier");
+}
+assert.deepEqual(changedQuestions, [1, 4, 7, 9, 10]);
+console.log(
+  "3.22: 10 real recordings replayed, same public answers, 5 new questions, 10 first passes and owner tips",
+);

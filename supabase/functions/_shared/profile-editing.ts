@@ -49,7 +49,7 @@ function splitAnswer(text: string) {
 // Client-supplied paraphrases can be stale or quote a now-private answer.
 export function profileWritingSources(
   material: Source[],
-  episode?: { section: string; rhythm?: string },
+  episode?: { section: string; rhythm?: string; version?: 2 },
 ) {
   const selected = material.filter(
     (s) => s.public && !/^choice:(contact|planning):/u.test(s.id) && !isProfileFiller(s.text),
@@ -75,7 +75,7 @@ export function profileWritingSources(
       )
         ? rhythmQuestion([rhythm])
         : opening
-          ? sceneQuestion(opening, episode.section)
+          ? sceneQuestion(opening, episode.section, episode.version === 2 ? 2 : 1)
           : null;
     if (!question || !detail || detail.length > 120) return [source];
     const base = opening ? [{ ...source, text: opening }] : [];
