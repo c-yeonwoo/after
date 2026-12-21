@@ -419,7 +419,7 @@ export function ProfileInterviewV3({
     title: string,
     description: string,
     children: ReactNode,
-    eyebrow = "하루와 프로필 준비",
+    eyebrow = "에피와 프로필 준비",
     turn?: { back: () => void; count: string; actions: ReactNode },
   ) => (
     <StepShell
@@ -517,7 +517,7 @@ export function ProfileInterviewV3({
   if (data.stage === "start")
     return shell(
       "내 이야기를 시작해 볼까요?",
-      "세 가지 이야기를 들려주세요. 공개할 답을 고르면 하루가 소개글로 다듬어 드려요.",
+      "세 가지 이야기를 들려주세요. 공개할 답을 고르면 에피가 소개글로 다듬어 드려요.",
       <>
         {data.story ? (
           <p className="mb-5 text-sm text-muted-foreground">

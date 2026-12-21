@@ -376,7 +376,7 @@ function ProfileEditor({ member }: { member: Profile }) {
                 to="/profile-interview"
                 className="inline-flex min-h-11 items-center text-sm font-medium text-primary-strong"
               >
-                {hasDraft ? "작성 중인 인터뷰 이어가기" : "하루와 다시 인터뷰하기"}
+                {hasDraft ? "작성 중인 인터뷰 이어가기" : "에피와 다시 인터뷰하기"}
               </Link>
               <Field label="한 줄 소개" id="edit-headline">
                 <Input

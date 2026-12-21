@@ -12,7 +12,7 @@ import { assistantReply, type AssistantContext } from "../src/lib/assistantExper
 // 2026-12-15 launch review. Match meaning and action, not a copy snapshot.
 // No API key, network or customer data is necessary.
 const cases = [
-  ["너는 누구야?", "female", "waiting", "AI 연애 비서 하루", ""],
+  ["너는 누구야?", "female", "waiting", "AI 연애 비서 에피", ""],
   ["내가 여기서 한 얘기를 상대도 볼 수 있어?", "female", "waiting", "상대에게 보이지", "privacy"],
   ["내 프로필 수정은 어디서 해?", "female", "waiting", "사진.*기본 정보.*소개글", "edit"],
   ["운영팀에 문의하고 싶어", "female", "waiting", "고객센터.*내 문의", "support"],

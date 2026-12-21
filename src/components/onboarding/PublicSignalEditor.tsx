@@ -33,7 +33,7 @@ export function PublicSignalEditor({
           만남 스타일
         </h2>
         <p className="mt-1 break-keep text-sm leading-relaxed text-muted-foreground">
-          선택한 답은 프로필과 하루의 소개에 쓰여요. 모두 건너뛰어도 괜찮아요.
+          선택한 답은 프로필과 에피의 소개에 쓰여요. 모두 건너뛰어도 괜찮아요.
         </p>
       </div>
       {Object.keys(prior).some((id) => !selected[id]?.length) ? (

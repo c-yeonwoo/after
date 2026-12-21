@@ -253,7 +253,7 @@ export function Conversation({
                 className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold"
               >
                 <Lock aria-hidden="true" className="size-3" />
-                하루 · 나만 보는 조언
+                에피 · 나만 보는 조언
                 <ChevronRight
                   aria-hidden="true"
                   className={tipFolded ? "size-3" : "size-3 rotate-90"}
@@ -291,7 +291,7 @@ export function Conversation({
                     className="inline-flex min-h-11 items-center gap-0.5 text-sm font-medium"
                     to="/assistant"
                     search={{ panel: "chat" }}
-                    aria-label="하루에게 물어보기"
+                    aria-label="에피에게 물어보기"
                   >
                     물어보기
                     <ChevronRight aria-hidden="true" className="size-4" />

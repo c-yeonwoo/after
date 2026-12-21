@@ -1,0 +1,324 @@
+.app-screen:has(.epi-letter) {
+  background: var(--background);
+}
+.app-screen main:has(> .epi-letter) {
+  container: intro-feed / size;
+  padding: 0 !important;
+}
+.epi-letter {
+  position: relative;
+  isolation: isolate;
+  min-height: 100cqh;
+  --letter-blue: #2549d7;
+  --letter-paper: #171716;
+  --letter-cream: #fffaf2;
+}
+.dark .epi-letter {
+  --letter-blue: #a7baff;
+}
+.epi-seal {
+  display: flex;
+  flex-direction: column;
+  min-height: 100cqh;
+  padding: 0 6.15cqw 1rem;
+}
+.epi-art-space {
+  flex: 1 0 110px;
+  position: relative;
+  container-type: size;
+}
+.epi-art {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(92cqw, 126cqh, 335px);
+  aspect-ratio: 360/266;
+  pointer-events: none;
+}
+.epi-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+.epi-paper,
+.epi-pocket,
+.epi-heart {
+  z-index: 3;
+}
+.epi-sign,
+.epi-open,
+.epi-fees {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+.epi-sign {
+  color: var(--letter-blue);
+  font-weight: 620;
+}
+.epi-sign .assistant-mark {
+  width: 23px;
+  height: 23px;
+  filter: grayscale(1) brightness(0.65) sepia(1) hue-rotate(190deg) saturate(7);
+}
+.epi-note {
+  text-align: center;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.epi-note h2 {
+  font-size: clamp(1.3rem, 6.25cqw, 1.68rem);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.3;
+  margin: 0.95rem auto 0.75rem;
+}
+.epi-note p {
+  font-size: 1rem;
+  line-height: 1.56;
+  color: var(--muted-foreground);
+  max-width: 20em;
+  margin: auto;
+  text-wrap: balance;
+}
+.epi-open {
+  position: relative;
+  width: 100%;
+  margin-top: clamp(1rem, 5cqh, 2rem);
+  min-height: 3.35rem;
+  color: #fff;
+  background: #2549d7;
+  border-radius: 1.1rem;
+  font-size: 1.03rem;
+  font-weight: 620;
+}
+.epi-open svg {
+  position: absolute;
+  right: 1.25rem;
+}
+.epi-fees {
+  margin-top: 0.35rem;
+  font-size: 0.79rem;
+  flex-wrap: wrap;
+  gap: 0 0.7rem;
+  color: var(--muted-foreground);
+}
+.epi-fees a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.epi-letter[data-flight="true"] .epi-seal {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.epi-letter[data-flight="true"] :is(.intro-portrait, .epi-caption, .epi-wash) {
+  opacity: 0;
+}
+.epi-wash {
+  position: absolute;
+  inset: 0;
+  background: var(--letter-paper);
+  z-index: -1;
+}
+.epi-result .intro-with-portrait {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100cqh;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--letter-cream);
+  --foreground: #fffaf2;
+  --muted-foreground: #dedcd8;
+  --reading-ink: #fffaf2;
+  --intro-ink: #fffaf2;
+  --intro-caption: #dedcd8;
+}
+.epi-result .intro-with-portrait .intro-portrait {
+  flex: 1;
+  min-height: clamp(9rem, 100cqh - 17rem, 14rem);
+  margin: 0;
+  border-radius: 0;
+  transform-origin: 50% 0;
+  background: #343330;
+  z-index: 1;
+}
+.epi-result .intro-portrait img {
+  object-position: 50% 30%;
+}
+.epi-result .intro-identity {
+  padding: 4.5rem 6cqw 0.7rem;
+  background: linear-gradient(transparent, rgba(17, 15, 16, 0.5) 51%, #171716 99%);
+}
+.epi-result .intro-identity h2 {
+  font-weight: 630;
+  font-size: clamp(1.6rem, 8.2cqw, 2.3rem);
+  color: white;
+}
+.epi-caption {
+  padding: 0 6cqw 1rem;
+}
+.epi-caption :is(.home-profile-excerpt, .intro-reading) {
+  margin: 0 auto 0.4rem;
+}
+.epi-caption .intro-manager-note {
+  background: transparent;
+  box-shadow: none;
+  color: var(--letter-cream);
+  padding: 0;
+}
+.epi-caption .home-profile-excerpt blockquote {
+  color: var(--letter-cream);
+}
+.epi-caption .intro-preview-action {
+  background: var(--letter-cream);
+  color: #191818;
+  font-weight: 590;
+  margin-top: 0.62rem;
+  border-radius: 1.1rem;
+}
+.epi-letter + .assistant-dock {
+  padding: 0 1.25rem 1rem;
+}
+.epi-letter + .assistant-dock:empty {
+  display: none;
+}
+@container intro-feed (max-height: 455px) {
+  .epi-seal,
+  .epi-caption {
+    padding-bottom: 0.45rem;
+  }
+  .epi-note h2 {
+    margin: 0.42rem auto;
+  }
+  .epi-note p {
+    font-size: 0.916rem;
+  }
+  .epi-open {
+    margin-top: 0.7rem;
+    min-height: 2.9rem;
+  }
+  .epi-art-space {
+    flex-basis: 85px;
+  }
+  .epi-fees {
+    font-size: 0.75rem;
+  }
+  .epi-caption .intro-preview-action {
+    min-height: 44px;
+    margin-top: 0.28rem;
+  }
+  .epi-result .intro-identity {
+    padding: 2.25rem 6cqw 0.4rem;
+  }
+}
+.epi-greeting {
+  padding: 0 1.25rem;
+}
+.epi-greeting > :is(.home-manager-signature, h1, .home-progress) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.app-screen:has(.epi-letter) .app-tab[aria-current="page"] {
+  background: transparent;
+  color: var(--letter-active, var(--foreground));
+}
+.app-screen:has(.epi-letter) .app-tab[aria-current="page"] svg {
+  fill: currentColor;
+}
+.epi-result .intro-portrait img {
+  animation: none;
+}
+.epi-result .intro-preview-action {
+  box-shadow: none;
+}
+.epi-result .intro-preview-action:hover {
+  background: #fff;
+}
+.epi-result .intro-identity h2:focus {
+  outline: none;
+}
+.epi-result .intro-manager-note .text-muted-foreground {
+  color: #ffbd9c;
+}
+.epi-result .home-profile-excerpt blockquote {
+  font-size: 1rem;
+  font-weight: 450;
+  line-height: 1.52;
+}
+.epi-letter[data-flight="true"] .epi-seal {
+  min-height: 100cqh;
+  bottom: auto;
+}
+.epi-letter[data-flight="true"] .epi-art-space {
+  height: auto;
+}
+/* The brand and account actions sit on the portrait without reserving a second header. */
+.app-screen:has(.epi-letter) > header .app-header-action {
+  background: transparent;
+  box-shadow: none;
+}
+.app-screen:has(.epi-letter[data-open="true"]):not(:has(.epi-greeting a)) > header {
+  position: absolute;
+  inset: 0 0 auto;
+  background: linear-gradient(rgb(9 10 14 / 0.68), transparent);
+  padding-bottom: 1.8rem;
+  pointer-events: none;
+}
+.app-screen:has(.epi-letter[data-open="true"]):not(:has(.epi-greeting a))
+  > header
+  :is(a, [role="img"]) {
+  color: white;
+  pointer-events: auto;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.4));
+}
+.app-screen:has(.epi-letter[data-open="true"]):not(:has(.epi-greeting a)) .epi-seal {
+  padding-top: calc(var(--safe-top) + 60px);
+}
+.app-screen:has(.epi-letter[data-open="true"]):not(:has(.epi-greeting a))
+  > header:has(+ main .epi-letter[data-flight="true"]) {
+  opacity: 0;
+  animation: epi-arrive 205ms 475ms ease-out forwards;
+}
+@keyframes epi-arrive {
+  to {
+    opacity: 1;
+  }
+}
+.epi-caption .intro-manager-note {
+  border: 0;
+}
+.epi-letter + .assistant-dock:not(:empty) {
+  padding-top: 0.9rem;
+}
+.app-screen:has(.epi-letter[data-open="true"]) > :is(.app-tab-bar, .app-footer) {
+  --foreground: #fffaf2;
+  --muted-foreground: #cccac8;
+  --field: #30302f;
+  --assistant-ink: #fffaf2;
+  background: #171716;
+  color: var(--foreground);
+  box-shadow: none;
+}
+.app-screen:has(.epi-letter[data-open="true"]) .app-tab:not([aria-current]) {
+  color: #cdcac6;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-screen:has(.epi-letter[data-open="true"]):not(:has(.epi-greeting a))
+    > header:has(+ main .epi-letter[data-flight="true"]) {
+    animation: none;
+    opacity: 1;
+  }
+}

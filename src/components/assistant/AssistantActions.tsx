@@ -86,7 +86,7 @@ export function AssistantActions({
           case "schedule":
             return (
               <Link key={action} className={style} to="/assistant-schedule">
-                {content("하루와 일정 정리")}
+                {content("에피와 일정 정리")}
               </Link>
             );
           case "availability":

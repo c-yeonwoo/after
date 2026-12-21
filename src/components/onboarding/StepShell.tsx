@@ -112,9 +112,9 @@ export function StepShell({
             {interview ? (
               <div className="mb-3 flex items-center gap-2 text-sm font-medium">
                 <AssistantMark className="size-7!" />
-                하루
+                에피
                 <span className="ml-auto text-xs font-normal text-muted-foreground tabular-nums">
-                  {interview.count ?? (eyebrow === "하루와 프로필 준비" ? null : eyebrow)}
+                  {interview.count ?? (eyebrow === "에피와 프로필 준비" ? null : eyebrow)}
                 </span>
               </div>
             ) : assistant ? (

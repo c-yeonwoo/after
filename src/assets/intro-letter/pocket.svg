@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 266" fill="none">
+<defs>
+ <linearGradient id="back" x1=".1" y1=".1" x2=".84" y2="1"><stop stop-color="#3458ef"/><stop offset=".7" stop-color="#1936a7"/><stop offset="1" stop-color="#0a2582"/></linearGradient>
+ <linearGradient id="paper" x1=".7" y1=".1" x2=".45" y2=".94"><stop stop-color="#fffefa"/><stop offset=".5" stop-color="#f9faff"/><stop offset="1" stop-color="#cbd5ff"/></linearGradient>
+ <linearGradient id="side" x1="0" y1="0" x2="1" y2=".8"><stop stop-color="#829eff"/><stop offset=".3" stop-color="#5478ff"/><stop offset="1" stop-color="#2846d8"/></linearGradient>
+ <linearGradient id="bottom" x1=".51" y1=".28" x2=".4" y2="1"><stop stop-color="#678eff"/><stop offset="1" stop-color="#3152ea"/></linearGradient>
+ <linearGradient id="stamp" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#fffefa"/><stop offset="1" stop-color="#f2f3ff"/></linearGradient>
+ <filter id="shadow" x="-.5" width="2" y="-.7" height="2.7"><feGaussianBlur stdDeviation="8"/></filter>
+ <filter id="rim" x="-.5" y="-.5" width="2" height="2"><feDropShadow dx="0" dy="2.5" stdDeviation="2.8" flood-color="#132868" flood-opacity=".38"/></filter>
+ <clipPath id="pocket"><path d="M42 83.5H307V226Q307 232 301 232H48Q42 232 42 226Z"/></clipPath>
+</defs>
+<g transform="rotate(-8.6 180 138)">
+ <g clip-path="url(#pocket)"><path d="m40 83 147 80L42 233Z" fill="url(#side)"/><path d="M307 84 158 161l150 73Z" fill="url(#side)"/><path d="m42 84 142 78m123-78-146 77" stroke="#bed0ff" stroke-width="1.4"/>
+ <path d="m39 229 119-78q15-10 32-1l123 79v12H40Z" fill="#132ea8" opacity=".48" filter="url(#rim)"/>
+ <path d="m37 233 126-78q12-8 25 0l124 78v7H40Z" fill="url(#bottom)" stroke="#93adff" stroke-width="1.5"/></g>
+</g>
+</svg>

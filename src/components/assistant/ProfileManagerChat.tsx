@@ -19,7 +19,7 @@ export function ProfileManagerChat({ owner }: { owner: string }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="ghost" aria-label="프로필 쓰면서 하루에게 물어보기" className="gap-2">
+        <Button variant="ghost" aria-label="프로필 쓰면서 에피에게 물어보기" className="gap-2">
           <MessageCircle className="size-4" aria-hidden="true" />
           물어보기
         </Button>

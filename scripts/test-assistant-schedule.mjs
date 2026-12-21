@@ -152,8 +152,8 @@ try {
       .getByRole("navigation", { name: "주요 메뉴" })
       .getByRole("link", { name: "홈", exact: true })
       .waitFor();
-    const greeting = page.getByRole("region", { name: "하루 안내" });
-    await greeting.getByText("하루", { exact: true }).waitFor();
+    const greeting = page.getByRole("region", { name: "에피 안내" });
+    await greeting.getByText("에피", { exact: true }).waitFor();
     assert.equal(await greeting.locator("[data-assistant-symbol]").count(), 1);
     assert.equal(
       await page.getByRole("navigation", { name: "주요 메뉴" }).getByRole("link").count(),
@@ -169,7 +169,7 @@ try {
         await composer.locator("input,textarea").fill(text);
         await composer.locator("button[type=submit]").click();
       };
-      const preview = page.getByRole("region", { name: "하루와 진행 중인 일" });
+      const preview = page.getByRole("region", { name: "에피와 진행 중인 일" });
       await say("매주 목금 저녁 7시부터 가능해");
       await preview.getByRole("button", { name: "가능 시간 저장" }).waitFor();
       await say("취소");
@@ -355,7 +355,7 @@ try {
     const input = page.locator("form.assistant-composer:visible").last();
     await input.locator("input,textarea").fill(question);
     await input.locator("button[type=submit]").click();
-    const preview = page.getByRole("region", { name: "하루와 진행 중인 일" });
+    const preview = page.getByRole("region", { name: "에피와 진행 중인 일" });
     const confirm = preview.getByRole("button", { name: button, exact: true });
     await confirm.waitFor();
     return confirm;

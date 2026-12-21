@@ -191,14 +191,14 @@ const allFixtures = [
   { name: "home-locked", path: "/home", heading: "새 소개가 왔어요.", gender: "male" },
   { name: "home-history", path: "/home", heading: "아직 새 소개가 없어요.", consented: true },
   { name: "home-liked", path: "/home", heading: "호감을 보냈어요.", consented: true },
-  { name: "manager-consent", path: "/consent?manager=true", heading: "나의 AI 연애 비서, 하루" },
+  { name: "manager-consent", path: "/consent?manager=true", heading: "나의 AI 연애 비서, 에피" },
   { name: "meetings-pending", path: "/chats", heading: "함께할 약속" },
   { name: "meetings-scheduling", path: "/chats", heading: "함께할 약속", gender: "male" },
   { name: "meetings-confirmed", path: "/chats", heading: "함께할 약속" },
   { name: "intro-ai", path: "/intro", heading: "합성 도윤" },
   { name: "intro-ai-failure", path: "/intro", heading: "합성 도윤" },
   { name: "intro-ai-limit", path: "/intro", heading: "합성 도윤" },
-  { name: "legacy-off", path: "/assistant", heading: "하루와 대화" },
+  { name: "legacy-off", path: "/assistant", heading: "에피와 대화" },
   { name: "home", path: "/home", heading: "아직 새 소개가 없어요." },
   {
     name: "home-chat",
@@ -210,9 +210,9 @@ const allFixtures = [
   { name: "legacy-story", path: "/home", heading: "아직 새 소개가 없어요." },
   { name: "intro", path: "/intro", heading: "합성 도윤" },
   { name: "intro-pending", path: "/intro", heading: "합성 서연", gender: "male" },
-  { name: "assistant-no-consent", path: "/assistant", heading: "하루와 대화" },
-  { name: "assistant-first", path: "/assistant", heading: "하루와 대화", consented: true },
-  { name: "assistant-chat", path: "/assistant", heading: "하루와 대화", consented: true },
+  { name: "assistant-no-consent", path: "/assistant", heading: "에피와 대화" },
+  { name: "assistant-first", path: "/assistant", heading: "에피와 대화", consented: true },
+  { name: "assistant-chat", path: "/assistant", heading: "에피와 대화", consented: true },
   { name: "profile", path: "/profile", heading: "합성 지수" },
   { name: "photos", path: "/profile-edit", heading: "프로필 수정" },
   {
@@ -312,7 +312,7 @@ async function audit(page, name) {
 async function verifyHome(page, width) {
   await page.getByRole("heading", { level: 1, name: "아직 새 소개가 없어요." }).waitFor();
   assert.equal(await page.locator(".home-greeting [data-assistant-symbol]").count(), 1);
-  assert.equal(await page.getByText("하루에게만 보여요", { exact: true }).count(), 0);
+  assert.equal(await page.getByText("에피에게만 보여요", { exact: true }).count(), 0);
   assert.equal(await page.getByRole("switch").count(), 0, "home has no introduction settings");
   assert.equal(await page.getByRole("link", { name: "만남 가능 시간" }).count(), 0);
   assert.equal(
@@ -320,7 +320,7 @@ async function verifyHome(page, width) {
     1,
     "manager starts the home conversation",
   );
-  const input = page.getByLabel("하루에게 물어볼 내용");
+  const input = page.getByLabel("에피에게 물어볼 내용");
   await input.waitFor();
   assert.equal(await page.locator(".assistant-prompt").count(), 0);
   await input.fill("프로필");
@@ -350,7 +350,7 @@ async function verifyHome(page, width) {
   assert.equal(metrics.overflow, "auto");
   assert.equal(metrics.tops.length, 1, "before a meeting only the profile shortcut is useful");
   await input.fill("진행 상태");
-  await page.getByRole("button", { name: "하루에게 질문하기" }).click();
+  await page.getByRole("button", { name: "에피에게 질문하기" }).click();
   await page.locator(".assistant-reply").waitFor();
   assert.equal(await page.getByRole("link", { name: "홈에서 확인", exact: true }).count(), 0);
   assert.equal(await page.locator('.assistant-reply a[href="/home"]').count(), 0);
@@ -465,7 +465,7 @@ async function verifyAssistant(page, fixture, name, backendStart) {
     assert.equal(await scheduleTurn.getByRole("link", { name: "약속 상세 보기" }).count(), 1);
     await history.locator("li").first().scrollIntoViewIfNeeded();
     await capture(page, `${name}-history`);
-    const field = page.getByLabel("하루에게 상담할 내용");
+    const field = page.getByLabel("에피에게 상담할 내용");
     const initialHeight = (await field.boundingBox()).height;
     assert.ok(initialHeight >= 44 && initialHeight <= 46);
     await field.fill("첫 줄\n두 번째 줄\n세 번째 줄");
@@ -524,11 +524,11 @@ async function verifyAssistant(page, fixture, name, backendStart) {
 }
 
 async function verifyLegacyStory(page, name, backendStart) {
-  const input = page.getByRole("textbox", { name: "하루에게 물어볼 내용", exact: true });
-  const send = page.getByRole("button", { name: "하루에게 질문하기", exact: true });
+  const input = page.getByRole("textbox", { name: "에피에게 물어볼 내용", exact: true });
+  const send = page.getByRole("button", { name: "에피에게 질문하기", exact: true });
   await input.fill("너는 누구야?");
   await send.click();
-  await page.getByText(/저는 AI 연애 비서 하루예요/).waitFor();
+  await page.getByText(/저는 AI 연애 비서 에피예요/).waitFor();
   await input.fill("상담 내용을 상대도 보나요?");
   await send.click();
   await page.getByRole("link", { name: "개인정보 처리방침", exact: true }).waitFor();
@@ -558,7 +558,7 @@ async function verifyLegacyStory(page, name, backendStart) {
   );
   assert.equal(await page.getByRole("checkbox").isChecked(), false);
   assert.equal(
-    await page.getByRole("button", { name: "하루와 다듬기", exact: true }).isDisabled(),
+    await page.getByRole("button", { name: "에피와 다듬기", exact: true }).isDisabled(),
     true,
   );
   const requests = summary.backendRequests.slice(backendStart);
@@ -628,10 +628,11 @@ try {
         locale: "ko-KR",
         timezoneId: "Asia/Seoul",
         colorScheme: scheme,
-        reducedMotion: "reduce",
+        reducedMotion: width === 390 ? "no-preference" : "reduce",
         serviceWorkers: "block",
       });
       let current = fixtures[0];
+      let openedLetter = false;
       let switchedOwner = false;
       let releaseConsent;
       let currentDraft = null;
@@ -711,7 +712,7 @@ try {
             current.name === "home-history" ||
             current.name === "legacy-off";
           const candidate =
-            current.name === "intro-pending"
+            current.name === "intro-pending" || current.name === "home-locked"
               ? { ...other, name: "합성 서연", gender: "female" }
               : other;
           const hasMeeting =
@@ -773,28 +774,44 @@ try {
           }
           if (path.endsWith("/rpc/unread_notification_count")) return fulfill(0);
           if (path.endsWith("/rpc/public_payment_mode")) return fulfill(false);
+          if (path.endsWith("/rpc/open_intro_letter")) {
+            assert.equal(current.name, "home-locked");
+            assert.equal(openedLetter, false);
+            assert.deepEqual(request.postDataJSON(), { p_owner: id, p_use_ticket: false });
+            openedLetter = true;
+            return fulfill(otherId);
+          }
           if (path.endsWith("/rpc/home_state_v2"))
             return fulfill({
               schema_version: 2,
               as_of: now,
-              primary_state: hasMeeting
-                ? "request_waiting"
-                : ["intro", "home-arrival", "home-locked", "intro-ai", "intro-ai-failure"].includes(
-                      current.name,
-                    )
-                  ? "intro_available"
-                  : "waiting",
+              primary_state:
+                current.name === "home-locked" && !openedLetter
+                  ? "intro_delivered"
+                  : hasMeeting
+                    ? "request_waiting"
+                    : [
+                          "intro",
+                          "home-arrival",
+                          "home-locked",
+                          "intro-ai",
+                          "intro-ai-failure",
+                        ].includes(current.name)
+                      ? "intro_available"
+                      : "waiting",
               me: profile,
-              candidate:
-                ["intro", "home-arrival", "intro-ai", "intro-ai-failure"].includes(current.name) ||
-                hasMeeting
+              candidate: openedLetter
+                ? candidate
+                : ["intro", "home-arrival", "intro-ai", "intro-ai-failure"].includes(
+                      current.name,
+                    ) || hasMeeting
                   ? candidate
                   : null,
               meeting: hasMeeting ? pendingMeeting : null,
               request_count: 0,
               pending_no_show: null,
-              has_open_intro: hasMeeting,
-              queued_intros: current.name === "home-locked" ? 1 : 0,
+              has_open_intro: hasMeeting || openedLetter,
+              queued_intros: current.name === "home-locked" && !openedLetter ? 1 : 0,
               intro_evidence:
                 current.name === "home-arrival"
                   ? {
@@ -981,6 +998,7 @@ try {
       );
       for (const fixture of fixtures) {
         current = fixture;
+        openedLetter = false;
         onboardingDraft = null;
         switchedOwner = false;
         releaseConsent = undefined;
@@ -1126,19 +1144,24 @@ try {
             }
           }
           if (fixture.name === "home-arrival") {
-            await page.locator(".introduction-arrival").waitFor();
+            await page.locator(".epi-letter").waitFor();
             assert.equal(await page.getByText("함께 고른 답", { exact: false }).count(), 0);
             assert.equal(await page.getByRole("group", { name: "빠른 도움" }).count(), 0);
-            await page.getByLabel("하루에게 질문하기").waitFor();
+            await page.getByLabel("에피에게 질문하기").waitFor();
             const cover = page.getByRole("region", { name: "도착한 소개" });
+            assert.equal(await cover.locator(".intro-portrait").count(), 0);
+            assert.ok(!(await cover.innerText()).includes(other.name));
+            await capture(page, name + "-letter");
+            await cover.getByRole("button", { name: "새 소개 보기" }).click();
+            if (width === 390) await page.locator(".epi-letter[data-flight=true]").waitFor();
+            await page.locator(".epi-letter[data-open=true][data-flight=false]").waitFor();
             const portrait = cover.locator(".intro-portrait");
             const action = cover.getByRole("link", { name: "프로필 읽어보기" });
             await cover.getByRole("button", { name: "다음 소개 취향 설정" }).waitFor();
-            // The light button depends on its inset edge for contrast on white.
-            const hasEdge = await action.evaluate((el) =>
-              getComputedStyle(el).boxShadow.includes("inset"),
+            assert.equal(
+              await action.evaluate((el) => getComputedStyle(el).color),
+              "rgb(25, 24, 24)",
             );
-            assert.equal(hasEdge, scheme === "light", "render the action edge only in light mode");
             await portrait.getByRole("heading", { name: /합성 도윤/ }).waitFor();
             assert.equal(await action.getAttribute("href"), "/intro");
             const photoBox = await portrait.boundingBox();
@@ -1169,7 +1192,10 @@ try {
           }
           if (fixture.name === "home-locked") {
             const cover = page.getByRole("region", { name: "도착한 소개" });
-            await cover.getByText("두 분 모두 동네 책방을 좋아해요.").waitFor();
+            await cover
+              .locator(".epi-note")
+              .getByText("두 분 모두 동네 책방을 좋아해요.")
+              .waitFor();
             await cover.getByText("베타 기간에는 무료로 열 수 있어요.", { exact: true }).waitFor();
             const offerReads = summary.backendRequests.slice(backendStart);
             assert.equal(
@@ -1182,7 +1208,7 @@ try {
               0,
               "opening the teaser does not load the schedule editor",
             );
-            assert.equal(await cover.locator("img, .intro-portrait").count(), 0);
+            assert.equal(await cover.locator(".intro-portrait, img[alt]:not([alt=''])").count(), 0);
             assert.equal(
               await cover.locator(".line-clamp-2").count(),
               0,
@@ -1196,9 +1222,16 @@ try {
             assert.equal(
               summary.backendRequests
                 .slice(backendStart)
-                .some((r) => r.path.endsWith("/rpc/open_intro")),
+                .some((r) => /\/rpc\/open_intro(_letter)?$/.test(r.path)),
               false,
             );
+            await capture(page, name + "-letter");
+            await cover.getByRole("button", { name: "새 소개 보기" }).click();
+            if (width === 390) await page.locator(".epi-letter[data-flight=true]").waitFor();
+            await page.locator(".epi-letter[data-open=true][data-flight=false]").waitFor();
+            await cover.getByRole("heading", { name: /합성 서연/ }).waitFor();
+            await cover.getByRole("link", { name: "프로필 이어보기" }).waitFor();
+            assert.equal(openedLetter, true);
           }
           if (fixture.name === "home-liked") {
             await page
@@ -1292,9 +1325,9 @@ try {
             await page.getByRole("button", { name: "상담 기록 지우기" }).click();
             await page.getByRole("heading", { name: "기록을 지울까요?" }).waitFor();
             await page.getByRole("link", { name: "뒤로", exact: true }).click();
-            await page.getByRole("heading", { name: "하루와 대화", exact: true }).waitFor();
+            await page.getByRole("heading", { name: "에피와 대화", exact: true }).waitFor();
             assert.equal(await page.getByRole("heading", { name: "기록을 지울까요?" }).count(), 0);
-            await page.getByLabel("하루에게 상담할 내용").waitFor();
+            await page.getByLabel("에피에게 상담할 내용").waitFor();
           }
           if (fixture.name === "manager-consent") {
             const consent = page.getByRole("checkbox", { name: "AI 맞춤 상담 동의 (선택)" });
@@ -1395,7 +1428,7 @@ try {
           if (fixture.name === "intro-ai") {
             await page.getByText("공통 선택", { exact: true }).waitFor();
             assert.equal(await page.getByText("함께 맞춰볼 점", { exact: true }).count(), 2);
-            assert.equal(await page.getByRole("button", { name: "하루와 함께 읽기" }).count(), 0);
+            assert.equal(await page.getByRole("button", { name: "에피와 함께 읽기" }).count(), 0);
             const reading = page.locator(".manager-reading");
             await reading.locator(".manager-reading-text").first().waitFor();
             assert.equal(await reading.locator(".manager-reading-text:visible").count(), 1);
@@ -1469,10 +1502,10 @@ try {
               1,
               "male store remains visible",
             );
-            await page.getByLabel("하루에게 상담할 내용").waitFor();
+            await page.getByLabel("에피에게 상담할 내용").waitFor();
             assert.equal(await page.getByRole("switch").count(), 0);
             await capture(page, name);
-            const field = page.getByLabel("하루에게 상담할 내용");
+            const field = page.getByLabel("에피에게 상담할 내용");
             assert.equal(
               await page
                 .locator(".assistant-dock")
@@ -1591,13 +1624,13 @@ try {
             );
           }
           if (fixture.name === "assistant-first") {
-            await page.getByText("나의 AI 연애 비서, 하루", { exact: true }).waitFor();
+            await page.getByText("나의 AI 연애 비서, 에피", { exact: true }).waitFor();
             await page
               .getByText(`${member.name}님, 처음 만난 자리에서 어떤 순간에 마음이 조금 놓이세요?`, {
                 exact: true,
               })
               .waitFor();
-            await page.getByRole("textbox", { name: "하루에게 상담할 내용" }).waitFor();
+            await page.getByRole("textbox", { name: "에피에게 상담할 내용" }).waitFor();
             assert.equal(
               summary.backendRequests
                 .slice(backendStart)

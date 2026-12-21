@@ -62,7 +62,7 @@ export function GuideNote({
     /*
       안내 문장은 바탕에 직접 두고, 행동만 별도 버튼으로 구분한다.
     */
-    <div className="space-y-4" aria-label={assistant ? "하루 안내" : undefined}>
+    <div className="space-y-4" aria-label={assistant ? "에피 안내" : undefined}>
       <div className={assistant ? "flex items-start gap-3" : undefined}>
         {assistant ? <AssistantMark className="shrink-0" /> : null}
         <div className="min-w-0">
@@ -80,7 +80,7 @@ export function GuideNote({
 
           {introduce ? (
             <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
-              하루가 두 분의 일정을 정리해요. 장소 예약은 직접 해주세요.
+              에피가 두 분의 일정을 정리해요. 장소 예약은 직접 해주세요.
             </p>
           ) : null}
         </div>

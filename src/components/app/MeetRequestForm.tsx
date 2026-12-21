@@ -291,7 +291,7 @@ export function MeetRequestForm({
         ) : places.length > 0 ? (
           <>
             <p className="mt-1 text-sm text-muted-foreground">
-              장소를 고르면 하루가 상대에게 전해요. 예약이 필요하면 직접 해주세요.
+              장소를 고르면 에피가 상대에게 전해요. 예약이 필요하면 직접 해주세요.
             </p>
             <div className="mt-3 space-y-2" role="radiogroup" aria-label="장소">
               {places.map((p) => (
@@ -335,7 +335,7 @@ export function MeetRequestForm({
         ) : (
           <>
             <p className="mt-1 text-sm text-muted-foreground">
-              하루가 상대에게 전할 장소예요. 예약이 필요하면 직접 해주세요.
+              에피가 상대에게 전할 장소예요. 예약이 필요하면 직접 해주세요.
             </p>
             <Input
               className="mt-3"

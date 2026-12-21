@@ -23,7 +23,7 @@ export function HaruCoordination({ chat }: { chat: ReturnType<typeof useHaruCoor
   }, [turns, busy]);
   if (!turns.length && !busy) return null;
   return (
-    <section className="mt-2 space-y-4" aria-label="하루와 진행 중인 일" aria-live="polite">
+    <section className="mt-2 space-y-4" aria-label="에피와 진행 중인 일" aria-live="polite">
       {turns.map(({ question, plan }, index) => {
         const current = index === turns.length - 1;
         const action = current ? plan.action : undefined;
@@ -155,7 +155,7 @@ export function HaruMeetingSheet({
               }}
             >
               <AssistantTextarea
-                aria-label="하루에게 일정 말하기"
+                aria-label="에피에게 일정 말하기"
                 inputRef={ref}
                 maxLength={300}
                 value={input}

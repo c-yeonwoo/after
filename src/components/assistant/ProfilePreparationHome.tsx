@@ -52,7 +52,7 @@ export function ProfilePreparationHome({ profile }: { profile: Profile }) {
       </ol>
       <Button asChild size="lg" className="mt-7 w-full">
         <Link to="/signup" search={{ prepare: true }}>
-          {checked ? "하루와 프로필 만들기" : "계정 확인 이어하기"}
+          {checked ? "에피와 프로필 만들기" : "계정 확인 이어하기"}
           <ArrowRight className="ml-2 size-4" />
         </Link>
       </Button>

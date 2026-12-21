@@ -42,12 +42,12 @@ assert.equal(assistantIntent("오늘 우울해"), "unknown");
 const routingCases = [
   ["너는 누구야?", "identity"],
   ["애프터가 누구를 소개시켜 줄 수 있어?", "intro"],
-  ["하루야, 너 누구야?", "identity"],
-  ["하루는 AI예요?", "identity"],
-  ["하루야, 누구야?", "identity"],
+  ["에피야, 너 누구야?", "identity"],
+  ["에피는 AI예요?", "identity"],
+  ["에피야, 누구야?", "identity"],
   ["너 이름이 뭐야?", "identity"],
-  ["하루야, 상대 이름이 뭐야?", "unknown"],
-  ["하루가 누구를 소개시켜 줄 수 있어?", "intro"],
+  ["에피야, 상대 이름이 뭐야?", "unknown"],
+  ["에피가 누구를 소개시켜 줄 수 있어?", "intro"],
   ["사람이 직접 답하는 거예요?", "identity"],
   ["상담 내용은 상대도 보나요?", "consult_visibility"],
   ["상대도 내 상담 기록을 봐요?", "consult_visibility"],
@@ -154,7 +154,7 @@ assert.deepEqual(visibleAssistantActions(["home"], "/assistant"), ["home"]);
 assert.deepEqual(visibleAssistantActions(["prepare"], "/home"), []);
 assert.deepEqual(visibleAssistantActions(["prepare"], "/home", "permitted"), ["prepare"]);
 for (const gender of ["female", "male"] as const) {
-  assert.match(assistantReply("identity", { ...ctx, gender }).text, /AI 연애 비서 하루/);
+  assert.match(assistantReply("identity", { ...ctx, gender }).text, /AI 연애 비서 에피/);
   assert.match(assistantReply("consult_visibility", { ...ctx, gender }).text, /상대에게 보이지/);
   assert.deepEqual(assistantReply("operator", { ...ctx, gender }).actions, ["support"]);
 }

@@ -1,5 +1,5 @@
 begin;
-select plan(6);
+select plan(11);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -38,6 +38,9 @@ values ('67000000-0000-0000-0000-0000000000a1','intro',5000);
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"67000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+select throws_ok($$ select open_intro_letter('67000000-0000-0000-0000-0000000000a2',false) $$, '42501', null, '다른 계정의 편지를 열지 않는다');
+select throws_ok($$ select open_intro_letter(auth.uid(),true) $$, 'P0001', null, '결제 조건 변경 시 다시 확인한다');
+select is(open_intro_letter(auth.uid(),false),'67000000-0000-0000-0000-0000000000f1'::uuid,'편지를 누른 회원에게만 상대를 반환한다');
 select is((select female_id from open_intro()),
   '67000000-0000-0000-0000-0000000000f1'::uuid, '베타에서 티켓 신청 없이 소개를 연다');
 reset role;
@@ -63,6 +66,8 @@ select is((select count(*)::int from tickets where user_id = '67000000-0000-0000
 update app_settings set payments_enabled = true where id;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"67000000-0000-0000-0000-0000000000a2","role":"authenticated"}';
+select throws_ok($$ select open_intro_letter(auth.uid(),false) $$, 'P0001', null, '무료로 표시된 편지로 유료 열람을 실행하지 않는다');
+select throws_ok($$ select open_intro_letter(auth.uid(),true) $$, 'P0003', null, '티켓이 없으면 편지를 열 수 없다');
 select throws_ok($$ select open_intro() $$, 'P0003', null,
   '결제가 켜진 뒤에는 기존 유료 티켓 게이트를 유지한다');
 

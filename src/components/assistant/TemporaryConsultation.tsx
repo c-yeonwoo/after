@@ -174,7 +174,7 @@ export function TemporaryConsultation({
           ))}
           {busy && (
             <p role="status" className="text-sm">
-              하루가 답하고 있어요…
+              에피가 답하고 있어요…
             </p>
           )}
           {error && (

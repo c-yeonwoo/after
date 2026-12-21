@@ -124,7 +124,7 @@ function LegacyAssistantDock({
         )
       : null;
   return (
-    <section className="assistant-dock" aria-label="하루에게 물어보기">
+    <section className="assistant-dock" aria-label="에피에게 물어보기">
       {showIdentity ? (
         <div className="flex items-center gap-2.5">
           <AssistantMark />
@@ -252,7 +252,7 @@ function LegacyAssistantDock({
           }}
         >
           <input
-            aria-label="하루에게 물어볼 내용"
+            aria-label="에피에게 물어볼 내용"
             placeholder={commands.enabled ? commands.placeholder : "소개·약속·연애 팁 물어보기"}
             disabled={commands.busy}
             value={input}
@@ -264,7 +264,7 @@ function LegacyAssistantDock({
           <button
             type="submit"
             disabled={!input.trim() || awaitingCapabilities || commands.busy}
-            aria-label="하루에게 질문하기"
+            aria-label="에피에게 질문하기"
             className="app-primary-button pressable flex size-11 shrink-0 items-center justify-center rounded-control bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:bg-muted disabled:text-muted-foreground"
           >
             <ArrowUp className="size-5" />

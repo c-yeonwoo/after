@@ -410,14 +410,14 @@ try {
     ["홈", "소개"],
   );
   await page.getByRole("link", { name: "상점", exact: true }).waitFor();
-  const greeting = page.getByRole("region", { name: "하루 안내" });
-  await greeting.getByText("하루", { exact: true }).waitFor();
+  const greeting = page.getByRole("region", { name: "에피 안내" });
+  await greeting.getByText("에피", { exact: true }).waitFor();
   assert.equal(await greeting.locator("[data-assistant-symbol]").count(), 1);
-  await page.getByLabel("하루에게 상담할 내용").waitFor();
+  await page.getByLabel("에피에게 상담할 내용").waitFor();
   assert.equal(sharedReads.flags, 1, "one capability observer, not nested duplicate readers");
   assert.equal(sharedReads.payments, 0, "no payment query before an offer is queued");
   await page.getByRole("link", { name: "전체 대화" }).click();
-  await page.getByRole("heading", { name: "하루와 대화", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "에피와 대화", exact: true }).waitFor();
   await page.getByRole("button", { name: "내 상태", exact: true }).click();
   await page.getByRole("status").locator("img[data-assistant-symbol]").waitFor();
   await page.goBack();
@@ -459,8 +459,8 @@ try {
   await page.getByRole("button", { name: "이번 대화는 기억하지 않기" }).click();
   await page.getByLabel("기억하지 않을 상담 내용").fill("새로고침 전에만 있는 질문");
   await page.reload();
-  await page.getByLabel("하루에게 상담할 내용").waitFor();
-  assert.equal(await page.getByLabel("하루에게 상담할 내용").inputValue(), "");
+  await page.getByLabel("에피에게 상담할 내용").waitFor();
+  assert.equal(await page.getByLabel("에피에게 상담할 내용").inputValue(), "");
   assert.equal(await page.getByText("새로고침 전에만 있는 질문", { exact: true }).count(), 0);
   const draftedQuestion = "처음 만나는 날 긴장이 많이 돼요";
   let draftApiCalls = 0;
@@ -468,20 +468,20 @@ try {
     if (request.url().includes("/functions/v1/assistant-chat")) draftApiCalls++;
   };
   page.on("request", countDraftCalls);
-  await page.getByLabel("하루에게 상담할 내용").fill(draftedQuestion);
+  await page.getByLabel("에피에게 상담할 내용").fill(draftedQuestion);
   await page.getByRole("link", { name: "전체 대화" }).click();
   await page.waitForURL("**/assistant?panel=chat");
   // Router URL commits before its outgoing home surface unmounts.
-  await page.getByRole("heading", { name: "하루와 대화", exact: true }).waitFor();
-  await page.getByLabel("하루에게 상담할 내용").waitFor();
-  assert.equal(await page.getByLabel("하루에게 상담할 내용").inputValue(), draftedQuestion);
+  await page.getByRole("heading", { name: "에피와 대화", exact: true }).waitFor();
+  await page.getByLabel("에피에게 상담할 내용").waitFor();
+  assert.equal(await page.getByLabel("에피에게 상담할 내용").inputValue(), draftedQuestion);
   assert.equal(draftApiCalls, 0, "expanding the same conversation must not submit the draft");
   assert.equal(new URL(page.url()).search, "?panel=chat", "private draft never appears in URL");
   page.off("request", countDraftCalls);
-  await page.getByLabel("하루에게 상담할 내용").fill("소개글 수정해줘");
+  await page.getByLabel("에피에게 상담할 내용").fill("소개글 수정해줘");
   await delay(200);
   assert.equal(
-    await page.getByLabel("하루에게 상담할 내용").inputValue(),
+    await page.getByLabel("에피에게 상담할 내용").inputValue(),
     "소개글 수정해줘",
     "visible edit is not overwritten by a transferred draft",
   );
@@ -506,7 +506,7 @@ try {
   page.off("request", countDraftCalls);
   await page.goto(`${base}/home`);
   await page.getByText("소개글 수정해줘", { exact: true }).waitFor();
-  await page.getByLabel("하루에게 상담할 내용").fill("지금 진행 상태");
+  await page.getByLabel("에피에게 상담할 내용").fill("지금 진행 상태");
   await page.getByRole("button", { name: "상담 보내기", exact: true }).click();
   await page.getByText("지금 진행 상태", { exact: true }).waitFor();
   assert.equal(new URL(page.url()).pathname, "/home", "home sends in place");
@@ -574,7 +574,7 @@ try {
         await page.setViewportSize({ width, height: 844 });
         for (const surface of ["home", "assistant"]) {
           await page.goto(`${base}/${surface}`);
-          await page.getByLabel("하루에게 상담할 내용").waitFor();
+          await page.getByLabel("에피에게 상담할 내용").waitFor();
           await page.getByText("이어지는 합성 질문 20", { exact: true }).waitFor();
           if (surface === "home") {
             await page.locator("main").evaluate((main) => {
@@ -644,7 +644,7 @@ try {
   if (process.env.AFTER_LOCAL_AI_CONFIRM === "synthetic-only") {
     await page.goto(`${base}/assistant`);
     await page
-      .getByLabel("하루에게 상담할 내용")
+      .getByLabel("에피에게 상담할 내용")
       .fill("기억해 둔 내 선호를 반영해서 첫 만남 장소와 분위기를 짧게 추천해 주세요.");
     const reply = page.waitForResponse((r) => r.url().includes("/functions/v1/assistant-chat"));
     await page.getByRole("button", { name: "상담 보내기" }).click();
@@ -793,7 +793,7 @@ try {
   assert.deepEqual(uiIssues, [], "native conversation and approval flow");
   await rpc("assistant_forget", { p_scope: "all" });
   await page.goto(`${base}/assistant`);
-  await page.getByLabel("하루에게 상담할 내용").fill("첫 만남이 긴장돼요");
+  await page.getByLabel("에피에게 상담할 내용").fill("첫 만남이 긴장돼요");
   await page.evaluate(() =>
     document.documentElement.style.setProperty("--keyboard-height", "300px"),
   );

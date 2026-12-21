@@ -252,7 +252,7 @@ function MeetingFeedback({ meetingId }: { meetingId?: string }) {
           <p className="mt-1 flex items-start gap-1.5 text-sm leading-snug text-muted-foreground">
             <LockKeyhole aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
             <span>
-              두 분 모두 원하면 하루가 다음 약속을 제안해요.
+              두 분 모두 원하면 에피가 다음 약속을 제안해요.
               <br />
               한쪽만 원하면 그 마음은 전하지 않아요.
             </span>

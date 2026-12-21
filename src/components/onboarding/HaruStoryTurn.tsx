@@ -48,7 +48,7 @@ function AnswerField({
             variant="ghost"
             size="icon"
             className="-mr-3"
-            aria-label="하루에게 답하기"
+            aria-label="에피에게 답하기"
             onClick={onSend}
           >
             <span className="grid size-8 place-items-center rounded-full bg-foreground text-background">
@@ -89,7 +89,7 @@ export function EpisodeField({
           onOpen?.();
         }}
       >
-        <AssistantMark className="size-5!" /> 하루와 한 줄 더 쓰기
+        <AssistantMark className="size-5!" /> 에피와 한 줄 더 쓰기
         <ChevronDown aria-hidden="true" />
       </Button>
     );
@@ -98,7 +98,7 @@ export function EpisodeField({
       {episode.marker.where === "inline" && (
         <div className="flex items-center gap-2 text-sm font-medium">
           <AssistantMark className="size-6!" />
-          하루
+          에피
           <span className="text-xs font-normal text-muted-foreground">선택</span>
         </div>
       )}
