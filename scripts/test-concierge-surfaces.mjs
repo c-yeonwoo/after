@@ -1153,8 +1153,28 @@ try {
             assert.ok(!(await cover.innerText()).includes(other.name));
             await capture(page, name + "-letter");
             await cover.getByRole("button", { name: "새 소개 보기" }).click();
-            if (width === 390) await page.locator(".epi-letter[data-flight=true]").waitFor();
+            const question = page.getByLabel("에피에게 물어볼 내용");
+            if (width === 390) {
+              await page.locator(".epi-letter[data-flight=true]").waitFor();
+              await question.fill("호감 보내줘");
+            }
             await page.locator(".epi-letter[data-open=true][data-flight=false]").waitFor();
+            if (width === 390) {
+              await page.evaluate(
+                () =>
+                  new Promise((done) =>
+                    requestAnimationFrame(() => requestAnimationFrame(() => done(true))),
+                  ),
+              );
+              assert.ok(
+                await question.evaluate((input) => document.activeElement === input),
+                "opening the letter must not steal focus from the composer",
+              );
+              assert.equal(await question.inputValue(), "호감 보내줘");
+              assert.ok(await page.getByRole("button", { name: "에피에게 질문하기" }).isEnabled());
+              await question.fill("");
+              await question.blur();
+            }
             const portrait = cover.locator(".intro-portrait");
             const action = cover.getByRole("link", { name: "프로필 읽어보기" });
             await cover.getByRole("button", { name: "다음 소개 취향 설정" }).waitFor();
