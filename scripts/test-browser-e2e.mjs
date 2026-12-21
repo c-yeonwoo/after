@@ -828,9 +828,9 @@ try {
   });
   await freshPage.getByLabel("휴대폰 번호", { exact: true }).fill("01000000074");
   await freshPage.getByRole("button", { name: "인증 없이 계속", exact: true }).click();
-  await freshPage.getByRole("heading", { name: "나의 AI 연애 비서, 하루" }).waitFor();
+  await freshPage.getByRole("heading", { name: "나의 AI 연애 비서, 에피" }).waitFor();
   await freshPage.getByRole("button", { name: "나중에 이어하기" }).click();
-  await freshPage.getByRole("heading", { name: "나의 AI 연애 비서, 하루" }).waitFor();
+  await freshPage.getByRole("heading", { name: "나의 AI 연애 비서, 에피" }).waitFor();
   assert.equal(
     await freshPage.getByRole("link", { name: "소개", exact: true }).count(),
     0,
@@ -845,7 +845,7 @@ try {
       .waitFor({ state: "detached", timeout: 10000 });
     await freshPage.screenshot({ path: join(screenshotDir, "assistant-profile-setup.png") });
   }
-  await freshPage.getByRole("link", { name: "하루와 프로필 만들기" }).click();
+  await freshPage.getByRole("link", { name: "에피와 프로필 만들기" }).click();
   await freshPage.getByRole("heading", { name: "어떤 모습으로 소개할까요?" }).waitFor();
   assert.equal(await freshPage.getByLabel("생년월일", { exact: true }).inputValue(), "");
   assert.equal(
@@ -1118,7 +1118,7 @@ try {
   await carrierPage.getByRole("heading", { name: "로그인 비밀번호를 정해 주세요" }).waitFor();
   await carrierPage.getByLabel("비밀번호").fill(password);
   await carrierPage.getByRole("button", { name: "가입 계속하기" }).click();
-  await carrierPage.getByRole("heading", { name: "나의 AI 연애 비서, 하루" }).waitFor();
+  await carrierPage.getByRole("heading", { name: "나의 AI 연애 비서, 에피" }).waitFor();
   const carrierUserId = sql(
     `select id from auth.users where phone='${carrierPhone.slice(1)}' and nullif(email,'') is null`,
   );
@@ -1210,7 +1210,7 @@ try {
   await kakaoPage.getByRole("heading", { name: "카카오 계정으로 가입할게요" }).waitFor();
   assert.equal(await kakaoPage.locator("input[type=email], input[type=password]").count(), 0);
   await kakaoPage.getByRole("button", { name: "가입 계속하기" }).click();
-  await kakaoPage.getByRole("heading", { name: "나의 AI 연애 비서, 하루" }).waitFor();
+  await kakaoPage.getByRole("heading", { name: "나의 AI 연애 비서, 에피" }).waitFor();
   assert.equal(
     sql(
       `select (identity_verified_at is not null)::text from public.profiles where id='${kakaoId}'`,
@@ -1243,6 +1243,18 @@ try {
   await login(malePage, male);
   await checkTicketScreens({ page: malePage, baseUrl, checkPage, screenshotDir });
   await checkPaymentScreens({ page: malePage, baseUrl, checkPage, screenshotDir, userId: male.id });
+  await malePage.getByRole("button", { name: "새 소개 보기" }).click();
+  await malePage
+    .getByRole("dialog")
+    .getByRole("button", { name: "소개 티켓 1장 쓰고 열기" })
+    .waitFor();
+  await malePage.keyboard.press("Escape");
+  await malePage.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.equal(
+    sql(`select count(*) from public.intros where male_id='${male.id}'`),
+    "0",
+    "closing a letter never spends a ticket",
+  );
   await malePage.getByRole("link", { name: "소개 미리보기" }).click();
   await assertInitiallyVisible(malePage.getByRole("button", { name: "소개 티켓 1장 쓰고 열기" }));
   await malePage.getByRole("button", { name: "소개 티켓 1장 쓰고 열기" }).click();
@@ -1694,7 +1706,7 @@ try {
     .waitFor();
   assert.equal(await femalePage.getByText("영화·드라마", { exact: true }).count(), 0);
   await femalePage.getByLabel("내 답변", { exact: true }).fill("영화");
-  await femalePage.getByRole("button", { name: "하루에게 답하기" }).click();
+  await femalePage.getByRole("button", { name: "에피에게 답하기" }).click();
   await femalePage.getByText(/문득 떠오르는 장면/).waitFor();
   await femalePage.getByLabel("한 줄 덧붙이기").fill("엔딩 장면");
   await femalePage.getByRole("button", { name: "내 답변 수정" }).click();
@@ -2360,12 +2372,17 @@ try {
       "2",
       "both beta members saved private meeting windows",
     );
-    await betaMalePage.getByRole("link", { name: "소개 미리보기" }).click();
     await betaMalePage.setViewportSize({ width: 320, height: 568 });
-    await assertInitiallyVisible(betaMalePage.getByRole("button", { name: "무료로 프로필 열기" }));
-    await betaMalePage.getByRole("button", { name: "무료로 프로필 열기" }).click();
+    const openLetter = betaMalePage.getByRole("button", { name: "새 소개 보기" });
+    await assertInitiallyVisible(openLetter);
+    assert.equal(await betaMalePage.locator(".intro-portrait").count(), 0);
+    await openLetter.click();
+    await betaMalePage
+      .getByRole("heading", { name: betaFemale.name })
+      .first()
+      .waitFor({ timeout: 15_000 });
+    await betaMalePage.getByRole("link", { name: "프로필 이어보기" }).click();
     await betaMalePage.setViewportSize({ width: 390, height: 844 });
-    await betaMalePage.getByText(betaFemale.name).first().waitFor({ timeout: 15_000 });
     await betaMalePage.getByRole("button", { name: "만남 요청하기" }).click();
     await betaMalePage.getByText("서로 편한 요일이 겹쳐요").waitFor();
     await checkPage(betaMalePage, "beta meeting request");

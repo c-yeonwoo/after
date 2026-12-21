@@ -500,7 +500,7 @@ export function AssistantConversation({
               }}
             >
               <label className="min-w-0 flex-1">
-                <span className="sr-only">하루에게 상담할 내용</span>
+                <span className="sr-only">에피에게 상담할 내용</span>
                 <AssistantTextarea
                   inputRef={inputRef}
                   name="question"
@@ -811,7 +811,7 @@ export function AssistantConversation({
             </>
           ) : (
             <>
-              <h2 className="text-lg font-semibold">하루가 기억하는 나</h2>
+              <h2 className="text-lg font-semibold">에피가 기억하는 나</h2>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 내가 기억해 달라고 한 내용이에요. 90일 동안 내 상담에서만 참고해요.
               </p>
@@ -972,7 +972,7 @@ export function AssistantConversation({
                   ? "상담 기록을 모두 지워요. 따로 승인한 기억은 남아요."
                   : erase === "consent"
                     ? "동의를 철회하고 상담과 기억을 모두 지워요."
-                    : "하루가 이 기억을 더 이상 참고하지 않아요. 대화 기록과 다른 기억은 그대로 남아요."}{" "}
+                    : "에피가 이 기억을 더 이상 참고하지 않아요. 대화 기록과 다른 기억은 그대로 남아요."}{" "}
                 {typeof erase === "object" ? null : "지운 기록은 되돌릴 수 없어요."}
               </p>
               <div className="mt-4 flex gap-2">

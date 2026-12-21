@@ -1,3 +1,4 @@
+import { IntroLetter } from "@/components/app/IntroLetter";
 import { IntroCriteria } from "@/components/assistant/IntroCriteria";
 import { AFTER_LIKE_GUIDE } from "@/lib/brand";
 import { NotificationBell } from "@/components/app/NotificationBell";
@@ -302,6 +303,13 @@ function HomePage() {
     primaryState === "waiting" &&
     !currentProfile?.paused_at;
   const owner = currentProfile ?? me;
+  const letter =
+    !meeting &&
+    !noShow &&
+    !loadError &&
+    !loading &&
+    (primaryState === "intro_available" || primaryState === "intro_delivered") &&
+    Boolean(candidate?.id || (isMale && queued > 0));
   const needsPreferences =
     Object.keys(publicProfileSignals(owner.profile_public_signals)).length < 2;
   return (
@@ -311,8 +319,8 @@ function HomePage() {
       footer={<div id="assistant-home-composer" />}
     >
       <section
-        className="home-greeting assistant-home-greeting"
-        aria-label="하루 안내"
+        className={letter ? "home-greeting epi-greeting" : "home-greeting assistant-home-greeting"}
+        aria-label="에피 안내"
         aria-busy={loading}
       >
         <span className="home-manager-signature">
@@ -393,7 +401,35 @@ function HomePage() {
         따로 두면 같은 내용을 두 번 말하게 된다 — 예전 "다음 단계" 리스트와 같은 중복이었다.
         확정 상태처럼 카드 자체가 정보를 다 담는 경우엔 별도 안내를 보태지 않는다.
       */}
-      {hasPriorityContent ? (
+      {letter ? (
+        <IntroLetter
+          key={"letter-" + me.id}
+          owner={me.id}
+          name={owner.name}
+          target={candidate?.id ?? null}
+          queued={!candidate && isMale}
+          tickets={introTickets}
+          paid={introPaymentsEnabled}
+          reason={
+            serverState?.intro_evidence?.source === "selection"
+              ? null
+              : serverState?.viewer_intro_reason
+          }
+          refresh={() => live.refetch()}
+        >
+          {candidate && (
+            <CandidatePreview
+              key={candidate.id}
+              candidate={candidate}
+              isMale={isMale}
+              viewerReason={serverState?.viewer_intro_reason}
+              evidence={serverState?.intro_evidence}
+              priority={serverState?.intro_priority}
+              viewer={currentProfile}
+            />
+          )}
+        </IntroLetter>
+      ) : hasPriorityContent ? (
         <div className="mt-5">
           {loading ? (
             <div className="rounded-surface border border-border bg-card px-6 py-10 text-center">
@@ -730,7 +766,7 @@ function CandidatePreview({
       : evidence;
   return (
     <section
-      aria-label="도착한 소개"
+      aria-label="소개 프로필"
       className="introduction-arrival intro-cover intro-with-portrait"
     >
       <div className="intro-portrait">
@@ -745,36 +781,38 @@ function CandidatePreview({
           <UserRound className="m-auto size-10" aria-hidden="true" />
         )}
         <div className="intro-identity">
-          <h2>
+          <h2 tabIndex={-1}>
             {candidate.name}
             {candidate.age !== null ? <span>{candidate.age}</span> : null}
           </h2>
           {candidate.job ? <p>{candidate.job}</p> : null}
         </div>
       </div>
-      {showMemberPreview && previewQuote ? (
-        <figure className="home-profile-excerpt">
-          <figcaption className="sr-only">{candidate.name ?? "상대"}님의 프로필에서</figcaption>
-          <blockquote className="reading-body line-clamp-2">“{previewQuote}”</blockquote>
-        </figure>
-      ) : showMemberPreview && shared ? (
-        <p className="mt-3 text-sm text-muted-foreground">두 분 모두 고른 취향 · {shared}</p>
-      ) : null}
-      {managerReading ? (
-        <div className="intro-reading">
-          <IntroductionReason
-            reason={managerReading}
-            portrait={useAi && !aiConnection}
-            evidence={readingEvidence}
-            pair={viewer ? { self: viewer, other: candidate } : undefined}
-            priority={priority}
-            preview
-          />
-        </div>
-      ) : null}
-      <Link to="/intro" className="intro-preview-action pressable">
-        {isMale ? "프로필 이어보기" : "프로필 읽어보기"}
-      </Link>
+      <div className="epi-caption">
+        {showMemberPreview && previewQuote ? (
+          <figure className="home-profile-excerpt">
+            <figcaption className="sr-only">{candidate.name ?? "상대"}님의 프로필에서</figcaption>
+            <blockquote className="reading-body line-clamp-2">“{previewQuote}”</blockquote>
+          </figure>
+        ) : showMemberPreview && shared ? (
+          <p className="mt-3 text-sm text-muted-foreground">두 분 모두 고른 취향 · {shared}</p>
+        ) : null}
+        {managerReading ? (
+          <div className="intro-reading">
+            <IntroductionReason
+              reason={managerReading}
+              portrait={useAi && !aiConnection}
+              evidence={readingEvidence}
+              pair={viewer ? { self: viewer, other: candidate } : undefined}
+              priority={priority}
+              preview
+            />
+          </div>
+        ) : null}
+        <Link to="/intro" className="intro-preview-action pressable">
+          {isMale ? "프로필 이어보기" : "프로필 읽어보기"}
+        </Link>
+      </div>
     </section>
   );
 }

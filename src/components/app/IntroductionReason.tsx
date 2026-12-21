@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronRight, NotebookPen } from "lucide-react";
 import { toast } from "sonner";
+import { AssistantMark } from "@/components/assistant/AssistantMark";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -57,7 +58,7 @@ export function IntroductionReason({
   const [error, setError] = useState("");
   const reason = introReasonCopy(original, evidence && { ...evidence, discounted }, pair);
   const label =
-    portrait && evidence?.source !== "curated" ? "하루가 읽은 프로필" : "이분을 소개한 이유";
+    portrait && evidence?.source !== "curated" ? "에피가 읽은 프로필" : "이분을 소개한 이유";
   const collapsed = Boolean(evidence && me && (detailsOnly || evidence.source === "selection"));
   const words = collapsed ? (
     <span className="flex items-center gap-2 text-sm font-medium">
@@ -68,8 +69,17 @@ export function IntroductionReason({
   ) : (
     <>
       <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-semibold text-muted-foreground">
-        <NotebookPen className="size-4 shrink-0" strokeWidth={1.7} aria-hidden="true" />
-        {label}
+        {preview ? (
+          <>
+            <AssistantMark className="size-5!" />
+            에피<span className="sr-only">{label}</span>
+          </>
+        ) : (
+          <>
+            <NotebookPen className="size-4 shrink-0" strokeWidth={1.7} aria-hidden="true" />
+            {label}
+          </>
+        )}
         {evidence && me && (
           <span className="ml-auto inline-flex items-center gap-0.5 font-medium">
             <span className="sr-only">소개 이유 </span>자세히

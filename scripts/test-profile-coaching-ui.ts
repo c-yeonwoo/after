@@ -165,11 +165,11 @@ for (const [engine, browserType] of [
       await page.getByRole("link", { name: "프로필 수정", exact: true }).click();
       const job = page.getByLabel("직업", { exact: true });
       await job.fill("저장 전 변경한 직업");
-      const trigger = page.getByRole("button", { name: "프로필 쓰면서 하루에게 물어보기" });
+      const trigger = page.getByRole("button", { name: "프로필 쓰면서 에피에게 물어보기" });
       await trigger.click();
       const dialog = page.getByRole("dialog");
       await dialog.waitFor();
-      const input = dialog.getByRole("textbox", { name: "하루에게 상담할 내용" });
+      const input = dialog.getByRole("textbox", { name: "에피에게 상담할 내용" });
       await input.fill("이 문장 어때? 동네 수영장에서 운동해요.");
       await dialog.getByRole("button", { name: "닫기", exact: true }).click();
       assert.equal(await job.inputValue(), "저장 전 변경한 직업");

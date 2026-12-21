@@ -392,7 +392,7 @@ function IntroPage() {
               <Ticket className="size-4" aria-hidden="true" />
             )}
             {chatPlanning
-              ? "하루와 약속 잡기"
+              ? "에피와 약속 잡기"
               : paid === false
                 ? "만남 요청하기"
                 : "만남 티켓 쓰기"}

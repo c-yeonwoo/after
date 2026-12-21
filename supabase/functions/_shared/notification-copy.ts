@@ -127,7 +127,7 @@ export function notificationCopy(
       };
     case "haru_before_date":
       return {
-        title: "하루가 첫마디를 준비했어요",
+        title: "에피가 첫마디를 준비했어요",
         body: "약속 전에 나만 볼 수 있는 대화 팁을 확인해 보세요.",
         path: m ? `/chat/${m}` : "/home",
       };

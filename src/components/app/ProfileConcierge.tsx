@@ -61,7 +61,7 @@ function OwnProfileCoaching({
           className="assistant-suggestion inline-flex items-center"
           onClick={() => setAssistantDraft(me.id, ask)}
         >
-          하루에게 물어보기
+          에피에게 물어보기
         </Link>
       ) : coaching.improvement ? (
         <Link to="/profile-edit" className="assistant-suggestion inline-flex items-center">
@@ -106,7 +106,7 @@ function MemberManagerIntroduction({
       <div className="flex items-center gap-2.5">
         {signature}
         <h3 id={id} className="text-base font-semibold">
-          하루가 읽은 프로필
+          에피가 읽은 프로필
         </h3>
       </div>
       {visible ? (

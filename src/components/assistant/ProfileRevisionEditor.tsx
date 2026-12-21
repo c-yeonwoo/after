@@ -35,7 +35,7 @@ function revisionError(code: string): string {
     case "generation_failed":
       return "초안을 완성하지 못했어요. 현재 프로필은 그대로예요. 잠시 뒤 다시 시도해 주세요.";
     case "not_configured":
-      return "지금은 하루가 글을 다듬을 수 없어요. 직접 수정은 계속 사용할 수 있어요.";
+      return "지금은 에피가 글을 다듬을 수 없어요. 직접 수정은 계속 사용할 수 있어요.";
     case "disabled_or_no_consent":
       return "지금은 AI로 프로필 다듬기를 사용할 수 없어요. 직접 수정에서 이어가 주세요.";
     default:
@@ -184,7 +184,7 @@ export function ProfileRevisionEditor({ owner }: { owner: string }) {
         disabled={busy || !consent || instruction.trim().length < 3 || recovery}
       >
         <Send aria-hidden="true" />
-        {busy ? "다듬는 중…" : "하루와 다듬기"}
+        {busy ? "다듬는 중…" : "에피와 다듬기"}
       </Button>
     </div>
   );
@@ -214,7 +214,7 @@ export function ProfileRevisionEditor({ owner }: { owner: string }) {
       ) : !state.enabled ? (
         <div className="space-y-3">
           <p className="text-sm leading-relaxed text-muted-foreground">
-            하루와 글 다듬기는 준비 중이에요. 직접 수정은 바로 할 수 있어요.
+            에피와 글 다듬기는 준비 중이에요. 직접 수정은 바로 할 수 있어요.
           </p>
           <ManualEdit />
         </div>

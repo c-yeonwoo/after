@@ -89,7 +89,7 @@ function MemberCriteria({ owner, placement = "me" }: Props) {
 const headings = {
   wants: "어떤 분을 만나고 싶어요?",
   traits: "나는 어떤 편인가요?",
-  review: "하루가 이해한 나",
+  review: "에피가 이해한 나",
   erase: "소개 기준을 지울까요?",
 };
 

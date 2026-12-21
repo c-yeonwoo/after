@@ -7,7 +7,7 @@ export function normalizeSchedule(raw: string) {
   return raw
     .normalize("NFKC")
     .replace(
-      /(^|[\s,]|하루야)(?:내일모레|낼모레|낼|모래)(?=$|[\s,?!~]|은|이|로|저녁|오후|\d)/g,
+      /(^|[\s,]|에피야)(?:내일모레|낼모레|낼|모래)(?=$|[\s,?!~]|은|이|로|저녁|오후|\d)/g,
       (word, pre) => pre + (word.endsWith("낼") ? "내일" : "모레"),
     )
     .replace(/(^|\s)(\d{1,2})\/(\d{1,2})(?=\s|$)/g, "$1$2월 $3일")

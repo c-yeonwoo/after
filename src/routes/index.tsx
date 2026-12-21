@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { BUSINESS_LINES } from "@/lib/policy";
 import { paymentsEnabled } from "@/lib/paymentMode";
 
-const OG_IMAGE = `https://${BRAND.domain}/og-image.png?v=${BRAND_LOGO.revision}-haru`;
+const OG_IMAGE = `https://${BRAND.domain}/og-image.png?v=${BRAND_LOGO.revision}-epi`;
 
 export const Route = createFileRoute("/")({
   head: () => ({

@@ -58,9 +58,9 @@ export function assistantIntent(raw: string): AssistantIntent {
     )
   )
     return "operator";
-  const identityText = text.replace(/^하루야[,!]?\s*/u, "");
+  const identityText = text.replace(/^에피야[,!]?\s*/u, "");
   const directIdentity =
-    /^(?:혹시\s*)?(?:(?:너|당신|하루|애프터)(?:는|가)?\s*)?(?:누구|사람|ai|인공지능)(?:야|이야|인가요|세요|이세요|예요|이에요|에요)?[.!? ]*$/i;
+    /^(?:혹시\s*)?(?:(?:너|당신|에피|애프터)(?:는|가)?\s*)?(?:누구|사람|ai|인공지능)(?:야|이야|인가요|세요|이세요|예요|이에요|에요)?[.!? ]*$/i;
   const asksWhoReplies =
     /^(?:혹시\s*)?(?:사람|ai)(?:이|가)\s*(?:직접\s*)?답(?:하는\s*거|하나요|해요|해줘|하니|해\?)/i;
   const asksName =
@@ -210,7 +210,7 @@ export function assistantServiceReply(
     case "status":
       return assistantStatusText(state);
     case "signup":
-      return "가입은 약관과 인증부터 진행해요. 확인을 마치면 하루와 프로필을 준비할 수 있어요. 홈에서 필요한 단계를 이어가 주세요.";
+      return "가입은 약관과 인증부터 진행해요. 확인을 마치면 에피와 프로필을 준비할 수 있어요. 홈에서 필요한 단계를 이어가 주세요.";
     case "profile":
       return "사진·기본 정보와 짧은 인터뷰로 프로필을 준비해요. 작성안을 직접 확인하고 저장해야 공개돼요. 내 프로필에서 이어갈 수 있어요.";
     case "edit":

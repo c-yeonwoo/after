@@ -32,13 +32,13 @@ export function ConversationFrame({
       </div>
     );
   return compact ? (
-    <section aria-label="하루와 나의 대화" className="assistant-dock">
+    <section aria-label="에피와 나의 대화" className="assistant-dock">
       {children}
       {footer ? <HomeComposer>{footer}</HomeComposer> : null}
     </section>
   ) : (
     <AppScreen
-      title={settingsMode ? "대화 설정" : temporary ? "기억하지 않는 대화" : "하루와 대화"}
+      title={settingsMode ? "대화 설정" : temporary ? "기억하지 않는 대화" : "에피와 대화"}
       back={settingsMode ? "/assistant" : "/home"}
       action={
         !settingsMode && !temporary ? (

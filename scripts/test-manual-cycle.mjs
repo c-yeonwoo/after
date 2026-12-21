@@ -122,7 +122,7 @@ async function login(role) {
 }
 async function ask(page, text, action) {
   await go(page, "/home");
-  await page.getByLabel("하루에게 상담할 내용").fill(text);
+  await page.getByLabel("에피에게 상담할 내용").fill(text);
   const response = page.waitForResponse((r) => r.url().includes("/functions/v1/assistant-chat"));
   await page.getByRole("button", { name: "상담 보내기", exact: true }).click();
   assert.equal((await response).status(), 200);
@@ -326,7 +326,7 @@ try {
   await male.getByRole("button", { name: /후보 1개로 요청하기/ }).click();
   await male.getByText("답변을 기다리는 중입니다", { exact: true }).waitFor();
   assert.equal(cycleStatus(env, manifest).meetings, 1);
-  await (await ask(female, "약속 잡아줘", "하루와 일정 정리")).click();
+  await (await ask(female, "약속 잡아줘", "에피와 일정 정리")).click();
   await female.getByRole("radio").first().check();
   await female.getByRole("button", { name: "전달 전 초안 보기", exact: true }).click();
   await female.getByRole("region", { name: "일정 초안", exact: true }).waitFor();

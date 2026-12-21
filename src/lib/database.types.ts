@@ -4566,6 +4566,10 @@ export type Database = {
         Args: { p_id: string; p_lease_token: string }
         Returns: boolean
       }
+      open_intro_letter: {
+        Args: { p_owner: string; p_use_ticket: boolean }
+        Returns: string
+      }
       open_intro: {
         Args: never
         Returns: {

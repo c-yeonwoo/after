@@ -253,7 +253,7 @@ async function signup(person, i) {
     await page.goto(`${base}/invite#${free}`);
     await page.getByRole("heading", { name: "애프터 베타에 초대해요" }).waitFor();
     await page
-      .getByText("프로필이 승인되면 하루가 첫 소개를 준비해요.", { exact: false })
+      .getByText("프로필이 승인되면 에피가 첫 소개를 준비해요.", { exact: false })
       .waitFor();
     await page.getByRole("button", { name: "초대로 가입하기" }).click();
   } else {
@@ -308,7 +308,7 @@ async function signup(person, i) {
     `0100000008${i}`,
   );
   await page.getByRole("button", { name: "인증 없이 계속" }).click();
-  await page.getByRole("heading", { name: "나의 AI 연애 비서, 하루" }).waitFor();
+  await page.getByRole("heading", { name: "나의 AI 연애 비서, 에피" }).waitFor();
   await page.getByRole("button", { name: "프로필 준비 시작", exact: true }).click();
   await page.getByRole("heading", { name: "어떤 모습으로 소개할까요?" }).waitFor();
   const image = await page.evaluate((name) => {
@@ -450,8 +450,8 @@ async function openAndRequest(male, beta = false, expectedReason) {
   const page = male.page;
   await page.goto(`${base}/home`);
   await waitForHome(page);
-  await page.getByLabel("하루에게 물어볼 내용").fill("소개 보여줘");
-  await page.getByRole("button", { name: "하루에게 질문하기" }).click();
+  await page.getByLabel("에피에게 물어볼 내용").fill("소개 보여줘");
+  await page.getByRole("button", { name: "에피에게 질문하기" }).click();
   await page
     .locator(".assistant-reply")
     .getByRole("link", { name: "소개 확인하기", exact: true })
@@ -840,7 +840,7 @@ try {
         })
         .waitFor();
       assert.equal(await m1.page.locator(".home-greeting h1").innerText(), headline);
-      await m1.page.getByLabel("하루에게 물어볼 내용").waitFor();
+      await m1.page.getByLabel("에피에게 물어볼 내용").waitFor();
       assert.equal(await m1.page.getByRole("switch").count(), 0);
     } finally {
       // An assertion failure must not leave every later cycle with a forced outage.
@@ -864,6 +864,8 @@ try {
       const originalViewport = f.page.viewportSize();
       await f.page.setViewportSize({ width: 320, height: 660 });
       try {
+        assert.equal(await f.page.locator(".intro-portrait").count(), 0);
+        await f.page.getByRole("button", { name: "새 소개 보기" }).click();
         const openProfile = f.page.getByRole("link", { name: "프로필 읽어보기" });
         await openProfile.waitFor();
         const button = await openProfile.boundingBox();
@@ -876,8 +878,8 @@ try {
         if (originalViewport) await f.page.setViewportSize(originalViewport);
       }
       assert.equal(await f.page.getByRole("region", { name: "첫 소개 준비 소식" }).count(), 0);
-      await f.page.getByLabel("하루에게 물어볼 내용").fill("티켓 구매하고 싶어");
-      await f.page.getByRole("button", { name: "하루에게 질문하기" }).click();
+      await f.page.getByLabel("에피에게 물어볼 내용").fill("티켓 구매하고 싶어");
+      await f.page.getByRole("button", { name: "에피에게 질문하기" }).click();
       await f.page
         .getByText("현재 여성 회원에게 티켓 구매를 요청하지 않아요.", { exact: false })
         .waitFor();
@@ -888,8 +890,8 @@ try {
           .count(),
         0,
       );
-      await f.page.getByLabel("하루에게 물어볼 내용").fill("호감 보내줘");
-      await f.page.getByRole("button", { name: "하루에게 질문하기" }).click();
+      await f.page.getByLabel("에피에게 물어볼 내용").fill("호감 보내줘");
+      await f.page.getByRole("button", { name: "에피에게 질문하기" }).click();
       await f.page
         .locator(".assistant-reply")
         .getByRole("link", { name: "소개 확인하기", exact: true })
