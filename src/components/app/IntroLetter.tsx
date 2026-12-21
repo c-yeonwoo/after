@@ -40,6 +40,7 @@ export function IntroLetter({
   const cache = useQueryClient();
   const root = useRef<HTMLElement>(null);
   const sending = useRef(false);
+  const focusAfterOpen = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [opening, setOpening] = useState<string | null>(null);
@@ -90,6 +91,19 @@ export function IntroLetter({
     }
   }
 
+  // Restore keyboard focus once the portrait is interactive. The user may
+  // already be typing a question or have moved to another control.
+  useLayoutEffect(() => {
+    if (flight || !focusAfterOpen.current) return;
+    const opened = focusAfterOpen.current;
+    focusAfterOpen.current = null;
+    if (seen && target === opened && document.activeElement === document.body) {
+      root.current
+        ?.querySelector<HTMLElement>(".intro-identity h2")
+        ?.focus({ preventScroll: true });
+    }
+  }, [flight, seen, target]);
+
   // The portrait component (including its signed URL hook) is mounted only after a tap.
   useLayoutEffect(() => {
     if (!flight || !target || !root.current) return;
@@ -104,12 +118,10 @@ export function IntroLetter({
     const finish = () => {
       if (finished) return;
       stop();
+      focusAfterOpen.current = target;
       setSeenId(target);
       cache.setQueryData(["epi-letter", owner], target);
       setOpening(null);
-      requestAnimationFrame(() =>
-        host.querySelector<HTMLElement>(".intro-identity h2")?.focus({ preventScroll: true }),
-      );
     };
     const run = () => {
       if (finished || animations.length) return;

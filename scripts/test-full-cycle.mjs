@@ -866,6 +866,7 @@ try {
       try {
         assert.equal(await f.page.locator(".intro-portrait").count(), 0);
         await f.page.getByRole("button", { name: "새 소개 보기" }).click();
+        await f.page.locator('.epi-letter[data-open="true"][data-flight="false"]').waitFor();
         const openProfile = f.page.getByRole("link", { name: "프로필 읽어보기" });
         await openProfile.waitFor();
         const button = await openProfile.boundingBox();
