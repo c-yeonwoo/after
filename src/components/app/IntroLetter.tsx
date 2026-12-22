@@ -1,17 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Heart } from "lucide-react";
 import { toast } from "sonner";
 import { AssistantMark } from "@/components/assistant/AssistantMark";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { BRAND } from "@/lib/brand";
 import { supabase } from "@/lib/supabase";
-import back from "@/assets/intro-letter/back.svg";
-import paper from "@/assets/intro-letter/paper.svg";
-import pocket from "@/assets/intro-letter/pocket.svg";
-import heart from "@/assets/intro-letter/heart.svg";
+import { LetterArt } from "./LetterArt";
 import "./intro-letter.css";
 
 type Props = {
@@ -170,25 +167,26 @@ export function IntroLetter({
       )}
       {sealed && (
         <div className="epi-seal">
-          <div className="epi-art-space" aria-hidden="true">
-            <div className="epi-art">
-              {[back, paper, pocket, heart].map((src, index) => (
-                <img
-                  key={src}
-                  src={src}
-                  draggable={false}
-                  alt=""
-                  className={["epi-back", "epi-paper", "epi-pocket", "epi-heart"][index]}
-                />
-              ))}
-            </div>
-          </div>
-          <div className="epi-note">
+          <div className="epi-welcome">
             <div className="epi-sign">
               <AssistantMark />
               {BRAND.assistantName}
             </div>
-            <h2>{name ? name + "님, " : ""}새 소개가 왔어요.</h2>
+            <h2>
+              {name ? name + "님에게 " : ""}꼭 소개하고 싶은
+              <br />한 분이 있어요.
+            </h2>
+          </div>
+          <div className="epi-art-space" aria-hidden="true">
+            <LetterArt />
+          </div>
+          <div className="epi-note">
+            {reason && (
+              <div className="epi-reason-label">
+                <Heart size={16} aria-hidden="true" />
+                에피가 두 분을 고른 이유
+              </div>
+            )}
             <p>{reason || "어떤 분인지, 함께 프로필을 읽어볼까요?"}</p>
             {queued && paid === null ? (
               <Link className="epi-open app-primary-button pressable" to="/intro">
@@ -291,6 +289,7 @@ function animateLetter(host: HTMLElement) {
       ],
       173,
     ),
+    play(".epi-welcome", [{ opacity: 1 }, { opacity: 0 }], 140),
     play(".epi-note", [{ opacity: 1 }, { opacity: 0, transform: "translateY(12px)" }], 152, 26),
     play(
       ".intro-portrait",

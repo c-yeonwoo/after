@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 124" fill="none">
+              <defs>
+                <linearGradient id="ep-pencil" x2="0" y2="1"><stop stop-color="#fa647a"/><stop offset=".25" stop-color="#ffbac4"/><stop offset=".6" stop-color="#ff718d"/><stop offset="1" stop-color="#eb455f"/></linearGradient>
+                <linearGradient id="ep-metal" x2="0" y2="1"><stop stop-color="#c6bcb2"/><stop offset=".4" stop-color="#fff"/><stop offset="1" stop-color="#b49785"/></linearGradient>
+              </defs>
+              <g transform="translate(12 103) rotate(-47)">
+                <path d="M0 0 24-9v18Z" fill="#ffdaae"/><path d="m0 0 8-3v6Z" fill="#394258"/>
+                <rect x="24" y="-9" width="98" height="18" rx="2" fill="url(#ep-pencil)"/>
+                <path d="M118-9h7a9 9 0 0 1 0 18h-7Z" fill="#ffede6"/>
+                <rect x="110" y="-9.4" width="10" height="18.8" rx="1.5" fill="url(#ep-metal)"/>
+              </g>
+            </svg>
