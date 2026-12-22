@@ -295,18 +295,19 @@ function HomePage() {
     );
   }
 
-  const waitingForIntro =
+  // Keep the last account-scoped letter readable during a failed background refresh.
+  // Only offer changes to matching criteria while the snapshot is live.
+  const waitingSnapshot =
     !hasPriorityContent &&
-    !live.isError &&
-    !live.isPaused &&
     !holding &&
     !waitingForRequest &&
     primaryState === "waiting" &&
     !currentProfile?.paused_at;
+  const waitingForIntro = waitingSnapshot && !live.isError && !live.isPaused;
   const owner = currentProfile ?? me;
   const wait = serverState?.first_intro_wait;
   const writing =
-    waitingForIntro &&
+    waitingSnapshot &&
     owner.role === "member" &&
     !noShow &&
     !followup &&
@@ -377,7 +378,12 @@ function HomePage() {
             </Link>
           )}
         {writing && serverState ? (
-          <WaitingLetter owner={owner} wait={wait} asOf={serverState.as_of} now={now} />
+          <>
+            {(live.isError || live.isPaused) && (
+              <LiveRefreshNotice retry={() => void live.refetch()} />
+            )}
+            <WaitingLetter owner={owner} wait={wait} asOf={serverState.as_of} now={now} />
+          </>
         ) : !loading && !loadError ? (
           <div className="home-progress">
             {!live.isError && !live.isPaused && primaryState === "waiting" ? (
@@ -402,7 +408,7 @@ function HomePage() {
         ) : null}
       </section>
 
-      {(live.isError || live.isPaused) && live.data ? (
+      {!writing && (live.isError || live.isPaused) && live.data ? (
         <LiveRefreshNotice retry={() => void live.refetch()} />
       ) : null}
 
