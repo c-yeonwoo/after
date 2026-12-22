@@ -127,8 +127,13 @@ function audit(themeName, block) {
   chk("새 소개 보조 글자 / 표지", cr(toS(parseOklch(tokenRaw("intro-caption"))), cover), 4.5);
   chk("새 소개 행동 글자 / 버튼", cr(toS(parseOklch(tokenRaw("intro-action-ink"))), action), 4.5);
   chk("새 소개 버튼 외곽 / 표지", cr(edgeColor ?? action, cover), 3);
+  const sheen = Number(tokenRaw("action-sheen"));
+  if (!(sheen > 0 && sheen < 1)) throw new Error("버튼 강조색의 불투명도를 확인하세요");
   for (const state of ["primary", "primary-hover", "primary-pressed"]) {
-    const boundary = edgeColor ?? toS(parseOklch(tokenRaw(state)));
+    const fill = toS(parseOklch(tokenRaw(state)));
+    const top = state === "primary-pressed" ? fill : over([1, 1, 1], fill, sheen);
+    chk(`${state} 상단 하이라이트 / 글자`, cr(top, primaryFg), 4.5);
+    const boundary = edgeColor ?? fill;
     chk(`${state} 외곽 / 화면 바탕`, cr(boundary, toS(parseOklch(tokenRaw("canvas")))), 3);
     chk(`${state} 외곽 / 카드`, cr(boundary, card), 3);
   }
@@ -219,7 +224,7 @@ const ramp = Array.from({ length: 10 }, (_, i) =>
   hex(toS(parseOklch(tokenRaw("brand-" + (i ? i * 100 : 50))))),
 );
 if (new Set(ramp).size !== ramp.length) throw new Error("브랜드 색상 단계가 중복됩니다");
-audit("라이트 — 블룸 핑크", lightBlock);
+audit("라이트 — 코랄 핑크", lightBlock);
 audit("다크 — 피치 핑크", darkBlock);
 
 console.log(fails === 0 ? "\n✅ 전부 통과" : `\n❌ ${fails}건 실패`);

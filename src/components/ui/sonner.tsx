@@ -16,11 +16,16 @@ const Toaster = ({ ...props }: ToasterProps) => {
         --safe-top 은 각 화면의 헤더가 쓰는 값과 같다(styles.css). 토스트만
         따로 계산하면 기기가 바뀔 때 어긋난다.
       */
-      style={{ top: "var(--safe-top)" }}
+      style={{ top: "calc(var(--safe-top) + var(--toast-header, 0px))" }}
       toastOptions={{
+        style: {
+          backgroundColor: "var(--card)",
+          color: "var(--card-foreground)",
+          borderColor: "var(--border)",
+          boxShadow: "var(--shadow-elevated)",
+        },
         classNames: {
-          toast:
-            "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",
+          toast: "group toast",
           description: "group-[.toast]:text-muted-foreground",
           actionButton: "group-[.toast]:bg-selection group-[.toast]:text-selection-foreground",
           cancelButton: "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
