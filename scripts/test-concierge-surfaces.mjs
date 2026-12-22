@@ -284,6 +284,24 @@ const engine = process.env.AFTER_TEST_BROWSER ?? "chromium";
 assert.ok(["chromium", "webkit"].includes(engine));
 const browser = await (engine === "webkit" ? webkit : chromium).launch();
 
+async function checkLetterAction(cover) {
+  const buttonStyle = await cover.locator(".epi-open").evaluate((button) => {
+    const style = getComputedStyle(button);
+    const probe = document.createElement("span");
+    button.append(probe);
+    probe.style.color = "var(--primary)";
+    const fill = getComputedStyle(probe).color;
+    probe.style.color = "var(--primary-foreground)";
+    const ink = getComputedStyle(probe).color;
+    probe.remove();
+    return {
+      themed: style.color === ink && style.backgroundColor === fill,
+      sheen: style.backgroundImage.includes("linear-gradient"),
+    };
+  });
+  assert.deepEqual(buttonStyle, { themed: true, sheen: true });
+}
+
 async function capture(page, name) {
   const path = join(output, `${name}.png`);
   await page.screenshot({ path });
@@ -1003,6 +1021,12 @@ try {
         switchedOwner = false;
         releaseConsent = undefined;
         currentDraft = fixture.stage ? draft(fixture.stage) : null;
+        if (fixture.name === "style-choices") {
+          // A first-time interview has no sent answer to resume.
+          currentDraft.answers.daily_life = "";
+          currentDraft.publicIds = [];
+          currentDraft.understanding = [];
+        }
         if (fixture.name === "draft") {
           currentDraft.choices = {
             first_date: ["짧게 커피", "함께 걷기"],
@@ -1036,7 +1060,13 @@ try {
                 exact: !profileHeading,
               })
               .waitFor();
-          } else await page.getByRole("textbox", { name: "내 답변", exact: true }).waitFor();
+          } else if (fixture.name === "interview") {
+            // Saved answers first appear as sent bubbles. Verify both states.
+            await page.getByText(ownAnswer, { exact: true }).waitFor();
+            const edit = page.getByRole("button", { name: "내 답변 수정", exact: true });
+            await capture(page, name + "-saved");
+            await edit.click();
+          }
           if (fixture.name === "reinterview") {
             await page.getByRole("button", { name: "이전", exact: true }).click();
             await page.waitForURL("**/profile-edit");
@@ -1137,7 +1167,29 @@ try {
                   await page.getByRole("button", { name: "동의하고 시작하기" }).count(),
                   0,
                 );
-                await page.getByRole("link", { name: "프로필 수정", exact: true }).click();
+                const editProfile = page.getByRole("link", { name: "프로필 수정", exact: true });
+                if (fixture.name === "profile-edit-failure") {
+                  const notice = page
+                    .locator("[data-sonner-toast]")
+                    .filter({ hasText: "프로필을 저장했어요." });
+                  await notice.waitFor({ state: "visible" });
+                  await editProfile.waitFor();
+                  await notice.evaluate(async (element) => {
+                    await Promise.allSettled(
+                      element.getAnimations().map((motion) => motion.finished),
+                    );
+                  });
+                  const [bar, toast] = await Promise.all([
+                    editProfile.boundingBox(),
+                    notice.boundingBox(),
+                  ]);
+                  assert.ok(
+                    bar && toast && toast.y >= bar.y + bar.height,
+                    "save notice clears header actions",
+                  );
+                  await capture(page, name + "-saved");
+                }
+                await editProfile.click();
                 await page.waitForURL("**/profile-edit");
                 await page.getByLabel("직업", { exact: true }).waitFor();
               }
@@ -1151,6 +1203,7 @@ try {
             const cover = page.getByRole("region", { name: "도착한 소개" });
             assert.equal(await cover.locator(".intro-portrait").count(), 0);
             assert.ok(!(await cover.innerText()).includes(other.name));
+            await checkLetterAction(cover);
             await capture(page, name + "-letter");
             await cover.getByRole("button", { name: "새 소개 보기" }).click();
             const question = page.getByLabel("에피에게 물어볼 내용");
@@ -1245,6 +1298,7 @@ try {
                 .some((r) => /\/rpc\/open_intro(_letter)?$/.test(r.path)),
               false,
             );
+            await checkLetterAction(cover);
             await capture(page, name + "-letter");
             await cover.getByRole("button", { name: "새 소개 보기" }).click();
             if (width === 390) await page.locator(".epi-letter[data-flight=true]").waitFor();

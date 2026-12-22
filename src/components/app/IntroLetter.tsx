@@ -191,18 +191,22 @@ export function IntroLetter({
             <h2>{name ? name + "님, " : ""}새 소개가 왔어요.</h2>
             <p>{reason || "어떤 분인지, 함께 프로필을 읽어볼까요?"}</p>
             {queued && paid === null ? (
-              <Link className="epi-open pressable" to="/intro">
+              <Link className="epi-open app-primary-button pressable" to="/intro">
                 열람 조건 확인하기
               </Link>
             ) : queued && paid && tickets < 1 ? (
-              <Link to="/store" search={{ kind: "intro" }} className="epi-open pressable">
+              <Link
+                to="/store"
+                search={{ kind: "intro" }}
+                className="epi-open app-primary-button pressable"
+              >
                 소개 티켓 구매하기
               </Link>
             ) : (
               <button
                 type="button"
                 disabled={flight || busy}
-                className="epi-open pressable"
+                className="epi-open app-primary-button pressable"
                 onClick={() => (queued && paid ? setConfirm(true) : void open(false))}
               >
                 {flight || busy ? "소개를 열고 있어요…" : "새 소개 보기"}

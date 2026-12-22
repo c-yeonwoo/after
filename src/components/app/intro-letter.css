@@ -9,12 +9,8 @@
   position: relative;
   isolation: isolate;
   min-height: 100cqh;
-  --letter-blue: #2549d7;
   --letter-paper: #171716;
   --letter-cream: #fffaf2;
-}
-.dark .epi-letter {
-  --letter-blue: #a7baff;
 }
 .epi-seal {
   display: flex;
@@ -56,13 +52,12 @@
   gap: 0.45rem;
 }
 .epi-sign {
-  color: var(--letter-blue);
+  color: var(--foreground);
   font-weight: 620;
 }
 .epi-sign .assistant-mark {
   width: 23px;
   height: 23px;
-  filter: grayscale(1) brightness(0.65) sepia(1) hue-rotate(190deg) saturate(7);
 }
 .epi-note {
   text-align: center;
@@ -89,8 +84,8 @@
   width: 100%;
   margin-top: clamp(1rem, 5cqh, 2rem);
   min-height: 3.35rem;
-  color: #fff;
-  background: #2549d7;
+  color: var(--primary-foreground);
+  background-color: var(--primary);
   border-radius: 1.1rem;
   font-size: 1.03rem;
   font-weight: 620;
@@ -233,7 +228,7 @@
 }
 .app-screen:has(.epi-letter) .app-tab[aria-current="page"] {
   background: transparent;
-  color: var(--letter-active, var(--foreground));
+  color: var(--foreground);
 }
 .app-screen:has(.epi-letter) .app-tab[aria-current="page"] svg {
   fill: currentColor;
@@ -251,7 +246,7 @@
   outline: none;
 }
 .epi-result .intro-manager-note .text-muted-foreground {
-  color: #ffbd9c;
+  color: var(--brand-200);
 }
 .epi-result .home-profile-excerpt blockquote {
   font-size: 1rem;
