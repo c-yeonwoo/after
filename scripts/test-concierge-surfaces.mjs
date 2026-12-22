@@ -1229,6 +1229,8 @@ try {
             const waiting = page.getByRole("region", { name: "첫 소개 준비 소식" });
             await waiting.getByText("상대 찾는 중").waitFor();
             assert.equal(await waiting.locator("time").count(), fixture.gender === "male" ? 1 : 0);
+            if (fixture.gender === "female")
+              await waiting.getByText("다음 확인 시각은 아직 정해지지 않았어요.").waitFor();
             const note = page.locator(".epi-discovery");
             assert.match(
               await note.innerText(),
@@ -1238,6 +1240,26 @@ try {
             assert.ok(!(await page.locator("main").innerText()).includes(privateSentinel));
             await page.getByLabel("에피에게 질문하기").waitFor();
             await capture(page, name + "-waiting");
+            const headline = await page.locator(".home-greeting h1").innerText();
+            const before = await note.innerText();
+            const rpc = "**/rest/v1/rpc/home_state_v2";
+            await page.route(rpc, (route) =>
+              route.request().method() === "OPTIONS"
+                ? route.fallback()
+                : route.fulfill({
+                    status: 503,
+                    headers: { "access-control-allow-origin": "*" },
+                    json: { message: "QA temporary outage" },
+                  }),
+            );
+            await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+            const retry = page.getByRole("button", { name: "상태 다시 확인" });
+            await retry.waitFor();
+            assert.equal(await page.locator(".home-greeting h1").innerText(), headline);
+            assert.equal(await note.innerText(), before);
+            await page.unroute(rpc);
+            await retry.click();
+            await retry.waitFor({ state: "hidden" });
             await note.locator("summary").click();
             await note.getByText("첫 인사는 이렇게 건네보세요").waitFor();
             assert.equal(await note.getByRole("link").getAttribute("href"), "/profile");

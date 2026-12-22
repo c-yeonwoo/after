@@ -53,7 +53,11 @@ export function WaitingLetter({
             </span>
           </div>
         ) : (
-          <p>소개가 도착하면 알림함에서 확인할 수 있어요.</p>
+          <p>
+            {wait
+              ? "다음 확인 시각은 아직 정해지지 않았어요."
+              : "소개가 도착하면 알림함에서 확인할 수 있어요."}
+          </p>
         )}
         {wait?.reviewed_at && wait.review_step && (
           <div className="epi-reviewed">
