@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { mkdtemp, copyFile, readFile, rm } from "node:fs/promises";
+import { mkdtemp, copyFile, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -52,4 +52,36 @@ test("Capacitor can edit an iOS project with the patched Xcode parser", async (t
     "the source is linked to the app target, not just registered as a file",
   );
   assert.equal(await readFile(original, "utf8"), source, "the real iOS project is untouched");
+});
+
+// The CLI and simple-plist use different CommonJS imports. Exercise both
+// against a disposable copy so a dependency change cannot edit the app.
+test("Capacitor and Xcode preserve the app plist across a CLI edit", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "after-plist-compat-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const simple = createRequire(cliRequire.resolve("xcode"))("simple-plist");
+  const { addInfoPlistDebugIfNeeded } = cliRequire("./dist/util/spm.js");
+  const source = await readFile(new URL("../ios/App/App/Info.plist", import.meta.url), "utf8");
+  const original = simple.parse(source);
+  const input = { ...original };
+  delete input.CAPACITOR_DEBUG;
+  const file = join(directory, "Info.plist");
+  await writeFile(file, simple.stringify(input));
+  await addInfoPlistDebugIfNeeded({ ios: { nativeTargetDirAbs: directory } });
+  assert.deepEqual(simple.parse(await readFile(file, "utf8")), {
+    ...original,
+    CAPACITOR_DEBUG: "$(CAPACITOR_DEBUG)",
+  });
+});
+
+test("native-run reads a nested USB record as bytes without connecting a device", async () => {
+  const native = createRequire(cliRequire.resolve("native-run/package.json"));
+  const { UsbmuxProtocolReader } = native("./dist/ios/lib/protocol/usbmux.js");
+  const { UsbmuxdClient } = native("./dist/ios/lib/client/usbmuxd.js");
+  const plist = native("plist");
+  const expected = { Label: "애프터 & iOS", Version: 2, Enabled: true };
+  const payload = plist.build({ PairRecordData: Buffer.from(plist.build(expected)) });
+  const response = new UsbmuxProtocolReader(() => {}).parseBody(Buffer.from(payload));
+  const client = { protocolClient: { sendMessage: async () => response } };
+  assert.deepEqual(await UsbmuxdClient.prototype.readPairRecord.call(client, "fixture"), expected);
 });
