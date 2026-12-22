@@ -6,7 +6,8 @@
   "overrides": {
     "@capacitor/cli": {
       "xcode": "4.0.0",
-      "tar": "8.1.3"
+      "tar": "8.1.3",
+      "plist": "6.0.1"
     },
     "seroval": "1.6.11",
     "minimatch": "11.0.10",
@@ -142,6 +143,7 @@
     "lightningcss": "^1.33.0",
     "nitro": "3.0.260603-beta",
     "playwright": "^1.64.1",
+    "plist": "file:scripts/capacitor-plist",
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.72.1",
