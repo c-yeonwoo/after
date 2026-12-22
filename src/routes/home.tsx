@@ -1,3 +1,4 @@
+import { WaitingLetter } from "@/components/assistant/WaitingLetter";
 import { IntroLetter } from "@/components/app/IntroLetter";
 import { IntroCriteria } from "@/components/assistant/IntroCriteria";
 import { AFTER_LIKE_GUIDE } from "@/lib/brand";
@@ -9,7 +10,7 @@ import {
 import { IntroPreferencePrompt } from "@/components/assistant/IntroPreferencePrompt";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronDown, Clock, UserRound } from "lucide-react";
+import { ArrowRight, Check, Clock, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { beforeDateCue } from "@/lib/haruBeforeDate";
@@ -303,6 +304,13 @@ function HomePage() {
     primaryState === "waiting" &&
     !currentProfile?.paused_at;
   const owner = currentProfile ?? me;
+  const wait = serverState?.first_intro_wait;
+  const writing =
+    waitingForIntro &&
+    owner.role === "member" &&
+    !noShow &&
+    !followup &&
+    (!wait || wait.stage === "supply" || wait.stage === "curation");
   const letter =
     !meeting &&
     !noShow &&
@@ -319,7 +327,13 @@ function HomePage() {
       footer={<div id="assistant-home-composer" />}
     >
       <section
-        className={letter ? "home-greeting epi-greeting" : "home-greeting assistant-home-greeting"}
+        className={
+          letter
+            ? "home-greeting epi-greeting"
+            : writing
+              ? "home-greeting epi-waiting"
+              : "home-greeting assistant-home-greeting"
+        }
         aria-label="에피 안내"
         aria-busy={loading}
       >
@@ -327,7 +341,17 @@ function HomePage() {
           <AssistantMark />
           {BRAND.assistantName}
         </span>
-        <h1>{headline}</h1>
+        <h1>
+          {writing ? (
+            <>
+              {owner.name ? owner.name + "님, " : ""}반가워요.
+              <br />
+              {wait ? "첫" : "다음"} 소개를 준비하고 있어요.
+            </>
+          ) : (
+            headline
+          )}
+        </h1>
         {cue && primaryState === "meeting_confirmed" && (
           <p className="reading-body mt-2 text-foreground">{cue}</p>
         )}
@@ -352,7 +376,9 @@ function HomePage() {
               <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
             </Link>
           )}
-        {!loading && !loadError ? (
+        {writing && serverState ? (
+          <WaitingLetter owner={owner} wait={wait} asOf={serverState.as_of} now={now} />
+        ) : !loading && !loadError ? (
           <div className="home-progress">
             {!live.isError && !live.isPaused && primaryState === "waiting" ? (
               !holding &&
@@ -413,7 +439,7 @@ function HomePage() {
           reason={
             serverState?.intro_evidence?.source === "selection"
               ? null
-              : serverState?.viewer_intro_reason
+              : serverState?.viewer_intro_reason || serverState?.intro_evidence?.reason
           }
           refresh={() => live.refetch()}
         >
@@ -596,29 +622,7 @@ function HomePage() {
           key={owner.id + JSON.stringify(owner.profile_public_signals)}
           member={owner}
         />
-      ) : waitingForIntro && serverState?.first_intro_wait?.stage === "supply" ? (
-        <details className="group mt-4 rounded-surface bg-muted px-4">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium">
-            첫 인사, 어디서 시작할까요?
-            <ChevronDown
-              className="size-4 text-muted-foreground group-open:rotate-180"
-              aria-hidden="true"
-            />
-          </summary>
-          <div className="space-y-2 pb-4 text-sm leading-relaxed">
-            <p>
-              프로필에서 눈길이 간 장면 하나를 골라 보세요. 산책 이야기가 있었다면 이렇게 말을 꺼낼
-              수 있어요.
-            </p>
-            <p className="font-medium">
-              “저도 저녁에 걷는 걸 좋아해요. 요즘 자주 가는 산책길 있어요?”
-            </p>
-            <p className="text-muted-foreground">
-              내 얘기 한 줄에 상대가 편하게 답할 질문 하나면 충분해요.
-            </p>
-          </div>
-        </details>
-      ) : waitingForIntro && owner.role === "member" ? (
+      ) : waitingForIntro && wait?.stage !== "supply" && owner.role === "member" ? (
         <IntroCriteria owner={owner.id} />
       ) : null}
 
@@ -626,7 +630,7 @@ function HomePage() {
         <Link
           to="/settings"
           hash="meeting-areas"
-          className="pressable mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary-strong"
+          className="pressable inline-flex min-h-11 items-center justify-center gap-1 text-sm font-medium text-muted-foreground"
         >
           만날 수 있는 지역 더 고르기 <ArrowRight className="size-4" aria-hidden="true" />
         </Link>

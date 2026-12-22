@@ -743,8 +743,9 @@ try {
       "male-first-intro-wait",
     );
     await addStyle(m1, "좋은 사람과 진지한 연애");
-    await m1.page.getByText("첫 인사, 어디서 시작할까요?", { exact: true }).click();
-    await m1.page.getByText(/요즘 자주 가는 산책길 있어요/).waitFor();
+    await m1.page.getByText("오늘의 발견", { exact: true }).click();
+    await m1.page.getByText("첫 인사는 이렇게 건네보세요", { exact: true }).waitFor();
+    await m1.page.locator(".epi-opener a[href='/profile']").waitFor();
     // Advance only this fixture's reminder to exercise the overdue and cancellation states.
     sql(
       `update first_intro_checks set next_check_at=now()-interval '5 minutes' where member_id='${m1.id}'`,

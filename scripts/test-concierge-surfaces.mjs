@@ -187,9 +187,15 @@ const allFixtures = [
     path: "/signup?consent-preview=true",
     heading: "시작하기 전에, 확인해 주세요",
   },
+  ...["female", "male"].map((gender) => ({
+    name: "first-wait-" + gender,
+    path: "/home",
+    gender,
+    heading: /첫 소개를 준비하고 있어요/,
+  })),
   { name: "home-arrival", path: "/home", heading: "새 소개가 왔어요." },
   { name: "home-locked", path: "/home", heading: "새 소개가 왔어요.", gender: "male" },
-  { name: "home-history", path: "/home", heading: "아직 새 소개가 없어요.", consented: true },
+  { name: "home-history", path: "/home", heading: /다음 소개를 준비하고 있어요/, consented: true },
   { name: "home-liked", path: "/home", heading: "호감을 보냈어요.", consented: true },
   { name: "manager-consent", path: "/consent?manager=true", heading: "나의 AI 연애 비서, 에피" },
   { name: "meetings-pending", path: "/chats", heading: "함께할 약속" },
@@ -199,15 +205,15 @@ const allFixtures = [
   { name: "intro-ai-failure", path: "/intro", heading: "합성 도윤" },
   { name: "intro-ai-limit", path: "/intro", heading: "합성 도윤" },
   { name: "legacy-off", path: "/assistant", heading: "에피와 대화" },
-  { name: "home", path: "/home", heading: "아직 새 소개가 없어요." },
+  { name: "home", path: "/home", heading: /다음 소개를 준비하고 있어요/ },
   {
     name: "home-chat",
     path: "/home",
-    heading: "아직 새 소개가 없어요.",
+    heading: /다음 소개를 준비하고 있어요/,
     consented: true,
     gender: "male",
   },
-  { name: "legacy-story", path: "/home", heading: "아직 새 소개가 없어요." },
+  { name: "legacy-story", path: "/home", heading: /다음 소개를 준비하고 있어요/ },
   { name: "intro", path: "/intro", heading: "합성 도윤" },
   { name: "intro-pending", path: "/intro", heading: "합성 서연", gender: "male" },
   { name: "assistant-no-consent", path: "/assistant", heading: "에피와 대화" },
@@ -328,7 +334,7 @@ async function audit(page, name) {
 }
 
 async function verifyHome(page, width) {
-  await page.getByRole("heading", { level: 1, name: "아직 새 소개가 없어요." }).waitFor();
+  await page.getByRole("heading", { level: 1, name: /다음 소개를 준비하고 있어요/ }).waitFor();
   assert.equal(await page.locator(".home-greeting [data-assistant-symbol]").count(), 1);
   assert.equal(await page.getByText("에피에게만 보여요", { exact: true }).count(), 0);
   assert.equal(await page.getByRole("switch").count(), 0, "home has no introduction settings");
@@ -720,6 +726,21 @@ try {
           const profile = {
             ...member,
             ...profileSaved,
+            ...(current.name === "home-locked"
+              ? { name: "지훈" }
+              : current.name === "home-arrival"
+                ? { name: "수진" }
+                : {}),
+            ...(current.name.startsWith("first-wait-")
+              ? {
+                  name: current.gender === "male" ? "지훈" : "수진",
+                  profile_story: story(
+                    current.gender === "male"
+                      ? "책방에서 친구가 좋아할 책을 보면 제목을 찍어 보내줘요."
+                      : "주말 아침엔 강을 따라 한 시간쯤 걸어요.",
+                  ),
+                }
+              : {}),
             id: switchedOwner ? otherId : id,
             gender: current.gender ?? member.gender,
             onboarding_step: current.stage && !current.complete ? 4 : 7,
@@ -803,6 +824,15 @@ try {
             return fulfill({
               schema_version: 2,
               as_of: now,
+              first_intro_wait: current.name.startsWith("first-wait-")
+                ? {
+                    stage: "supply",
+                    next_check_at:
+                      current.gender === "male"
+                        ? new Date(Date.now() + 3600000).toISOString()
+                        : null,
+                  }
+                : null,
               primary_state:
                 current.name === "home-locked" && !openedLetter
                   ? "intro_delivered"
@@ -1194,6 +1224,39 @@ try {
                 await page.getByLabel("직업", { exact: true }).waitFor();
               }
             }
+          }
+          if (fixture.name.startsWith("first-wait-")) {
+            const waiting = page.getByRole("region", { name: "첫 소개 준비 소식" });
+            await waiting.getByText("상대 찾는 중").waitFor();
+            assert.equal(await waiting.locator("time").count(), fixture.gender === "male" ? 1 : 0);
+            const note = page.locator(".epi-discovery");
+            assert.match(
+              await note.innerText(),
+              fixture.gender === "male" ? /다정함/ : /같이 걸으며/,
+            );
+            assert.equal(await page.locator(".intro-portrait,.epi-open").count(), 0);
+            assert.ok(!(await page.locator("main").innerText()).includes(privateSentinel));
+            await page.getByLabel("에피에게 질문하기").waitFor();
+            await capture(page, name + "-waiting");
+            await note.locator("summary").click();
+            await note.getByText("첫 인사는 이렇게 건네보세요").waitFor();
+            assert.equal(await note.getByRole("link").getAttribute("href"), "/profile");
+            await note.locator("summary").click();
+            if (width === 320) {
+              await page.setViewportSize({ width: 320, height: 568 });
+              const field = await page.getByLabel("에피에게 물어볼 내용").boundingBox();
+              assert.ok(field && field.y + field.height <= 568);
+              await note.locator("summary").click();
+              await note.getByRole("link").scrollIntoViewIfNeeded();
+              await capture(page, name + "-short");
+              await note.locator("summary").click();
+              await page.setViewportSize({ width, height: 844 });
+            }
+            assert.ok(
+              !summary.backendRequests
+                .slice(backendStart)
+                .some((r) => r.path.startsWith("/functions/v1/")),
+            );
           }
           if (fixture.name === "home-arrival") {
             await page.locator(".epi-letter").waitFor();

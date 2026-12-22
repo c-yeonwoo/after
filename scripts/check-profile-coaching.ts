@@ -1,3 +1,4 @@
+import { epiDiscovery } from "../src/lib/epiDiscovery";
 import assert from "node:assert/strict";
 import {
   consistencyPrompts,
@@ -399,3 +400,62 @@ assert.equal(
   closer.question,
 );
 console.log("Haru episode selection, opt-out, context, length and public scope passed");
+
+// Waiting home reads only a validated public story or explicitly shared choices.
+function checkEpiDiscovery() {
+  const first = "퇴근 후엔 동네 책방에서 쉬어요.";
+  const second = "주말엔 친구와 강변을 따라 걸어요.";
+  const profile = {
+    profile_story: {
+      ...storyFromAnswers({ daily_life: first, conversation: second }),
+      publishedRevision: 1,
+      headline: "저녁의 책방",
+      summary: first,
+    },
+    profile_public_signals: {},
+    private_notes: "운동하고 선물해요",
+    profile_preferences: { first_date: ["함께 걷기"] },
+  };
+  const before = "2026-12-22T14:59:59Z";
+  const after = "2026-12-22T15:00:00Z";
+  const today = epiDiscovery(profile, before)!;
+  assert.ok([first, second].includes(today.detail));
+  assert.deepEqual(today, epiDiscovery(profile, "2026-12-22T04:15:00Z"));
+  assert.notEqual(today.detail, epiDiscovery(profile, after)?.detail);
+  assert.equal(epiDiscovery({ ...profile, profile_story: null }, before), null);
+  assert.equal(
+    epiDiscovery(
+      {
+        ...profile,
+        profile_story: null,
+        profile_public_signals: { contact: ["틈틈이 짧게"], topics: ["임의 입력"] },
+      },
+      before,
+    ),
+    null,
+  );
+  assert.match(
+    epiDiscovery(
+      { ...profile, profile_story: null, profile_public_signals: { first_date: ["함께 걷기"] } },
+      before,
+    )!.opener,
+    /걷|걸/,
+  );
+  const withText = (text: string) =>
+    epiDiscovery(
+      {
+        ...profile,
+        profile_story: {
+          ...profile.profile_story,
+          ...storyFromAnswers({ daily_life: text }),
+          headline: "저녁의 책방",
+          summary: first,
+        },
+      },
+      before,
+    );
+  assert.doesNotMatch(withText("산책은 별로 좋아하지 않아요.")!.insight, /같이 걸/);
+  assert.equal(withText("개인 주소 qa@example.org 입니다"), null);
+  assert.equal(withText(first.repeat(6))?.detail, first.repeat(6));
+}
+checkEpiDiscovery();
