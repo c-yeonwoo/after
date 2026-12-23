@@ -175,7 +175,6 @@ function SettingsPage() {
               try {
                 await setPaused(!next);
                 await refresh();
-                toast.success(next ? "다시 소개를 받습니다." : "새 소개를 멈췄습니다.");
               } catch (err) {
                 toast.error(err instanceof Error ? err.message : "설정을 바꾸지 못했습니다.");
               } finally {
@@ -471,6 +470,7 @@ function PreferenceToggle({
         </span>
         <span
           id={`${id}-help`}
+          aria-live="polite"
           className="mt-1 block text-xs leading-relaxed text-muted-foreground"
         >
           {description}
