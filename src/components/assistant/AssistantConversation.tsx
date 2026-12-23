@@ -523,6 +523,7 @@ export function AssistantConversation({
                 size="icon"
                 type="submit"
                 aria-label="상담 보내기"
+                aria-busy={busy || commands.busy || data.turns.some((t) => t.state === "pending")}
                 disabled={
                   !input.trim() ||
                   busy ||

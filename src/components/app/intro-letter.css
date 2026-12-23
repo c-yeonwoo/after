@@ -16,11 +16,11 @@
   display: flex;
   flex-direction: column;
   min-height: 100cqh;
-  padding: 0 5.6cqw 1rem;
+  padding: 0 var(--page-inset) 1rem;
 }
 .epi-art-space {
   flex: 1 0 110px;
-  margin-inline: -5.6cqw;
+  margin-inline: calc(-1 * var(--page-inset));
   position: relative;
   container-type: size;
 }
@@ -72,9 +72,9 @@
 }
 .epi-welcome h2,
 .epi-waiting h1 {
-  font-size: clamp(1.25rem, 6.55vw, 1.625rem);
+  font-size: clamp(1.375rem, 6.55vw, 1.625rem);
   font-weight: 650;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.028em;
   line-height: 1.32;
   margin: 0.5rem 0 0;
   word-break: keep-all;
@@ -103,9 +103,9 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
   text-align: left;
-  font-size: clamp(0.9rem, 4.1vw, 1rem);
+  font-size: 1rem;
   line-height: 1.55;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.012em;
 }
 .epi-reason-label {
   display: flex;
@@ -113,7 +113,7 @@
   gap: 0.4rem;
   color: var(--primary-strong);
   font-weight: 650;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   margin-bottom: 0.45rem;
 }
 .epi-reason-label svg:first-child {
@@ -127,7 +127,7 @@
   text-wrap: pretty;
 }
 .epi-desk {
-  margin: 0.5rem -1.25rem 0.3rem;
+  margin: 0.5rem calc(-1 * var(--page-inset)) 0.5rem;
   display: grid;
   place-items: center;
 }
@@ -147,7 +147,7 @@
   z-index: 4;
 }
 .epi-track {
-  font-size: 0.84rem;
+  font-size: 0.875rem;
   text-align: center;
   line-height: 1.5;
   color: var(--muted-foreground);
@@ -190,21 +190,26 @@
 }
 .epi-reviewed {
   margin-top: 0.5rem;
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
 }
 .epi-reviewed p {
   color: var(--foreground);
 }
 .epi-discovery {
-  margin-top: 1.15rem;
-  background: color-mix(in srgb, var(--brand-300) 10%, var(--background));
-  border-radius: 1.2rem;
+  margin-top: 1rem;
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--brand-300) 7%, var(--card)),
+    var(--card) 72%
+  );
+  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-surface);
 }
 .epi-discovery summary,
 .epi-invite {
   display: block;
   list-style: none;
-  padding: 1rem 1.15rem;
+  padding: 1rem;
   cursor: pointer;
 }
 .epi-discovery summary::-webkit-details-marker {
@@ -237,10 +242,10 @@
   overflow: hidden;
 }
 .epi-opener {
-  padding: 0 1.15rem 0.45rem;
+  padding: 0 1rem 0.5rem;
 }
 .epi-opener p:first-child {
-  font-size: 0.84rem;
+  font-size: 0.875rem;
   color: var(--muted-foreground);
   margin-bottom: 0.2rem;
 }
@@ -250,7 +255,7 @@
   align-items: center;
   min-height: 44px;
   color: var(--primary-strong);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 .app-screen:has(.epi-waiting) > header .app-header-action {
@@ -272,27 +277,30 @@
     margin-top: 0.7rem;
   }
   .epi-discovery summary {
-    padding: 0.75rem 0.95rem;
+    padding: 0.75rem 1rem;
   }
 }
 .epi-open {
   position: relative;
+  padding: 8px 2.5rem;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   width: 100%;
   margin-top: clamp(0.85rem, 3.5cqh, 1.4rem);
   min-height: 3.35rem;
   color: var(--primary-foreground);
   background-color: var(--primary);
   border-radius: 1.1rem;
-  font-size: 1.03rem;
+  font-size: 1rem;
   font-weight: 620;
 }
 .epi-open svg {
   position: absolute;
-  right: 1.25rem;
+  right: 1rem;
 }
 .epi-fees {
   margin-top: 0.35rem;
-  font-size: 0.79rem;
+  font-size: 0.8125rem;
   flex-wrap: wrap;
   gap: 0 0.7rem;
   color: var(--muted-foreground);
@@ -377,7 +385,7 @@
   border-radius: 1.1rem;
 }
 .epi-letter + .assistant-dock {
-  padding: 0 1.25rem 1rem;
+  padding: 0 var(--page-inset) 1rem;
 }
 .epi-letter + .assistant-dock:empty {
   display: none;
@@ -388,11 +396,11 @@
     padding-bottom: 0.45rem;
   }
   .epi-welcome h2 {
-    font-size: 1.2rem;
+    font-size: 1.25rem;
     margin: 0.3rem 0 0;
   }
   .epi-note p {
-    font-size: 0.916rem;
+    font-size: 0.9375rem;
   }
   .epi-open {
     margin-top: 0.7rem;
@@ -413,7 +421,7 @@
   }
 }
 .epi-greeting {
-  padding: 0 1.25rem;
+  padding: 0 var(--page-inset);
 }
 .epi-greeting > :is(.home-manager-signature, h1, .home-progress) {
   position: absolute;
@@ -475,7 +483,7 @@
 .app-screen:has(.epi-letter[data-open="true"]):not(:has(.epi-greeting a))
   > header:has(+ main .epi-letter[data-flight="true"]) {
   opacity: 0;
-  animation: epi-arrive 205ms 475ms ease-out forwards;
+  animation: epi-arrive 150ms 330ms ease-out forwards;
 }
 @keyframes epi-arrive {
   to {
@@ -486,7 +494,7 @@
   border: 0;
 }
 .epi-letter + .assistant-dock:not(:empty) {
-  padding-top: 0.9rem;
+  padding-top: 0.9375rem;
 }
 .app-screen:has(.epi-letter[data-open="true"]) > :is(.app-tab-bar, .app-footer) {
   --foreground: #fffaf2;
@@ -505,5 +513,89 @@
     > header:has(+ main .epi-letter[data-flight="true"]) {
     animation: none;
     opacity: 1;
+  }
+}
+
+.epi-track li {
+  gap: 4px;
+}
+.epi-track li + li::before {
+  width: clamp(8px, 4vw, 20px);
+}
+.epi-track [aria-current]::before {
+  background: linear-gradient(90deg, var(--border), var(--brand-signature));
+}
+.epi-discovery .epi-reason-label {
+  margin-bottom: 0.5rem;
+}
+.epi-discovery summary:focus-visible {
+  outline: 2px solid var(--ring);
+  border-radius: inherit;
+}
+.epi-opener > p + p {
+  margin-top: 0.25rem;
+  font-weight: 550;
+}
+.epi-letter[data-flight="true"] button.epi-open {
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .epi-discovery .epi-reason-label svg:last-child {
+    transition: transform 240ms var(--spring-settle);
+  }
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    .epi-discovery::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      opacity: 0;
+      transition:
+        block-size 260ms var(--spring-settle),
+        opacity 160ms var(--ease-out),
+        content-visibility 260ms allow-discrete;
+    }
+    .epi-discovery[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
+}
+.epi-track {
+  container: progress / inline-size;
+}
+@container progress (max-width: 15em) {
+  .epi-track ol {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .epi-track li + li::before {
+    display: none;
+  }
+}
+@supports not (interpolate-size: allow-keywords) {
+  @media (prefers-reduced-motion: no-preference) {
+    .epi-discovery[open] .epi-opener {
+      animation: epi-disclose 165ms var(--ease-out) backwards;
+    }
+    @keyframes epi-disclose {
+      from {
+        opacity: 0;
+        transform: translateY(-4px);
+      }
+    }
+  }
+}
+/* No links between stages when large text breaks the row. */
+@media (max-width: 23em) {
+  .epi-track ol {
+    gap: 4px 10px;
+  }
+  .epi-track li + li::before {
+    display: none;
+  }
+  .epi-track [aria-current] {
+    text-decoration: underline;
+    text-decoration-color: var(--brand-signature);
+    text-underline-offset: 3px;
   }
 }

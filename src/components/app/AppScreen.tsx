@@ -127,16 +127,14 @@ export function AppScreen({
         className="z-20 shrink-0 pb-3"
         style={{
           paddingTop: "var(--safe-top)",
-          paddingLeft: "max(env(safe-area-inset-left, 0px), 1.25rem)",
-          paddingRight: "max(env(safe-area-inset-right, 0px), 1.25rem)",
         }}
       >
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="app-header-row flex min-w-0 items-center gap-2">
           {back ? (
             <Link
               to={back}
               aria-label="뒤로"
-              className="pressable -ml-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="app-back pressable -ml-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               <ArrowLeft className="size-5" aria-hidden="true" />
             </Link>
@@ -148,7 +146,7 @@ export function AppScreen({
           ) : (
             <Logo size="sm" className="min-w-0 flex-1 shrink" />
           )}
-          <div className="ml-auto flex shrink-0 items-center gap-1">
+          <div className="app-utilities ml-auto flex shrink-0 items-center gap-1">
             {action}
             {utilityRoot ? (
               <>
@@ -171,12 +169,12 @@ export function AppScreen({
         tabIndex={fill ? undefined : 0}
         className={cn(
           /*
-            좌우 20px. 예전에는 24px 이었는데, 프레임이 430px 로 고정된 앱에서
+            좌우 16~20px. 예전에는 24px 이었는데, 프레임이 430px 로 고정된 앱에서
             48px 을 여백으로 쓰면 카드 안의 글줄이 눈에 띄게 짧아진다. 화면이
             비어 보이는 원인이 세로 쪽이라 좌우를 크게 줄이지는 않고 한 단계만
             좁힌다. 헤더·푸터도 같은 값을 써야 세로선이 맞는다.
           */
-          "mx-auto w-full min-h-0 flex-1 px-5 pt-1",
+          "mx-auto w-full min-h-0 flex-1 pt-1",
           // 스크롤하는 유일한 지점. overscroll-contain 은 본문 끝에서 더 당겼을 때
           // 스크롤이 문서로 새어 나가는 것을 막는다.
           fill
@@ -193,12 +191,9 @@ export function AppScreen({
 
       {footer ? (
         <div
-          className="app-footer z-30 shrink-0 bg-card px-5 pt-3"
-          /*
-            탭바와의 간격. 0.75rem 이면 실측 12.3pt 라 대화 화면 입력창(15.3pt)
-            보다 좁았다 — 티켓을 쓰는 자리라 더 후하게 둔다.
-          */
-          style={{ paddingBottom: hideTabs ? "calc(var(--safe-bottom) + 0.5rem)" : "1rem" }}
+          className="app-footer z-30 shrink-0 bg-card pt-3"
+          /* The tab rail adds 10px above its first hit area. */
+          style={{ paddingBottom: hideTabs ? "calc(var(--safe-bottom) + 0.5rem)" : "0.5rem" }}
         >
           {footer}
         </div>
@@ -206,11 +201,11 @@ export function AppScreen({
 
       {hideTabs ? null : (
         <nav
-          className="app-tab-bar z-30 shrink-0 bg-card"
+          className="app-tab-bar z-30 shrink-0"
           style={{ paddingBottom: "var(--safe-bottom)" }}
           aria-label="주요 메뉴"
         >
-          <ul className="app-tab-segments mx-auto flex items-stretch gap-2">
+          <ul className="app-tab-segments mx-auto flex items-stretch">
             {TABS.map((t) => {
               const introActive =
                 ["/intro", "/chats", "/requests", "/schedule", "/ticket"].includes(pathname) ||
@@ -224,14 +219,14 @@ export function AppScreen({
                     to={t.to}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "app-tab pressable flex min-h-12 items-center justify-center gap-2 text-sm font-medium",
+                      "app-tab pressable flex items-center justify-center",
                       "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                       active ? "text-foreground" : "text-muted-foreground",
                     )}
                   >
                     <span
                       className={cn(
-                        "app-tab-icon flex size-6 items-center justify-center",
+                        "app-tab-icon flex size-6 shrink-0 items-center justify-center",
                         active && "text-primary-strong",
                       )}
                     >

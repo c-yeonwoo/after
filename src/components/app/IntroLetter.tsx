@@ -37,6 +37,7 @@ export function IntroLetter({
   const cache = useQueryClient();
   const root = useRef<HTMLElement>(null);
   const sending = useRef(false);
+  const finishFlight = useRef<(() => void) | null>(null);
   const focusAfterOpen = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -134,13 +135,24 @@ export function IntroLetter({
     const error = (e: Event) => {
       if (e.target instanceof HTMLImageElement && e.target.closest(".intro-portrait")) finish();
     };
+    finishFlight.current = finish;
+    const interrupt = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest(".epi-open")) return;
+      finish();
+    };
+    host.addEventListener("pointerdown", interrupt);
+    host.addEventListener("wheel", interrupt, { passive: true });
     host.addEventListener("load", run, true);
     host.addEventListener("error", error, true);
     motion.addEventListener("change", finish);
     window.addEventListener("resize", finish);
     const timer = window.setTimeout(finish, 4000);
-    run();
+    if (motion.matches) finish();
+    else run();
     return () => {
+      finishFlight.current = null;
+      host.removeEventListener("pointerdown", interrupt);
+      host.removeEventListener("wheel", interrupt);
       stop();
       clearTimeout(timer);
       window.removeEventListener("resize", finish);
@@ -203,12 +215,17 @@ export function IntroLetter({
             ) : (
               <button
                 type="button"
-                disabled={flight || busy}
+                disabled={busy && !flight}
+                aria-busy={busy && !flight}
                 className="epi-open app-primary-button pressable"
-                onClick={() => (queued && paid ? setConfirm(true) : void open(false))}
+                onClick={() => {
+                  if (flight) finishFlight.current?.();
+                  else if (queued && paid) setConfirm(true);
+                  else void open(false);
+                }}
               >
-                {flight || busy ? "소개를 열고 있어요…" : "새 소개 보기"}
-                <ArrowRight size={19} aria-hidden="true" />
+                {flight ? "바로 보기" : busy ? "소개를 열고 있어요…" : "새 소개 보기"}
+                {(!busy || flight) && <ArrowRight size={19} aria-hidden="true" />}
               </button>
             )}
             {queued && (
@@ -265,7 +282,13 @@ function animateLetter(host: HTMLElement) {
     duration: number,
     delay = 0,
     easing = "cubic-bezier(.2,.78,.26,1)",
-  ) => node(selector).animate(keys, { duration, delay, easing, fill: "both" });
+  ) =>
+    node(selector).animate(keys, {
+      duration: duration * 0.76,
+      delay: delay * 0.76,
+      easing,
+      fill: "both",
+    });
   const drop = [
     { transform: "none", opacity: 1, offset: 0 },
     {

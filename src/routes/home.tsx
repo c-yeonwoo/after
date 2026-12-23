@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { beforeDateCue } from "@/lib/haruBeforeDate";
 import { MeetingSummary } from "@/components/app/MeetingSummary";
 import { MIN_PHOTOS } from "@/components/onboarding/basics";
+import { ScreenSkeleton } from "@/components/app/ScreenSkeleton";
 import { AppScreen } from "@/components/app/AppScreen";
 import { Button } from "@/components/ui/button";
 import { GuideNote } from "@/components/app/GuideNote";
@@ -290,7 +291,7 @@ function HomePage() {
   if (!ready || !me) {
     return (
       <AppScreen>
-        <p className="mt-16 text-center text-sm text-muted-foreground">불러오는 중입니다…</p>
+        <ScreenSkeleton />
       </AppScreen>
     );
   }
@@ -464,9 +465,7 @@ function HomePage() {
       ) : hasPriorityContent ? (
         <div className="mt-5">
           {loading ? (
-            <div className="rounded-surface border border-border bg-card px-6 py-10 text-center">
-              <p className="text-sm text-muted-foreground">불러오는 중입니다…</p>
-            </div>
+            <ScreenSkeleton />
           ) : loadError ? (
             <div role="alert" className="rounded-surface border border-border bg-card p-6">
               <p className="text-sm text-muted-foreground">현재 진행 상태를 불러오지 못했습니다.</p>

@@ -59,7 +59,7 @@ export function SafetyMenu({
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label="더보기"
-          className="-mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="pressable inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <MoreHorizontal className="size-5" aria-hidden="true" />
         </DropdownMenuTrigger>

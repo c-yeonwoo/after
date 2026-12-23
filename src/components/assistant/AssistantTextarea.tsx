@@ -19,15 +19,23 @@ export function AssistantTextarea({
   useLayoutEffect(() => {
     const field = inputRef.current;
     if (!field) return;
-    let width = field.getBoundingClientRect().width;
-    const observer = new ResizeObserver(() => {
-      const nextWidth = field.getBoundingClientRect().width;
-      if (width === nextWidth) return;
-      width = nextWidth;
-      fitContent(field);
+    // Text scaling changes padding and line metrics even when the outer
+    // width stays fixed. Avoid resizing inside WebKit's observer delivery.
+    let previous = "";
+    let frame = 0;
+    const observer = new ResizeObserver(([entry]) => {
+      const style = getComputedStyle(field);
+      const metrics = [entry.contentRect.width, style.fontSize, style.lineHeight].join("/");
+      if (metrics === previous) return;
+      previous = metrics;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => fitContent(field));
     });
     observer.observe(field);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [inputRef]);
 
   return <textarea {...props} ref={inputRef} rows={1} />;
