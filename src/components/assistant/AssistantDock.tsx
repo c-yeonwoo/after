@@ -265,6 +265,7 @@ function LegacyAssistantDock({
             type="submit"
             disabled={!input.trim() || awaitingCapabilities || commands.busy}
             aria-label="에피에게 질문하기"
+            aria-busy={commands.busy}
             className="app-primary-button pressable flex size-11 shrink-0 items-center justify-center rounded-control bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:bg-muted disabled:text-muted-foreground"
           >
             <ArrowUp className="size-5" />

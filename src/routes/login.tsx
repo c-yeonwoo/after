@@ -366,6 +366,7 @@ function LoginPage() {
             <Button
               className="w-full"
               size="lg"
+              aria-busy={busy}
               disabled={
                 (!emailValid && !(allowPhone && loginPhone(email))) ||
                 password.length < PASSWORD_MIN_LENGTH ||
@@ -393,6 +394,7 @@ function LoginPage() {
             <Button
               className="w-full"
               size="lg"
+              aria-busy={busy}
               disabled={code.length < OTP_MIN_LENGTH || busy}
               onClick={async () => {
                 setError(null);
@@ -412,6 +414,7 @@ function LoginPage() {
             <Button
               className="w-full"
               size="lg"
+              aria-busy={busy}
               disabled={!emailValid || busy}
               onClick={async () => {
                 setError(null);

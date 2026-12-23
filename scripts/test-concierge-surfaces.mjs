@@ -314,6 +314,30 @@ async function capture(page, name) {
   summary.screenshots.push(path);
 }
 
+async function checkLargeType(page, name) {
+  // Simulate browser text enlargement without enlarging the device viewport.
+  const style = await page.addStyleTag({ content: "html:root { font-size: 200% !important }" });
+  try {
+    await page.evaluate(() => document.fonts.ready);
+    const clipping = await page.evaluate(() => {
+      const selected = document.querySelectorAll(
+        ".app-screen > header, main, .app-footer, .app-tab, .intro-decisions button, .epi-open, .epi-discovery, .profile-facts",
+      );
+      return [...selected]
+        .filter(
+          (el) =>
+            el.scrollWidth > el.clientWidth + 2 ||
+            (el.matches(".app-tab,.intro-decisions button,.epi-open") && el.offsetHeight < 44),
+        )
+        .map((el) => [el.className, el.clientWidth, el.scrollWidth]);
+    });
+    await capture(page, name + "-large");
+    assert.deepEqual(clipping, [], "controls and text fit at 200%: " + JSON.stringify(clipping));
+  } finally {
+    await style.evaluate((node) => node.remove());
+  }
+}
+
 async function audit(page, name) {
   await page.evaluate(() => document.fonts.ready);
   assert.equal(
@@ -657,6 +681,8 @@ try {
       });
       let current = fixtures[0];
       let openedLetter = false;
+      let affinityState = "idle";
+      let releaseNext;
       let switchedOwner = false;
       let releaseConsent;
       let currentDraft = null;
@@ -708,6 +734,23 @@ try {
           });
         if (backend) {
           summary.backendRequests.push({ fixture: current.name, path, method: request.method() });
+          if (
+            current.name === "intro" &&
+            path.endsWith("/rest/v1/affinities") &&
+            request.method() === "POST"
+          ) {
+            if (affinityState === "idle") {
+              affinityState = "failed";
+              return route.fulfill({ status: 503, headers: cors, json: { code: "QA_OUTAGE" } });
+            }
+            affinityState = "saved";
+            return fulfill(null);
+          }
+          if (affinityState === "saved" && path.endsWith("/rpc/home_state_v2")) {
+            await new Promise((resolve) => {
+              releaseNext = resolve;
+            });
+          }
           if (
             current.name === "signup-consent" &&
             path.endsWith("/rpc/begin_signup_with_manager")
@@ -1047,6 +1090,8 @@ try {
       for (const fixture of fixtures) {
         current = fixture;
         openedLetter = false;
+        affinityState = "idle";
+        releaseNext = undefined;
         onboardingDraft = null;
         switchedOwner = false;
         releaseConsent = undefined;
@@ -1290,6 +1335,7 @@ try {
             assert.ok(!(await cover.innerText()).includes(other.name));
             await checkLetterAction(cover);
             await capture(page, name + "-letter");
+            if (width === 320) await checkLargeType(page, name + "-sealed");
             await cover.getByRole("button", { name: "새 소개 보기" }).click();
             const question = page.getByLabel("에피에게 물어볼 내용");
             if (width === 390) {
@@ -1385,8 +1431,14 @@ try {
             );
             await checkLetterAction(cover);
             await capture(page, name + "-letter");
+            if (width === 320) await checkLargeType(page, name + "-sealed");
             await cover.getByRole("button", { name: "새 소개 보기" }).click();
-            if (width === 390) await page.locator(".epi-letter[data-flight=true]").waitFor();
+            if (width === 390) {
+              await page.locator(".epi-letter[data-flight=true]").waitFor();
+              await cover
+                .getByRole("button", { name: "바로 보기" })
+                .evaluate((button) => button.click());
+            }
             await page.locator(".epi-letter[data-open=true][data-flight=false]").waitFor();
             await cover.getByRole("heading", { name: /합성 서연/ }).waitFor();
             await cover.getByRole("link", { name: "프로필 이어보기" }).waitFor();
@@ -1845,6 +1897,20 @@ try {
           await page.locator("main").evaluate((element) => element.scrollTo({ top: 0 }));
           await capture(page, fixture.name === "home" ? `${name}-status` : name);
           await audit(page, name);
+          if (
+            width === 320 &&
+            [
+              "first-wait-female",
+              "first-wait-male",
+              "intro",
+              "profile",
+              "home-arrival",
+              "home-locked",
+              "assistant-chat",
+              "meetings-scheduling",
+            ].includes(fixture.name)
+          )
+            await checkLargeType(page, name);
           if (["intro", "profile", "draft"].includes(fixture.name)) {
             const target =
               fixture.name === "draft"
@@ -1854,6 +1920,43 @@ try {
                   : page.locator("aside");
             await target.scrollIntoViewIfNeeded();
             await capture(page, `${name}-reading`);
+          }
+          if (fixture.name === "intro") {
+            await page
+              .locator("main")
+              .evaluate((el) => el.scrollTo({ top: 0, behavior: "instant" }));
+            const like = page.getByRole("button", { name: "좋아요", exact: true });
+            await like.click();
+            await page
+              .getByText("좋아요를 저장하지 못했어요. 다시 눌러주세요.", { exact: true })
+              .waitFor();
+            assert.equal(await page.locator(".affinity-sent").count(), 0);
+            await like.click();
+            await page.getByText("좋아요를 남겼어요.", { exact: true }).waitFor();
+            assert.equal(await like.isDisabled(), true);
+            assert.equal(await like.getAttribute("aria-busy"), "true");
+            if (width === 390) {
+              await page.locator(".affinity-sent").waitFor({ state: "attached" });
+              await page.locator(".affinity-sent").evaluate((node) => {
+                for (const animation of node.getAnimations()) {
+                  animation.pause();
+                  animation.currentTime = 165;
+                }
+              });
+              await capture(page, name + "-liked");
+            } else {
+              assert.equal(await page.locator(".affinity-sent").count(), 0);
+            }
+            assert.equal(
+              summary.backendRequests
+                .slice(backendStart)
+                .filter((r) => r.path.endsWith("/rest/v1/affinities")).length,
+              2,
+            );
+            affinityState = "done";
+            releaseNext?.();
+            await page.locator(".affinity-sent").waitFor({ state: "detached" });
+            await page.locator(".intro-primary-button:enabled").waitFor();
           }
           if (preparesProfile) {
             // Wait for the debounced POST and its acknowledgement before navigating away.
@@ -1872,6 +1975,7 @@ try {
           summary.results.push({ name, status: "failed", error: String(error) });
           console.error(`FAIL ${name}: ${error.message}`);
         } finally {
+          releaseNext?.();
           releaseConsent?.();
         }
       }

@@ -199,7 +199,7 @@ function ProfileEditor({ member }: { member: Profile }) {
         hideTabs
         keyboardAware
         footer={
-          <div className="space-y-2 px-5 pb-2 pt-3">
+          <div className="space-y-2 pb-2">
             {error ? (
               <p role="alert" className="text-sm leading-relaxed text-destructive">
                 {error}
@@ -222,6 +222,7 @@ function ProfileEditor({ member }: { member: Profile }) {
               <Button
                 className="flex-[2]"
                 size="lg"
+                aria-busy={saving || uploading}
                 disabled={!canSave}
                 onClick={() => {
                   if (hasDraft && !draftReplacementApproved.current) setConfirmDraft(true);

@@ -5,8 +5,10 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, MessageCircle, Ticket, X } from "lucide-react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 
+import { ScreenSkeleton } from "@/components/app/ScreenSkeleton";
 import { AppScreen } from "@/components/app/AppScreen";
 import { LiveRefreshNotice } from "@/components/app/LiveRefreshNotice";
 import { SafetyMenu } from "@/components/app/SafetyMenu";
@@ -75,6 +77,7 @@ function IntroPage() {
   const sending = useRef(false);
   const passButton = useRef<HTMLButtonElement>(null);
 
+  const [likedTile, setLikedTile] = useState<HTMLElement | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadedAccount, setLoadedAccount] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -108,11 +111,13 @@ function IntroPage() {
   const [evidence, setEvidence] = useState<IntroEvidence | null>(null);
   const [priority, setPriority] = useState<IntroPriority | null>(null);
 
-  async function load() {
+  async function load(keepLikedProfile = false) {
     if (!me) return;
     const current = ++generation.current;
     setLoadedAccount(me.id);
-    setLoading(true);
+    // Keep the confirmed profile in place only while the next result is in flight.
+    // Its actions stay disabled. Do not delay the new result for decoration.
+    if (!keepLikedProfile) setLoading(true);
     setLoadError(false);
     try {
       const h = await homeStateV2();
@@ -197,6 +202,7 @@ function IntroPage() {
     accountEpoch.current += 1;
     generation.current += 1;
     setPassTarget(null);
+    setLikedTile(null);
     sending.current = false;
     setBusy(false);
     if (!ready || !me) return;
@@ -212,7 +218,7 @@ function IntroPage() {
   if (!ready || !me || loadedAccount !== me.id || loading) {
     return (
       <AppScreen title="이번 소개">
-        <p className="mt-16 text-center text-sm text-muted-foreground">불러오는 중입니다…</p>
+        <ScreenSkeleton profile />
       </AppScreen>
     );
   }
@@ -275,6 +281,7 @@ function IntroPage() {
               <Button
                 size="lg"
                 className="intro-primary-button w-full"
+                aria-busy={busy}
                 disabled={busy}
                 onClick={async () => {
                   if (sending.current || !me) return;
@@ -351,7 +358,7 @@ function IntroPage() {
   const actions = maleHasRequest ? null : (
     <div className="flex flex-col gap-2">
       {/* 그리드로 반씩 나눈다 — flex-1 은 글자 폭에 밀려 오른쪽 버튼이 카드 밖으로 8px 나갔다. */}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="intro-decisions grid grid-cols-2 gap-2">
         <Button
           ref={passButton}
           variant="ghost"
@@ -401,6 +408,7 @@ function IntroPage() {
           <Button
             size="lg"
             className="intro-primary-button w-full min-w-0"
+            aria-busy={busy && !passTarget}
             disabled={busy}
             onClick={async () => {
               if (sending.current) return;
@@ -412,12 +420,31 @@ function IntroPage() {
                 await submitAffinity(candidate.id!, "like", me?.id);
                 if (current !== generation.current) return;
                 queryClient.removeQueries({ queryKey: ["member-home", me?.id], exact: true });
+                const main = passButton.current?.closest(".app-screen")?.querySelector("main");
+                if (main && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                  const bounds = main.getBoundingClientRect();
+                  const tile = [
+                    ...main.querySelectorAll<HTMLElement>(
+                      ".peer-profile .profile-photo-tile:enabled",
+                    ),
+                  ].find((photo) => {
+                    const rect = photo.getBoundingClientRect();
+                    const strip = photo.parentElement!.getBoundingClientRect();
+                    const x = rect.left + rect.width / 2;
+                    const y = rect.top + rect.height / 2;
+                    return (
+                      x >= strip.left && x <= strip.right && y >= bounds.top && y <= bounds.bottom
+                    );
+                  });
+                  setLikedTile(tile ?? null);
+                }
                 toast.success("좋아요를 남겼어요.", {
+                  id: "intro-affinity",
                   description: "상대가 만남을 요청하면 소개 탭에서 날짜를 보고 결정하세요.",
                   duration: 7000,
                   action: { label: "홈에서 확인", onClick: () => navigate({ to: "/home" }) },
                 });
-                await load();
+                await load(true);
               } catch (error) {
                 if (current === generation.current) {
                   if ((error as { code?: string }).code === "23505") {
@@ -426,10 +453,14 @@ function IntroPage() {
                   } else if (["42501", "23514"].includes((error as { code?: string }).code ?? "")) {
                     toast("소개 상태가 바뀌었어요. 다시 확인할게요.");
                     await load();
-                  } else toast.error("좋아요를 저장하지 못했어요. 다시 눌러주세요.");
+                  } else
+                    toast.error("좋아요를 저장하지 못했어요. 다시 눌러주세요.", {
+                      id: "intro-affinity",
+                    });
                 }
               } finally {
                 if (account === accountEpoch.current) {
+                  setLikedTile(null);
                   sending.current = false;
                   setBusy(false);
                 }
@@ -505,6 +536,13 @@ function IntroPage() {
         </div>
       ) : null}
 
+      {likedTile &&
+        createPortal(
+          <span className="affinity-sent" aria-hidden="true">
+            <Heart />
+          </span>,
+          likedTile,
+        )}
       <ProfileDetail
         key={candidate.id}
         p={view}
@@ -603,6 +641,7 @@ function IntroPage() {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>취소</AlertDialogCancel>
             <AlertDialogAction
+              aria-busy={busy}
               disabled={busy}
               onClick={async (e) => {
                 e.preventDefault();

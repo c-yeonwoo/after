@@ -57,6 +57,9 @@ function PhotoTile({
             src={src}
             alt={`${name} 프로필 사진 ${index + 1}`}
             loading={index > 1 ? "lazy" : "eager"}
+            onLoad={(e) => {
+              e.currentTarget.dataset.ready = "true";
+            }}
             onError={onError}
             className="size-full object-cover"
           />

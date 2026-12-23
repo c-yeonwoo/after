@@ -1,3 +1,4 @@
+import { CircleCheck } from "lucide-react";
 import { Toaster as Sonner } from "sonner";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
@@ -6,6 +7,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       className="toaster group"
+      icons={{ success: <CircleCheck className="app-saved size-5" aria-hidden="true" /> }}
       /*
         상단 안전영역을 비켜 준다.
 
