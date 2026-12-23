@@ -663,6 +663,7 @@ try {
     sql(`select paused_at is not null from public.profiles where id='${existing.id}'`),
     "t",
   );
+  await signupPage.getByText("지금은 쉬는 중이에요. 켜면 다시 소개를 받아요.").waitFor();
   await waitingSwitch.click();
   await signupPage
     .getByRole("switch", { name: "새 소개 받기", exact: true, checked: true })

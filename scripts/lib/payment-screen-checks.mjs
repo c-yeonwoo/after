@@ -237,9 +237,19 @@ export async function checkPaymentScreens({ page, baseUrl, checkPage, screenshot
   await page.getByRole("heading", { name: "결제할 주문을 확인해 주세요", exact: true }).waitFor();
   assert.equal(await page.getByRole("button", { name: "다시 확인하기", exact: true }).count(), 0);
   await page.getByRole("link", { name: "결제 내역 보기", exact: true }).waitFor();
-  await page.goto(`${baseUrl}/payment/fail?code=CARD_ERROR`);
+  // The server renders this heading even before the router has processed the URL.
+  await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.ok() &&
+        response.request().method() === "GET" &&
+        new URL(response.url()).pathname === "/rest/v1/profiles",
+    ),
+    page.goto(`${baseUrl}/payment/fail?code=CARD_ERROR`),
+  ]);
   await page.getByRole("heading", { name: "결제를 완료하지 못했습니다", exact: true }).waitFor();
   await capture("payment-fail-mobile");
+  assert.equal(new URL(page.url()).searchParams.has("orderId"), false);
 
   for (const dark of [false, true]) {
     await page.emulateMedia({ colorScheme: dark ? "dark" : "light", reducedMotion: "reduce" });

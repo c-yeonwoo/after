@@ -10,15 +10,16 @@ import { useMe } from "@/lib/me";
 
 export const Route = createFileRoute("/payment/fail")({
   validateSearch: (q: Record<string, unknown>) => ({
-    code: typeof q.code === "string" ? q.code : "",
-    orderId: typeof q.orderId === "string" ? q.orderId : "",
+    code: typeof q.code === "string" ? q.code : undefined,
+    orderId: typeof q.orderId === "string" ? q.orderId : undefined,
   }),
   head: () => ({ meta: [{ title: `결제 중단 — ${BRAND.name}` }] }),
   component: PaymentFailPage,
 });
 
 function PaymentFailPage() {
-  const { code, orderId } = Route.useSearch();
+  // Missing search keys must stay absent so hydration cannot trigger a second navigation.
+  const { code = "", orderId = "" } = Route.useSearch();
   const { me } = useMe();
   return (
     <PaymentInterrupted
