@@ -135,6 +135,14 @@ export function SafetyMenu({
             </AlertDialogDescription>
           </AlertDialogHeader>
 
+          <p className="rounded-control bg-surface-subtle p-3 text-sm leading-relaxed">
+            지금 위험하다면 신고를 적기 전에{" "}
+            <a href="tel:112" className="font-semibold underline underline-offset-2">
+              112
+            </a>
+            에 먼저 연락해 주세요.
+          </p>
+
           <Textarea
             value={detail}
             onChange={(e) => setDetail(e.target.value.slice(0, 1000))}

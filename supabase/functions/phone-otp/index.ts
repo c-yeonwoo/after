@@ -17,13 +17,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { localAuthBypassAllowed } from "../_shared/local-auth.ts";
+import { normalizeKoreanMobile, sendSolapiSms, solapiConfigFromEnv } from "../_shared/solapi.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-const SOLAPI_API_KEY = Deno.env.get("SOLAPI_API_KEY");
-const SOLAPI_API_SECRET = Deno.env.get("SOLAPI_API_SECRET");
-const SOLAPI_SENDER = Deno.env.get("SOLAPI_SENDER");
+const SOLAPI = solapiConfigFromEnv((key) => Deno.env.get(key));
 const DEV_BYPASS = localAuthBypassAllowed(Deno.env.get("DEV_AUTH_BYPASS"), SUPABASE_URL);
 
 function json(body: unknown, status = 200) {
@@ -31,46 +30,6 @@ function json(body: unknown, status = 200) {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
-}
-
-/** 010-1234-5678 · 01012345678 · +82 10… → +821012345678. 휴대폰 번호만 받는다. */
-export function normalizeKoreanMobile(raw: string): string | null {
-  const digits = raw.replace(/[^0-9+]/g, "");
-  const local = digits.startsWith("+82") ? `0${digits.slice(3)}` : digits;
-  if (!/^01[016789][0-9]{7,8}$/.test(local)) return null;
-  return `+82${local.slice(1)}`;
-}
-
-async function hmacHex(secret: string, message: string) {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
-  return Array.from(new Uint8Array(sig))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-async function sendSms(to: string, text: string) {
-  const date = new Date().toISOString();
-  const salt = crypto.randomUUID().replace(/-/g, "");
-  const signature = await hmacHex(SOLAPI_API_SECRET!, date + salt);
-  const res = await fetch("https://api.solapi.com/messages/v4/send", {
-    method: "POST",
-    headers: {
-      Authorization: `HMAC-SHA256 apiKey=${SOLAPI_API_KEY}, date=${date}, salt=${salt}, signature=${signature}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      // 솔라피는 국내 번호를 0으로 시작하는 형태로 받는다.
-      message: { to: `0${to.slice(3)}`, from: SOLAPI_SENDER, text },
-    }),
-  });
-  if (!res.ok) throw new Error(`solapi ${res.status}`);
 }
 
 Deno.serve(async (req) => {
@@ -89,7 +48,6 @@ Deno.serve(async (req) => {
   } = await caller.auth.getUser();
   if (userError || !user) return json({ error: "unauthenticated" }, 401);
 
-  const smsReady = Boolean(SOLAPI_API_KEY && SOLAPI_API_SECRET && SOLAPI_SENDER);
   if (!SERVICE_ROLE_KEY) {
     return json({ error: "not configured" }, 503);
   }
@@ -104,7 +62,7 @@ Deno.serve(async (req) => {
     return json({ error: "invalid phone" }, 400);
   const bypass = body.bypass === true;
   if (bypass && !DEV_BYPASS) return json({ error: "dev bypass disabled" }, 403);
-  if (!bypass && !smsReady) return json({ error: "not configured" }, 503);
+  if (!bypass && !SOLAPI) return json({ error: "not configured" }, 503);
   const phone = normalizeKoreanMobile(body.phone);
   if (!phone) return json({ error: "invalid phone" }, 400);
 
@@ -124,7 +82,8 @@ Deno.serve(async (req) => {
   if (bypass) return json({ sent: false, phone, devCode: code });
 
   try {
-    await sendSms(phone, text);
+    const result = await sendSolapiSms(SOLAPI!, { to: phone, text });
+    if (!result.ok) throw new Error(`solapi ${result.status}`);
   } catch (err) {
     console.error("phone-otp send failed", err instanceof Error ? err.message : "unknown");
     return json({ error: "send failed" }, 502);

@@ -26,6 +26,9 @@ export type NotificationKind =
   | "prefs_submitted"
   | "meeting_confirmed"
   | "meeting_released"
+  | "meeting_cancelled"
+  | "photo_approved"
+  | "photo_rejected"
   | "haru_before_date"
   | "second_date_update"
   | "feedback_due";
@@ -125,6 +128,25 @@ export function notificationCopy(
         body: "참석 확인 기한이 지나 약속을 정리했어요. 미응답이 반복되면 운영팀이 확인해요.",
         path: "/home",
       };
+    // 신고·차단·탈퇴·운영자 취소가 모두 이 문구 하나를 쓴다. 사유를 짐작하게 하는 말을 넣지 않는다.
+    case "meeting_cancelled":
+      return {
+        title: "약속이 취소됐어요",
+        body: "예정된 약속은 진행되지 않아요. 궁금한 점은 문의하기에 남겨 주세요.",
+        path: "/home",
+      };
+    case "photo_approved":
+      return {
+        title: "사진 확인이 끝났어요",
+        body: "올려 주신 사진을 모두 확인했어요. 홈에서 다음 단계를 확인해 보세요.",
+        path: "/home",
+      };
+    case "photo_rejected":
+      return {
+        title: "사진을 다시 올려 주세요",
+        body: "확인이 필요한 사진이 있어요. 안내를 보고 새 사진을 올려 주시면 다시 확인할게요.",
+        path: "/profile-edit",
+      };
     case "haru_before_date":
       return {
         title: "에피가 첫마디를 준비했어요",
@@ -165,5 +187,10 @@ export function notificationCopy(
     case "notification_email_verify":
       // 메일 알림을 걷어내며 더 만들지 않는다. 예전에 쌓인 행만 남아 있을 수 있다.
       return { title: "알림 설정", body: "", path: "/settings" };
+    default: {
+      // DB 가 먼저 배포되므로, 다음에 종류를 더하면 이 화면이 모르는 종류를 받는다. 목록 전체가 깨지면 안 된다.
+      kind satisfies never;
+      return { title: "새 소식이 있어요", body: "홈에서 확인해 주세요.", path: "/home" };
+    }
   }
 }
