@@ -3429,6 +3429,11 @@ export type Database = {
           state: Database["public"]["Enums"]["report_state"]
         }[]
       }
+      admin_member_news: { Args: never; Returns: Json }
+      admin_mark_member_news: { Args: { p_id: string; p_delivered: boolean }; Returns: undefined }
+      admin_operator_sms_status: { Args: never; Returns: Json }
+      admin_set_operator_sms: { Args: { p_enabled: boolean; p_note: string }; Returns: undefined }
+      admin_test_operator_sms: { Args: { p_target: string }; Returns: undefined }
       admin_notification_health: { Args: never; Returns: Json }
       admin_notification_health_base: { Args: never; Returns: Json }
       admin_operational_health: { Args: never; Returns: Json }
@@ -5388,6 +5393,9 @@ export type Database = {
         | "feedback_followup"
         | "meeting_change_requested"
         | "meeting_changed"
+        | "meeting_cancelled"
+        | "photo_approved"
+        | "photo_rejected"
       photo_state: "pending" | "approved" | "rejected"
       report_kind: "profile" | "message"
       report_state: "pending" | "confirmed" | "dismissed"
@@ -5551,6 +5559,9 @@ export const Constants = {
         "feedback_followup",
         "meeting_change_requested",
         "meeting_changed",
+        "meeting_cancelled",
+        "photo_approved",
+        "photo_rejected",
       ],
       photo_state: ["pending", "approved", "rejected"],
       report_kind: ["profile", "message"],

@@ -137,7 +137,8 @@ select is_empty(
          'report_content','report_no_show','request_meeting','request_notification_email','resolve_content_report',
          'respond_no_show','respond_support_request','set_paused','submit_meeting_prefs','sync_email_verified','ticket_bundles',
          'unlink_my_kakao_identity','use_meeting_ticket','verify_notification_email','verify_phone_code','withdraw_account',
-         'register_device_token','unregister_device_token','my_notifications','unread_notification_count','mark_notifications_read'
+         'register_device_token','unregister_device_token','my_notifications','unread_notification_count','mark_notifications_read',
+         'admin_member_news','admin_mark_member_news','admin_operator_sms_status','admin_set_operator_sms','admin_test_operator_sms'
        ]) as fe(n)
       where not exists (
         select 1 from pg_proc p

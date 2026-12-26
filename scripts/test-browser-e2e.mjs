@@ -14,6 +14,7 @@ import { checkTicketScreens } from "./lib/ticket-screen-checks.mjs";
 import { checkPaymentScreens } from "./lib/payment-screen-checks.mjs";
 import { enrollLocalOperator } from "./lib/local-operator.mjs";
 import { checkAdminScreens } from "./lib/admin-screen-checks.mjs";
+import { checkAdminNews } from "./lib/admin-news-checks.mjs";
 import { checkAdminReviewScreens } from "./lib/admin-review-screen-checks.mjs";
 import { checkAssistantScreens } from "./lib/assistant-screen-checks.mjs";
 import { checkRegisteredIdentity } from "./lib/identity-return-checks.mjs";
@@ -1299,6 +1300,11 @@ try {
     "none",
     "reduced motion also removes the scrim animation",
   );
+  assert.equal(
+    await reportDialog.getByRole("link", { name: "112", exact: true }).getAttribute("href"),
+    "tel:112",
+    "urgent danger is directed to the police before writing a report",
+  );
   const reportBox = await reportDialog.boundingBox();
   assert.ok(reportBox.x >= 19 && reportBox.x + reportBox.width <= 301);
   assert.ok(reportBox.y >= 0 && reportBox.y + reportBox.height <= 568);
@@ -2306,6 +2312,14 @@ try {
     "1",
     "operator answered the inquiry through the admin UI",
   );
+  await checkAdminNews({
+    page: adminPage,
+    baseUrl,
+    checkPage,
+    screenshotDir,
+    sql,
+    member: male,
+  });
   await adminPage.goto(`${baseUrl}/admin/insights`);
   await adminPage.getByRole("heading", { name: "운영 병목과 흐름" }).waitFor();
   await checkPage(adminPage, "admin insights");
