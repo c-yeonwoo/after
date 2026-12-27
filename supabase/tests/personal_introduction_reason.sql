@@ -30,9 +30,12 @@ insert into affinities (from_id, to_id, verdict)
 values ('51000000-0000-0000-0000-0000000000f1','51000000-0000-0000-0000-0000000000a1','like'),
        ('51000000-0000-0000-0000-0000000000f2','51000000-0000-0000-0000-0000000000a1','like');
 
-insert into intro_queue (male_id, female_id, position, curated_by, reason)
-values ('51000000-0000-0000-0000-0000000000a1','51000000-0000-0000-0000-0000000000f1',0,'51000000-0000-0000-0000-0000000000ad','운영자가 승인한 소개 문장'),
-       ('51000000-0000-0000-0000-0000000000a1','51000000-0000-0000-0000-0000000000f2',1,'51000000-0000-0000-0000-0000000000ad',null);
+insert into intro_queue (male_id, female_id, position, curated_by)
+values ('51000000-0000-0000-0000-0000000000a1','51000000-0000-0000-0000-0000000000f1',0,'51000000-0000-0000-0000-0000000000ad'),
+       ('51000000-0000-0000-0000-0000000000a1','51000000-0000-0000-0000-0000000000f2',1,'51000000-0000-0000-0000-0000000000ad');
+insert into pair_reasons(male_id,female_id,reason,origin,male_hash,female_hash)
+select m.id,f.id,'운영자가 승인한 소개 문장','operator',pair_reason_side_hash(m),pair_reason_side_hash(f)
+  from profiles m,profiles f where m.id='51000000-0000-0000-0000-0000000000a1' and f.id='51000000-0000-0000-0000-0000000000f1';
 select promote_intro_queue('51000000-0000-0000-0000-0000000000a1');
 
 insert into intros(id,male_id,female_id,closed_at,outcome)
@@ -52,6 +55,12 @@ select throws_ok($$select submit_feedback_with_preference('51000000-0000-0000-00
 select is((select reason from intro_teaser()),'운영자가 승인한 소개 문장','unmatched preference keeps the curated reason');
 reset role;
 update profiles set profile_public_signals='{"first_date":["짧게 커피"]}' where id='51000000-0000-0000-0000-0000000000f1';
+update pair_reasons r set female_hash=pair_reason_side_hash(f) from profiles f where f.id=r.female_id;
+set local role authenticated;
+select is((select reason from intro_teaser()),'운영자가 승인한 소개 문장','a written reason comes before the fixed preference wording');
+select ok(not (intro_teaser_with_evidence()->'evidence' ? 'priority_origin'),'a written reason is not counted as a reflected preference');
+reset role;
+delete from pair_reasons where female_id='51000000-0000-0000-0000-0000000000f1';
 set local role authenticated;
 select alike((select reason from intro_teaser()),'지난 후기에서 커피 한 잔%','own preference and candidate public choice agree');
 select is(intro_teaser_with_evidence()#>>'{evidence,priority_origin}','feedback','only the author sees their own feedback as the reason');
@@ -61,7 +70,6 @@ select ok(not has_function_privilege('authenticated','public.feedback_intro_reas
 set local request.jwt.claims='{"sub":"51000000-0000-0000-0000-0000000000f2","role":"authenticated"}';
 select is((select count(*)::int from feedbacks where next_preference='coffee' and meeting_id='51000000-0000-0000-0000-000000000013'),0,'past partner cannot read private choice');
 reset role;
-update intro_queue set reason=null where female_id='51000000-0000-0000-0000-0000000000f1';
 update profiles set profile_public_signals='{}' where id='51000000-0000-0000-0000-0000000000f1';
 set local role authenticated;
 set local request.jwt.claims='{"sub":"51000000-0000-0000-0000-0000000000a1","role":"authenticated"}';

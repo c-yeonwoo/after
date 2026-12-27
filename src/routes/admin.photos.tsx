@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import { Expand } from "lucide-react";
 import { toast } from "sonner";
@@ -23,6 +24,7 @@ import {
 import { usePhotoUrl } from "@/lib/photo";
 import {
   ALREADY_RESOLVED,
+  fetchPairReasonProgress,
   fetchPhotoQueue,
   reviewPhotoSet,
   type PhotoReviewItem,
@@ -49,6 +51,14 @@ function PhotoWorkspace({ state }: { state: PhotoState }) {
   const navigate = useNavigate({ from: Route.fullPath });
   const fetchRows = useCallback(() => fetchPhotoQueue(state), [state]);
   const { data: rows, loading, error, load } = useReviewQueue(fetchRows);
+  // 이유 건수를 못 읽어도 사진 검수는 계속할 수 있어야 하므로 따로 읽는다.
+  const waiting = state === "pending" ? (rows ?? []).slice(0, 500).map((row) => row.id) : [];
+  const reasons = useQuery({
+    queryKey: ["admin", "pair-reason-progress", waiting],
+    queryFn: () => fetchPairReasonProgress(waiting),
+    enabled: waiting.length > 0,
+    retry: false,
+  });
   const [edits, setEdits] = useState<Record<string, { dirty: boolean; busy: boolean }>>({});
   const dirty = Object.values(edits).some((edit) => edit.dirty);
   const busy = Object.values(edits).some((edit) => edit.busy);
@@ -118,6 +128,7 @@ function PhotoWorkspace({ state }: { state: PhotoState }) {
                 <PhotoCard
                   key={`${refreshKey}:${row.id}:${row.photo_paths?.join(",")}:${row.photo_state}`}
                   photo={row}
+                  reasons={reasons.isError ? undefined : reasons.data?.get(row.id)}
                   disabled={error || loading || busy}
                   onEditingChange={editing}
                   onDone={load}
@@ -187,11 +198,13 @@ function OriginalPhoto({ path }: { path: string }) {
 }
 function PhotoCard({
   photo,
+  reasons,
   disabled,
   onEditingChange,
   onDone,
 }: {
   photo: PhotoReviewItem;
+  reasons?: { ready: number; total: number };
   disabled: boolean;
   onEditingChange: (id: string, state: { dirty: boolean; busy: boolean }) => void;
   onDone: () => Promise<void>;
@@ -305,6 +318,15 @@ function PhotoCard({
         <p className="text-xs text-muted-foreground">
           사진 {paths.length}장 · {new Date(photo.updated_at).toLocaleString("ko-KR")}
         </p>
+        {pending && (
+          <Link
+            to="/admin/reasons"
+            search={{ member: photo.id }}
+            className="inline-flex min-h-11 items-center text-sm font-medium text-primary-strong underline-offset-4 hover:underline"
+          >
+            소개 이유{reasons ? ` ${reasons.ready}/${reasons.total}` : " 확인하기"}
+          </Link>
+        )}
         {photo.reject_reason && (
           <p className="mt-3 whitespace-pre-wrap break-words text-sm text-primary-strong">
             반려 사유 · {photo.reject_reason}
@@ -443,6 +465,12 @@ function PhotoCard({
                 : "사진은 소개 후보에서 제외되고, 아래 사유가 회원에게 표시됩니다."}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {confirm === "approve" && reasons && reasons.ready < reasons.total && (
+            <p className="break-keep text-sm text-primary-strong">
+              소개 이유가 없는 쌍이 {reasons.total - reasons.ready}개 있어요. 지금 승인하면 그
+              소개에는 운영팀이 쓴 이유가 보이지 않아요.
+            </p>
+          )}
           <p className="whitespace-pre-wrap break-words text-sm">{note.trim() || "기준 충족"}</p>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>돌아가기</AlertDialogCancel>

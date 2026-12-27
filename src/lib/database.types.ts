@@ -1087,7 +1087,6 @@ export type Database = {
           note: string | null
           opened_at: string | null
           position: number
-          reason: string | null
         }
         Insert: {
           created_at?: string
@@ -1100,7 +1099,6 @@ export type Database = {
           note?: string | null
           opened_at?: string | null
           position: number
-          reason?: string | null
         }
         Update: {
           created_at?: string
@@ -1113,7 +1111,6 @@ export type Database = {
           note?: string | null
           opened_at?: string | null
           position?: number
-          reason?: string | null
         }
         Relationships: [
           {
@@ -1191,6 +1188,7 @@ export type Database = {
           opened_at: string
           outcome: Database["public"]["Enums"]["intro_outcome"] | null
           reason: string | null
+          reason_origin: string | null
         }
         Insert: {
           closed_at?: string | null
@@ -1201,6 +1199,7 @@ export type Database = {
           opened_at?: string
           outcome?: Database["public"]["Enums"]["intro_outcome"] | null
           reason?: string | null
+          reason_origin?: string | null
         }
         Update: {
           closed_at?: string | null
@@ -1211,6 +1210,7 @@ export type Database = {
           opened_at?: string
           outcome?: Database["public"]["Enums"]["intro_outcome"] | null
           reason?: string | null
+          reason_origin?: string | null
         }
         Relationships: [
           {
@@ -2063,6 +2063,79 @@ export type Database = {
           {
             foreignKeyName: "ops_cases_subject_id_fkey"
             columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pair_reasons: {
+        Row: {
+          female_hash: string
+          female_id: string
+          male_hash: string
+          male_id: string
+          origin: string
+          reason: string
+          updated_at: string
+        }
+        Insert: {
+          female_hash: string
+          female_id: string
+          male_hash: string
+          male_id: string
+          origin: string
+          reason: string
+          updated_at?: string
+        }
+        Update: {
+          female_hash?: string
+          female_id?: string
+          male_hash?: string
+          male_id?: string
+          origin?: string
+          reason?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pair_reasons_female_id_fkey"
+            columns: ["female_id"]
+            isOneToOne: false
+            referencedRelation: "eligible_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pair_reasons_female_id_fkey"
+            columns: ["female_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pair_reasons_female_id_fkey"
+            columns: ["female_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pair_reasons_male_id_fkey"
+            columns: ["male_id"]
+            isOneToOne: false
+            referencedRelation: "eligible_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pair_reasons_male_id_fkey"
+            columns: ["male_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pair_reasons_male_id_fkey"
+            columns: ["male_id"]
             isOneToOne: false
             referencedRelation: "public_profiles"
             referencedColumns: ["id"]
@@ -3124,6 +3197,31 @@ export type Database = {
       }
     }
     Functions: {
+      admin_pair_reason_detail: {
+        Args: { p_female: string; p_male: string }
+        Returns: Json
+      }
+      admin_pair_reason_progress: {
+        Args: { p_members: string[] }
+        Returns: {
+          member_id: string
+          ready: number
+          total: number
+        }[]
+      }
+      admin_pair_reasons: {
+        Args: { p_limit?: number; p_member?: string }
+        Returns: Json
+      }
+      admin_save_pair_reason: {
+        Args: {
+          p_female: string
+          p_male: string
+          p_reason: string
+          p_source: string
+        }
+        Returns: undefined
+      }
       public_payment_mode: { Args: never; Returns: boolean }
       meet_places_for_intro: {
         Args: { p_intro: string }
@@ -3732,28 +3830,6 @@ export type Database = {
       admin_set_queue: {
         Args: { p_female_ids: string[]; p_male: string; p_note: string }
         Returns: number
-      }
-      admin_set_queue_reason: {
-        Args: { p_female: string; p_male: string; p_reason: string }
-        Returns: {
-          created_at: string
-          curated_by: string
-          delivered_at: string | null
-          expires_at: string | null
-          female_id: string
-          id: string
-          male_id: string
-          note: string | null
-          opened_at: string | null
-          position: number
-          reason: string | null
-        }
-        SetofOptions: {
-          from: "*"
-          to: "intro_queue"
-          isOneToOne: true
-          isSetofReturn: false
-        }
       }
       admin_support_page: {
         Args: {
@@ -4586,6 +4662,7 @@ export type Database = {
           opened_at: string
           outcome: Database["public"]["Enums"]["intro_outcome"] | null
           reason: string | null
+          reason_origin: string | null
         }
         SetofOptions: {
           from: "*"

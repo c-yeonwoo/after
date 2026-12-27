@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { NoteAction } from "@/components/admin/NoteAction";
+import { PairReasonDialog, PairReasonTag } from "@/components/admin/PairReasonPanel";
 import { Tag } from "@/components/admin/ui";
 import { hubLabel } from "@/components/admin/labels";
 import { ProfileDetail } from "@/components/app/ProfileDetail";
@@ -33,7 +34,7 @@ import {
   fetchLikePool,
   fetchQueue,
   setQueue,
-  setQueueReason,
+  fetchPairReasons,
   composePairBrief,
   fetchCurationRecommendations,
   approvePairReason,
@@ -41,6 +42,7 @@ import {
   type CurationTarget,
   type LikePoolItem,
   type PairBrief,
+  type PairReasonItem,
   type QueueCard,
 } from "@/lib/admin";
 
@@ -438,6 +440,14 @@ function Workbench({
   const recommendationEpoch = useRef(0);
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [writingFor, setWritingFor] = useState<string | null>(null);
+  const reasons = useQuery({
+    queryKey: ["admin", "pair-reasons", maleId],
+    queryFn: () => fetchPairReasons(maleId),
+    retry: false,
+  });
+  const { refetch: refreshReasons } = reasons;
+  const reasonOf = (id: string) => reasons.data?.items.find((item) => item.female_id === id);
   const previewPanel = useRef<HTMLElement>(null);
   const previewTrigger = useRef<HTMLElement | null>(null);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
@@ -465,6 +475,7 @@ function Workbench({
     try {
       const [p, q] = await Promise.all([fetchLikePool(maleId), fetchQueue(maleId)]);
       if (!alive.current || epoch !== loadEpoch.current) return;
+      void refreshReasons();
       await refreshRecommendations();
       try {
         const all = await adminMeetWindows([
@@ -488,7 +499,7 @@ function Workbench({
     } catch {
       if (alive.current && epoch === loadEpoch.current) setLoadError(true);
     }
-  }, [maleId, refreshRecommendations]);
+  }, [maleId, refreshRecommendations, refreshReasons]);
 
   const invalidate = useCallback(() => {
     loadEpoch.current += 1;
@@ -667,6 +678,23 @@ function Workbench({
           주세요.
         </p>
       ) : null}
+      {reasons.isError && (
+        <p role="alert" className="mb-4 text-sm text-destructive">
+          소개 이유 상태를 확인하지 못했어요.{" "}
+          <button
+            type="button"
+            className="min-h-11 font-semibold"
+            onClick={() => void refreshReasons()}
+          >
+            다시 확인
+          </button>
+        </p>
+      )}
+      <PairReasonDialog
+        pair={writingFor ? { maleId, femaleId: writingFor } : null}
+        onClose={() => setWritingFor(null)}
+        onSaved={() => void refreshReasons()}
+      />
       <fieldset
         disabled={saving}
         className="m-0 grid min-w-0 gap-6 border-0 p-0 xl:grid-cols-[minmax(0,1fr)_20rem]"
@@ -854,17 +882,11 @@ function Workbench({
                           </IconBtn>
                         </div>
                       </div>
-                      {stored ? (
-                        <ReasonEditor
-                          key={`${id}:${stored.reason ?? ""}`}
-                          maleId={maleId}
-                          femaleId={id}
-                          initial={stored.reason ?? ""}
-                          disabled={dirty}
-                          onSaved={load}
-                          onBusyChange={setSaving}
-                        />
-                      ) : null}
+                      <ReasonLine
+                        item={reasonOf(id)}
+                        name={c?.name}
+                        onOpen={() => setWritingFor(id)}
+                      />
                     </li>
                   );
                 })}
@@ -999,6 +1021,11 @@ function Workbench({
                           확인
                         </p>
                       ) : null}
+                      <ReasonLine
+                        item={reasonOf(p.id)}
+                        name={p.name}
+                        onOpen={() => setWritingFor(p.id)}
+                      />
                       <Button
                         size="sm"
                         variant="outline"
@@ -1057,14 +1084,7 @@ function Workbench({
                   key={`${maleId}:${"female_id" in preview ? preview.female_id : preview.id}`}
                   maleId={maleId}
                   femaleId={"female_id" in preview ? preview.female_id : preview.id}
-                  queued={
-                    !dirty &&
-                    saved.some(
-                      (s) =>
-                        s.female_id === ("female_id" in preview ? preview.female_id : preview.id),
-                    )
-                  }
-                  onApproved={load}
+                  onApproved={() => void refreshReasons()}
                   onBusyChange={setSaving}
                 />
               </div>
@@ -1089,14 +1109,12 @@ function Workbench({
 function PairBriefCard({
   maleId,
   femaleId,
-  queued,
   onApproved,
   onBusyChange,
 }: {
   maleId: string;
   femaleId: string;
-  queued: boolean;
-  onApproved: () => Promise<void>;
+  onApproved: () => void;
   onBusyChange: (busy: boolean) => void;
 }) {
   const [brief, setBrief] = useState<PairBrief | null>(null);
@@ -1160,44 +1178,37 @@ function PairBriefCard({
                   </p>
                 ))}
               </div>
-              {queued ? (
-                <Button
-                  className="mt-3 w-full"
-                  size="sm"
-                  disabled={busy || approving || !brief.meta?.sourceHash}
-                  onClick={async () => {
-                    if (sending.current || !brief.meta?.sourceHash || !brief.meta.draftRunId)
-                      return;
-                    sending.current = true;
-                    onBusyChange(true);
-                    setApproving(true);
-                    try {
-                      await approvePairReason(
-                        maleId,
-                        femaleId,
-                        brief.meta.sourceHash,
-                        brief.meta.draftRunId,
-                      );
-                      toast.success("소개 이유를 승인했습니다. 두 분에게 같은 설명을 전합니다.");
-                      await onApproved();
-                    } catch {
-                      toast.error(
-                        "현재 프로필과 큐를 다시 확인해 주세요. 바뀐 정보가 있으면 설명을 다시 만들어야 합니다.",
-                      );
-                    } finally {
-                      sending.current = false;
-                      setApproving(false);
-                      onBusyChange(false);
-                    }
-                  }}
-                >
-                  {approving ? "승인 중…" : "근거 확인 후 소개에 반영"}
-                </Button>
-              ) : (
-                <p className="mt-2 text-muted-foreground">
-                  후보를 큐에 저장한 뒤 소개 이유를 승인할 수 있습니다.
-                </p>
-              )}
+              <Button
+                className="mt-3 w-full"
+                size="sm"
+                disabled={busy || approving || !brief.meta?.sourceHash}
+                onClick={async () => {
+                  if (sending.current || !brief.meta?.sourceHash || !brief.meta.draftRunId) return;
+                  sending.current = true;
+                  onBusyChange(true);
+                  setApproving(true);
+                  try {
+                    await approvePairReason(
+                      maleId,
+                      femaleId,
+                      brief.meta.sourceHash,
+                      brief.meta.draftRunId,
+                    );
+                    toast.success("소개 이유를 승인했습니다. 두 분에게 같은 설명을 전합니다.");
+                    onApproved();
+                  } catch {
+                    toast.error(
+                      "반영하지 못했습니다. 글이 바뀌었거나 이미 열린 소개일 수 있어요. 설명을 다시 만들어 주세요.",
+                    );
+                  } finally {
+                    sending.current = false;
+                    setApproving(false);
+                    onBusyChange(false);
+                  }
+                }}
+              >
+                {approving ? "승인 중…" : "근거 확인 후 소개에 반영"}
+              </Button>
             </div>
           ) : (
             <p className="text-muted-foreground">
@@ -1300,65 +1311,40 @@ function Thumb({ path }: { path: string | null }) {
   );
 }
 
-/**
- * 두 회원에게 같은 문구로 전하는 운영팀의 소개 이유.
- * 감사용 사유(note)와 다르다 — 이건 받는 사람이 읽는 문장이다. 점수·궁합·"먼저 관심"은
- * 쓰지 않는다. 두 사람이 직접 적은 것에서 겹치는 이야기를 사실대로 한 줄.
- */
-function ReasonEditor({
-  maleId,
-  femaleId,
-  initial,
-  disabled,
-  onSaved,
-  onBusyChange,
+/** 카드마다 보이는 소개 이유. 저장하지 않은 카드도 보내기 전에 쓸 수 있다. */
+function ReasonLine({
+  item,
+  name,
+  onOpen,
 }: {
-  maleId: string;
-  femaleId: string;
-  initial: string;
-  disabled?: boolean;
-  onSaved: () => Promise<void>;
-  onBusyChange: (busy: boolean) => void;
+  item?: PairReasonItem;
+  name: string | null | undefined;
+  onOpen: () => void;
 }) {
-  const [value, setValue] = useState(initial);
-  const [busy, setBusy] = useState(false);
-  const sending = useRef(false);
-  const changed = value.trim() !== initial.trim();
+  const action =
+    item?.status === "ready"
+      ? "이유 고치기"
+      : item?.status === "stale"
+        ? "이유 다시 확인"
+        : "이유 쓰기";
   return (
-    <div className="mt-3 flex items-center gap-2">
-      <Input
-        aria-label="두 분에게 전할 소개 이유"
-        placeholder="두 분에게 전할 소개 이유 (선택, 120자)"
-        maxLength={120}
-        value={value}
-        disabled={busy || disabled}
-        onChange={(e) => setValue(e.target.value)}
-        className="min-h-11 text-base"
-      />
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={busy || disabled || !changed}
-        onClick={async () => {
-          if (sending.current) return;
-          sending.current = true;
-          setBusy(true);
-          onBusyChange(true);
-          try {
-            await setQueueReason(maleId, femaleId, value);
-            toast.success("한 줄을 저장했습니다.");
-            await onSaved();
-          } catch (err) {
-            toast.error(err instanceof Error ? err.message : "저장하지 못했습니다.");
-          } finally {
-            setBusy(false);
-            sending.current = false;
-            onBusyChange(false);
-          }
-        }}
+    <div className="mt-2">
+      {item && (
+        <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          소개 이유 <PairReasonTag status={item.status} />
+        </p>
+      )}
+      {item?.reason && (
+        <p className="mt-1 line-clamp-3 break-keep text-xs leading-relaxed">{item.reason}</p>
+      )}
+      <button
+        type="button"
+        aria-label={`${name ?? "회원"} ${action}`}
+        onClick={onOpen}
+        className="pressable inline-flex min-h-11 items-center rounded-control text-xs font-semibold text-primary-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
-        저장
-      </Button>
+        {action}
+      </button>
     </div>
   );
 }

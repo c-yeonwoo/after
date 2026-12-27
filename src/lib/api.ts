@@ -10,6 +10,7 @@ import { AI_TRANSFER_VERSION } from "@/lib/policy";
 import type { Basics } from "@/components/onboarding/basics";
 import type { ProfileDraft } from "@/components/onboarding/profile";
 import { forgetPushToken } from "@/lib/push";
+import type { IntroReasonOrigin } from "@/lib/introReasonAuthor";
 import type { MeetPrefs } from "@/lib/meet";
 import { deleteMyPhotos } from "@/lib/photo";
 import { POLICY_VERSION } from "@/lib/policy";
@@ -479,6 +480,8 @@ export type IntroEvidence = {
   resonated?: boolean | null;
   reason: string;
   source: string;
+  /** source 가 curated 일 때만 온다. 이 기록이 생기기 전에 연 소개에는 없다. */
+  reason_origin?: IntroReasonOrigin;
   priority_origin?: "feedback" | "edit";
   peer_excerpt?: string;
   discounted?: boolean;
@@ -1432,6 +1435,7 @@ export type MeetingRequest = {
   meeting: Meeting;
   candidate: PublicProfile;
   reason: string | null;
+  reason_origin: string | null;
   deadline_at: string;
   localDeadline: number;
 };
@@ -1458,7 +1462,7 @@ export async function listMeetingsAwaitingMyPrefs(
 
   const { data: intros, error: introErr } = await supabase
     .from("intros")
-    .select("id, male_id, reason")
+    .select("id, male_id, reason, reason_origin")
     .eq("female_id", session.user.id)
     .is("closed_at", null);
   if (introErr) throw introErr;
@@ -1479,7 +1483,7 @@ export async function listMeetingsAwaitingMyPrefs(
   if (!meetings?.length) return [];
 
   const maleByIntro = new Map(intros.map((i) => [i.id, i.male_id]));
-  const reasonByIntro = new Map(intros.map((i) => [i.id, i.reason]));
+  const introById = new Map(intros.map((i) => [i.id, i]));
   // 건별로 getProfile 을 돌면 N+1 이 된다(진단 PERF-3). 한 번에 모아 온다.
   const [profiles, { deadlineResult, receivedAt }] = await Promise.all([
     getProfiles(
@@ -1510,7 +1514,8 @@ export async function listMeetingsAwaitingMyPrefs(
           {
             meeting,
             candidate,
-            reason: reasonByIntro.get(meeting.intro_id) ?? null,
+            reason: introById.get(meeting.intro_id)?.reason ?? null,
+            reason_origin: introById.get(meeting.intro_id)?.reason_origin ?? null,
             deadline_at: deadline.deadline_at,
             localDeadline,
           },

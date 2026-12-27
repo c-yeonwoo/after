@@ -13,11 +13,13 @@ import {
   fetchOperatorSmsStatus,
   fetchOpsCases,
   fetchOpsOverview,
+  fetchPairReasons,
   type HaruBatchStatus,
   type AdminOperationalHealth,
   type OpsCaseItem,
   type OpsOverview,
   type OperatorSmsStatus,
+  type PairReasonList,
 } from "@/lib/admin";
 
 export const Route = createFileRoute("/admin/")({ component: OperationsHome });
@@ -51,6 +53,7 @@ function OperationsHome() {
     null,
   );
   const [sms, setSms] = useState<OperatorSmsStatus | null>(null);
+  const [reasons, setReasons] = useState<PairReasonList | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [casesAt, setCasesAt] = useState<Date | null>(null);
   const [checkedAt, setCheckedAt] = useState<Date | null>(null);
@@ -73,6 +76,7 @@ function OperationsHome() {
         fetchHaruBatchStatus(),
         fetchInviteBetaObservations(),
         fetchOperatorSmsStatus(),
+        fetchPairReasons(undefined, 0),
       ]);
       if (!active.current || id !== request.current) return;
       const failed: string[] = [];
@@ -96,6 +100,8 @@ function OperationsHome() {
       else failed.push("초대 베타 관찰");
       if (result[5].status === "fulfilled") setSms(result[5].value);
       else failed.push("전할 소식");
+      if (result[6].status === "fulfilled") setReasons(result[6].value);
+      else failed.push("소개 이유");
       setErrors(failed);
       if (!failed.length) setCheckedAt(new Date());
       setNow(Date.now());
@@ -156,7 +162,7 @@ function OperationsHome() {
         </Button>
       </div>
 
-      {errors.length === 6 ? (
+      {errors.length === 7 ? (
         <p className="rounded-surface border border-destructive/30 px-4 py-3 text-sm" role="alert">
           운영 현황을 확인할 수 없습니다. 마지막 성공 자료가 있다면 아래에 표시됩니다.
         </p>
@@ -262,6 +268,27 @@ function OperationsHome() {
               className="pressable mt-3 inline-flex min-h-11 items-center rounded-control px-1 text-xs text-primary-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               전할 소식 보기
+            </Link>
+          </section>
+          <section className="app-elevated rounded-surface bg-card p-5">
+            <h2 className="text-sm font-semibold">소개 이유</h2>
+            {reasons ? (
+              <dl className="mt-4 space-y-3 text-sm">
+                <Metric label="글이 바뀌어 다시 볼 이유" value={reasons.stale} />
+                <Metric label="아직 이유가 없는 쌍" value={reasons.missing} />
+              </dl>
+            ) : (
+              <p className="mt-4 text-sm text-muted-foreground">
+                {errors.includes("소개 이유")
+                  ? "소개 이유를 확인할 수 없습니다."
+                  : "소개 이유를 불러오는 중입니다."}
+              </p>
+            )}
+            <Link
+              to="/admin/reasons"
+              className="pressable mt-3 inline-flex min-h-11 items-center rounded-control px-1 text-xs text-primary-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              소개 이유 보기
             </Link>
           </section>
           <section className="app-elevated rounded-surface bg-card p-5">

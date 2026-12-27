@@ -718,6 +718,51 @@ try {
   await check("female waiting home publishes only her selected style", () =>
     addStyle(f1, "함께 걷기"),
   );
+  const pairReason = "두 분 다 평일 저녁에 편안하게 이야기 나누는 시간을 적으셨어요.";
+  await check("operator writes a pair's reason before approving the man's photos", async () => {
+    await ap.goto(`${base}/admin/photos`);
+    const card = ap
+      .locator("li")
+      .filter({ has: ap.getByRole("link", { name: m2.name, exact: true }) });
+    await card.getByRole("link", { name: /^소개 이유 0\/\d+$/ }).click();
+    await ap.waitForURL((url) => url.pathname === "/admin/reasons");
+    await ap
+      .getByRole("list", { name: "소개 이유 목록" })
+      .getByRole("link", { name: new RegExp(f3.name) })
+      .click();
+    const box = ap.getByLabel("두 분에게 전할 소개 이유");
+    const named = ap.getByText("이름이 들어 있어요.", { exact: false });
+    await box.fill(`${m2.name}님이 적은 저녁 시간이 눈에 들어왔어요.`);
+    await named.waitFor();
+    await box.fill(pairReason);
+    await named.waitFor({ state: "detached" });
+    // An unsaved sentence must survive an accidental click on another pair.
+    await ap
+      .getByRole("list", { name: "소개 이유 목록" })
+      .getByRole("link", { name: new RegExp(f2.name) })
+      .click();
+    await ap.getByRole("button", { name: "계속 작성하기", exact: true }).click();
+    assert.equal(await box.inputValue(), pairReason);
+    await ap.getByRole("button", { name: "이유 저장", exact: true }).click();
+    await ap.getByText("소개 이유를 저장했습니다.", { exact: true }).waitFor();
+    assert.equal(
+      sql(
+        `select origin||':'||reason from pair_reasons where male_id='${m2.id}' and female_id='${f3.id}'`,
+      ),
+      `operator:${pairReason}`,
+    );
+    await screen(ap, "operator-pair-reason");
+    await ap.setViewportSize({ width: 390, height: 844 });
+    await screen(ap, "operator-pair-reason-mobile");
+    await ap.setViewportSize({ width: 1440, height: 900 });
+    await ap.goto(`${base}/admin/photos`);
+    await card.getByRole("link", { name: /^소개 이유 1\/\d+$/ }).waitFor();
+    await card.getByRole("button", { name: "승인", exact: true }).click();
+    const dialog = ap.getByRole("alertdialog");
+    await dialog.getByText("소개 이유가 없는 쌍이", { exact: false }).waitFor();
+    await dialog.getByRole("button", { name: "돌아가기", exact: true }).click();
+    await dialog.waitFor({ state: "hidden" });
+  });
   await check("operator approves all five photo sets in UI", async () => {
     await ap.goto(base + "/admin/photos");
     for (const p of [m1, m2, f2, f3]) await approvePhotos(ap, p);
@@ -900,7 +945,9 @@ try {
         .click();
       await f.page.waitForURL((url) => url.pathname === "/intro");
       if (f === f1) {
-        await f.page.getByRole("button", { name: /이분을 소개한 이유.*소개 이유 자세히/s }).click();
+        await f.page
+          .getByRole("button", { name: /두 분의 답에서 찾은 이유.*소개 이유 자세히/s })
+          .click();
         const panel = f.page.getByRole("dialog");
         await panel.getByRole("button", { name: "와닿았어요", exact: true }).click();
         await panel.getByText("의견을 남겼어요.").waitFor();
@@ -929,6 +976,12 @@ try {
         const current = [m1, m2].find((member) => title.startsWith(member.name));
         assert.ok(current, "the introduction opens a candidate's own profile");
         const verdict = choices[current === m1 ? 0 : 1];
+        if (f === f3 && current === m2) {
+          const note = f.page.getByLabel("소개 이유", { exact: true });
+          await note.getByText(pairReason, { exact: true }).waitFor();
+          await note.getByRole("button", { name: /애프터 운영팀이 쓴 소개 이유/ }).waitFor();
+          await screen(f.page, "female-reads-operator-reason");
+        }
         const photos = profile.getByRole("region", {
           name: `${current.name} 사진 3장`,
           exact: true,
@@ -1187,22 +1240,25 @@ try {
       await ap
         .locator("ol")
         .getByRole("button", { name: new RegExp(woman.name) })
+        .and(ap.getByTitle("프로필 보기"))
         .click();
       await ap.getByRole("button", { name: "소개 이유 만들기", exact: true }).click();
       await ap.getByText(approvedReason, { exact: true }).waitFor();
       assert.equal(
         sql(
-          `select reason is null from intro_queue where male_id='${m1.id}' and female_id='${femaleId}'`,
+          `select count(*) from pair_reasons where male_id='${m1.id}' and female_id='${femaleId}'`,
         ),
-        "t",
+        "0",
       );
       await ap.getByRole("button", { name: "근거 확인 후 소개에 반영", exact: true }).click();
       await ap
         .getByText("소개 이유를 승인했습니다. 두 분에게 같은 설명을 전합니다.", { exact: true })
         .waitFor();
       assert.equal(
-        sql(`select reason from intro_queue where male_id='${m1.id}' and female_id='${femaleId}'`),
-        approvedReason,
+        sql(
+          `select origin||':'||reason from pair_reasons where male_id='${m1.id}' and female_id='${femaleId}'`,
+        ),
+        `reviewed:${approvedReason}`,
       );
       await ap.unroute("**/functions/v1/compose-pair-brief");
       await screen(ap, "operator-approved-pair-reason");
@@ -1221,7 +1277,8 @@ try {
       const before = queued();
       await m1.page.getByRole("button", { name: "소개 이유 자세히", exact: true }).click();
       const panel = m1.page.getByRole("dialog");
-      await panel.getByText("애프터 운영팀이 이번 소개를 위해 확인한 내용이에요.").waitFor();
+      await panel.getByText("에피가 쓰고 운영팀이 확인한 이유", { exact: true }).waitFor();
+      await panel.getByText("에피가 두 분의 공개 글로 쓰고, 운영팀이 근거를 확인했어요.").waitFor();
       await panel.getByRole("button", { name: "잘 모르겠어요", exact: true }).click();
       await panel.getByText("의견을 남겼어요.").waitFor();
       await panel.getByRole("radio", { name: "가리지 않아요" }).check();

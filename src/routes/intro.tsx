@@ -28,6 +28,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { BRAND } from "@/lib/brand";
+import { writtenReasonAuthor } from "@/lib/introReasonAuthor";
 import { toProfileView } from "@/lib/profileView";
 import {
   ensureOpenIntro,
@@ -107,6 +108,8 @@ function IntroPage() {
   const [paid, setPaid] = useState<boolean | null>(null);
   /** 연 소개에 운영팀이 남긴 한 줄(s50). */
   const [reason, setReason] = useState<string | null>(null);
+  /** 근거 없이 문장만 읽을 때(쉬는 중 등) 그 문장을 쓴 사람. */
+  const [reasonAuthor, setReasonAuthor] = useState<string | undefined>();
 
   const [evidence, setEvidence] = useState<IntroEvidence | null>(null);
   const [priority, setPriority] = useState<IntroPriority | null>(null);
@@ -163,6 +166,7 @@ function IntroPage() {
               existing.intro.reason ||
               null,
           );
+          setReasonAuthor(writtenReasonAuthor(existing.intro.reason_origin));
           setMeeting(pendingMeeting);
         } else {
           const teaser = await introTeaser();
@@ -555,6 +559,7 @@ function IntroPage() {
               preview
               reason={evidence?.reason ?? reason!}
               evidence={evidence}
+              author={evidence ? undefined : reasonAuthor}
               pair={{ self: me, other: candidate }}
               priority={priority}
               onSaved={setPriority}

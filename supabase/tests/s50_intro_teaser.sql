@@ -35,9 +35,12 @@ insert into affinities (from_id, to_id, verdict)
 values ('50000000-0000-0000-0000-0000000000f1','50000000-0000-0000-0000-0000000000a1','like'),
        ('50000000-0000-0000-0000-0000000000f2','50000000-0000-0000-0000-0000000000a1','like');
 
-insert into intro_queue (male_id, female_id, position, curated_by, reason)
-values ('50000000-0000-0000-0000-0000000000a1','50000000-0000-0000-0000-0000000000f1',0,'50000000-0000-0000-0000-0000000000ad','두 분 다 퇴근 후 재즈 공연을 적으셨어요.'),
-       ('50000000-0000-0000-0000-0000000000a1','50000000-0000-0000-0000-0000000000f2',1,'50000000-0000-0000-0000-0000000000ad',null);
+insert into intro_queue (male_id, female_id, position, curated_by)
+values ('50000000-0000-0000-0000-0000000000a1','50000000-0000-0000-0000-0000000000f1',0,'50000000-0000-0000-0000-0000000000ad'),
+       ('50000000-0000-0000-0000-0000000000a1','50000000-0000-0000-0000-0000000000f2',1,'50000000-0000-0000-0000-0000000000ad');
+insert into pair_reasons(male_id,female_id,reason,origin,male_hash,female_hash)
+select m.id,f.id,'두 분 다 퇴근 후 재즈 공연을 적으셨어요.','operator',pair_reason_side_hash(m),pair_reason_side_hash(f)
+  from profiles m,profiles f where m.id='50000000-0000-0000-0000-0000000000a1' and f.id='50000000-0000-0000-0000-0000000000f1';
 select promote_intro_queue('50000000-0000-0000-0000-0000000000a1');
 
 update app_settings set identity_required=false;
@@ -90,19 +93,20 @@ select ok(not has_function_privilege('authenticated','public.intro_reading_note(
 -- ─────────── 운영자 한 줄 ───────────
 
 select throws_ok(
-  $$ select admin_set_queue_reason('50000000-0000-0000-0000-0000000000a1',
-                                   '50000000-0000-0000-0000-0000000000f1', '아무 말') $$,
+  $$ select admin_save_pair_reason('50000000-0000-0000-0000-0000000000a1',
+                                   '50000000-0000-0000-0000-0000000000f1', '아무 말', 'x') $$,
   '42501', null, 'T6 운영자가 아니면 한 줄을 쓸 수 없다');
 
 set local request.jwt.claims = '{"aal":"aal2","sub":"50000000-0000-0000-0000-0000000000ad","role":"authenticated"}';
-select is(
-  (select reason from admin_set_queue_reason('50000000-0000-0000-0000-0000000000a1',
-                                             '50000000-0000-0000-0000-0000000000f1', '  산책 이야기를 나눠 보세요  ')),
-  '산책 이야기를 나눠 보세요', 'T7 운영자는 카드별 한 줄을 쓴다 (앞뒤 공백 정리)');
+select lives_ok(
+  $$ select admin_save_pair_reason('50000000-0000-0000-0000-0000000000a1','50000000-0000-0000-0000-0000000000f1',
+       '  산책 이야기를   나눠 보세요  ',
+       admin_pair_reason_detail('50000000-0000-0000-0000-0000000000a1','50000000-0000-0000-0000-0000000000f1')->>'source') $$,
+  'T7 운영자는 쌍마다 한 줄을 쓴다');
 select is(
   (select reason from admin_queue('50000000-0000-0000-0000-0000000000a1')
     where female_id = '50000000-0000-0000-0000-0000000000f1'),
-  '산책 이야기를 나눠 보세요', 'T8 운영자 큐 조회에 한 줄이 보인다');
+  '산책 이야기를 나눠 보세요', 'T8 운영자 큐 조회에 공백을 정리한 한 줄이 보인다');
 reset role;
 
 -- 열 때 한 줄이 소개로 옮겨진다.
