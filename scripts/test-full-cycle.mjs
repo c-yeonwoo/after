@@ -990,28 +990,13 @@ try {
         .getByRole("link", { name: "소개 확인하기", exact: true })
         .click();
       await f.page.waitForURL((url) => url.pathname === "/intro");
+      // The URL changes first; home, which has the same button, is still on screen.
+      await f.page.getByRole("heading", { name: "이번 소개", exact: true }).waitFor();
       if (f === f1) {
         await f.page
           .getByRole("button", { name: /두 분의 답에서 찾은 이유.*소개 이유 자세히/s })
           .click();
         const panel = f.page.getByRole("dialog");
-        // TEMPORARY: prove the retry on hosted Linux, then remove before merging.
-        if (!process.env.AFTER_CYCLE_RETRIED && report.browser === "chromium") {
-          const { createServer } = await import("node:net");
-          const silent = createServer(() => {}).listen(0, "127.0.0.1");
-          await once(silent, "listening");
-          silent.unref();
-          f.page
-            .evaluate((port) => {
-              setTimeout(() => {
-                const request = new XMLHttpRequest();
-                request.open("GET", `http://127.0.0.1:${port}/`, false);
-                request.send();
-              }, 50);
-            }, silent.address().port)
-            .catch(() => {});
-          await delay(500);
-        }
         await panel.getByRole("button", { name: "와닿았어요", exact: true }).click();
         await panel.getByText("의견을 남겼어요.").waitFor();
         await panel.getByText("“영화·드라마”", { exact: true }).waitFor();
