@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { enrollLocalOperator, localTotp } from "./lib/local-operator.mjs";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -60,6 +61,36 @@ await mkdir(output, { recursive: true });
 // The slowest step takes about 35 seconds in CI.
 const checkLimit = 180_000;
 class StuckCheck extends Error {}
+// Linux Chromium sometimes freezes on the introduction reason sheet with every
+// thread waiting (PR 262, cause unknown). Only that case earns one retry: a page
+// burning CPU is an app loop, and any other failure must keep blocking a release.
+async function findFreeze(name) {
+  const pages = contexts.flatMap((context) => context.pages());
+  const alive = await Promise.all(
+    pages.map((page) =>
+      Promise.race([page.evaluate(() => true).catch(() => true), delay(5000, false)]),
+    ),
+  );
+  const frozen = pages.filter((_, i) => !alive[i]).map((page) => new URL(page.url()).pathname);
+  if (!frozen.length) return null;
+  const cpu = await Promise.race([rendererCpu().catch(() => null), delay(10_000, null)]);
+  const onlyFailure = report.checks.filter((x) => x.status === "FAIL").length === 1;
+  return { name, pages: frozen, cpu, retry: onlyFailure && cpu !== null && cpu < 0.5 };
+}
+// CPU seconds per second used by the busiest page process. Chromium only.
+async function rendererCpu() {
+  const cdp = await browser.newBrowserCDPSession();
+  const read = async () => {
+    const { processInfo } = await cdp.send("SystemInfo.getProcessInfo");
+    return new Map(processInfo.filter((x) => x.type === "renderer").map((x) => [x.id, x.cpuTime]));
+  };
+  const before = await read();
+  await delay(2000);
+  const after = await read();
+  await cdp.detach();
+  if (!after.size) return null;
+  return Math.max(...[...after].map(([id, time]) => time - (before.get(id) ?? 0))) / 2;
+}
 async function check(name, fn) {
   let timer;
   // Calls such as addInitScript have no timeout and wait forever on a frozen page.
@@ -76,7 +107,9 @@ async function check(name, fn) {
   } catch (e) {
     report.checks.push({ name, status: "FAIL", error: e.message });
     console.log(`FAIL ${name}: ${e.message.slice(0, 4000)}`);
+    report.freeze = await findFreeze(name);
     // Later steps reuse the same pages, so stop here and clean up.
+    if (report.freeze) throw new StuckCheck(`Frozen page: ${JSON.stringify(report.freeze)}`);
     if (e instanceof StuckCheck) throw e;
   } finally {
     clearTimeout(timer);
@@ -2046,4 +2079,18 @@ try {
     `Full cycle: ${report.checks.filter((x) => x.status === "PASS").length} passed, ${report.checks.filter((x) => x.status === "FAIL").length} failed`,
   );
   if (report.checks.some((x) => x.status === "FAIL")) process.exitCode = 1;
+}
+if (report.freeze?.retry && !process.env.AFTER_CYCLE_RETRIED) {
+  const { name, pages, cpu } = report.freeze;
+  // GitHub shows this line on the run page, so a retried release is never silent.
+  console.log(
+    `::warning title=화면 멈춤으로 전체 흐름 시험을 한 번 다시 실행::단계 "${name}", 화면 ${pages.join(", ")}, CPU ${Math.round(cpu * 100)}%`,
+  );
+  // The retry needs the same port.
+  if (server.exitCode === null && server.signalCode === null) await once(server, "exit");
+  const retry = spawnSync(process.execPath, process.argv.slice(1), {
+    env: { ...process.env, AFTER_CYCLE_RETRIED: "1" },
+    stdio: "inherit",
+  });
+  process.exitCode = retry.status ?? 1;
 }
