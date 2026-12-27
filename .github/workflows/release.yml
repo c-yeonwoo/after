@@ -70,7 +70,7 @@ jobs:
         browser: [chromium]
         shard: [1, 2, 3]
     env:
-      DIAGNOSE_TRACE: ${{ matrix.shard == 1 && '0' || '1' }}
+      DIAGNOSE_TRACE: "1"
       AFTER_TEST_BROWSER: ${{ matrix.browser }}
       AFTER_LOCAL_MAILPIT_PORT: "15324"
     steps:

@@ -41,6 +41,7 @@ function threads(pid) {
     }),
   );
 }
+const stuckPids = new Set();
 async function sampleCpu() {
   const list = processes();
   const before = new Map(list.map((x) => [x.pid, threads(x.pid)]));
@@ -52,7 +53,13 @@ async function sampleCpu() {
         ...now,
         cpu: Math.round((now.ticks - (before.get(pid).get(tid)?.ticks ?? now.ticks)) / 3),
       }))
-      .filter((x) => x.tid === pid || x.cpu >= 3 || /Compositor|Viz|Raster/i.test(x.name));
+      .filter(
+        (x) =>
+          stuckPids.has(pid) ||
+          x.tid === pid ||
+          x.cpu >= 3 ||
+          /Compositor|Viz|Raster/i.test(x.name),
+      );
     console.log(
       `  proc ${type} ${pid}: ` +
         rows.map((x) => `${x.name}[${x.state} cpu=${x.cpu}% ${x.wchan}]`).join(" "),
@@ -93,13 +100,19 @@ async function finishTrace(cdp) {
     }
     const stuck = open.some((e) => last - e.ts > 4_000_000);
     if (!stuck && !/VizCompositor|CrGpuMain/.test(name)) continue;
+    if (stuck) stuckPids.add(String(own[0].pid));
     const label = (e) =>
       `${e.name}@-${Math.round((last - e.ts) / 1000)}ms` +
       (e.dur === undefined ? "" : `/${Math.round(e.dur / 1000)}ms`);
     console.log(
       `  trace ${name} ${key} unfinished: ${open.slice(-15).map(label).join(" > ") || "-"}`,
     );
-    console.log(`  trace ${name} ${key} last: ${own.slice(-30).map(label).join(", ")}`);
+    console.log(
+      `  trace ${name} ${key} last: ${own
+        .slice(stuck ? -90 : -25)
+        .map(label)
+        .join(", ")}`,
+    );
     const args = open.slice(-6).map((e) => JSON.stringify(e.args ?? {}).slice(0, 600));
     if (args.length) console.log(`  trace ${name} args: ${args.join(" | ")}`);
   }
