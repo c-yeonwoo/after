@@ -15,11 +15,11 @@ export function ProfilePreparationHome({ profile }: { profile: Profile }) {
       <div className="assistant-welcome">
         <AssistantMark className="size-14" />
         <h2 className="mt-5 text-[1.875rem] font-bold leading-[1.25] tracking-tight break-keep">
-          {checked ? BRAND.assistantIntro : "먼저 계정을 확인할게요."}
+          {checked ? "프로필을 준비해 볼까요?" : "먼저 계정을 확인할게요."}
         </h2>
-        <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+        <p className="mt-3 text-base leading-relaxed break-keep text-muted-foreground">
           {checked
-            ? "반가워요. 어떤 분인지 들려주시면 함께 프로필을 만들어 볼게요."
+            ? `어떤 분인지 들려주세요. ${BRAND.assistantFullName}가 글로 정리하는 걸 도와드려요.`
             : "약관과 인증을 마치면 프로필을 준비해요."}
         </p>
       </div>

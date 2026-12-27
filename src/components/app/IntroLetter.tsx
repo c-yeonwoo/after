@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Heart } from "lucide-react";
 import { toast } from "sonner";
-import { AssistantMark } from "@/components/assistant/AssistantMark";
+import { LogoMark } from "@/components/Logo";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { BRAND } from "@/lib/brand";
@@ -184,8 +184,8 @@ export function IntroLetter({
         <div className="epi-seal">
           <div className="epi-welcome">
             <div className="epi-sign">
-              <AssistantMark />
-              {BRAND.assistantName}
+              <LogoMark className="size-6.5 text-current" />
+              {BRAND.name}
             </div>
             {reason ? (
               <h2>

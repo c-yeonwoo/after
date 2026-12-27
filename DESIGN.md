@@ -386,7 +386,7 @@ Wanted Sans Variable covers Korean, Latin and numerals. The official Unicode-ran
 ### Hierarchy
 
 - **Display and headline** distinguish the profile preparation welcome from the conversation preparation title. Onboarding questions scale with viewport width.
-- **Home greeting** scales from 22px to 26px beneath the 13px 에피 signature. The name on a portrait uses 24px at weight 650, followed by the age at 17px and occupation at 14px.
+- **Home greeting** scales from 22px to 26px beneath the 13px 애프터 signature. The name on a portrait uses 24px at weight 650, followed by the age at 17px and occupation at 14px.
 - **Profile title** leads the full sheet. The introduction, answers, manager explanations and member chat use the 16px reading style with 1.55 leading. Both sides of a private consultation use 16px with 1.65 leading.
 - **Title** sets preparation topics. App headers use the same 20px size at weight 600. Default buttons use 14px semibold text and large ones use 15px.
 - **Labels** identify senders, statuses and captions. The two micro scales retain distinct line heights at 12px. The wordmark text utilities remain separate from the approved SVG geometry.
@@ -397,7 +397,7 @@ Wanted Sans Variable covers Korean, Latin and numerals. The official Unicode-ran
 
 The customer app is a centered mobile column up to 430px wide. Its height is `calc(100dvh - var(--keyboard-height))`. Headers, footers and tabs stay in flex flow. Only the main body or delegated message log scrolls. Administration layouts can use the wider viewport.
 
-Align header, body and footer to the 20px gutter. The header accounts for wider device insets. Use compact and related steps within a thought, then section and separation steps between thoughts. Home leads with 에피’s signature and the current state. The introduction or appointment follows when available. The shared conversation stays above the composer. Availability and time preferences live in account settings.
+Align header, body and footer to the 20px gutter. The header accounts for wider device insets. Use compact and related steps within a thought, then section and separation steps between thoughts. Home leads with the 애프터 signature and the current state. The composer names 에피 so members know who answers. The introduction or appointment follows when available. The shared conversation stays above the composer. Availability and time preferences live in account settings.
 
 The top inset is `max(calc(env(safe-area-inset-top, 0px) + 0.5rem), 2.75rem)`. The bottom is `max(env(safe-area-inset-bottom, 0px), 2.125rem)`. At heights up to 540px, conversation, form and onboarding layouts relax the floors. At a form height up to 420px, suggestions hide and the textarea caps at 92px, or 44px with a supporting paragraph. At 360px and below the focused home composer also reclaims header and tab space. Coarse-pointer fields keep at least 16px text. Onboarding hides its footer while the keyboard is open.
 
@@ -463,7 +463,7 @@ The home, introduction and meeting list roots offer 44px account access and a sh
 
 ### Assistant signature and conversations
 
-에피 uses the same [pink speech mark and white ft monogram](src/assets/concierge/after-voice.svg) for every member. Introduce “나의 AI 연애 비서, 에피” at first contact and use “에피” in replies. The letter signature is 23px, the default mark 40px, the home signature 26px and the reply mark 32px. Beside a text label the mark is decorative. Keep the 애프터 운영팀 identity separate.
+에피 uses the same [pink speech mark and white ft monogram](src/assets/concierge/after-voice.svg) for every member. Introduce “AI 연애 비서 에피” in body text at first contact and use “에피” in replies. Keep it out of large headings outside the 맞춤 상담 screens. 애프터 makes the introduction, so the home greeting and the introduction letter carry the ft mark at 26px with “애프터”. The default 에피 mark is 40px and the reply mark 32px. Beside a text label the mark is decorative. Keep the 애프터 운영팀 identity separate.
 
 After consent, the compact home heading links to the full conversation. The full conversation shows state-dependent quick actions and retains memory navigation. Deterministic quick help and the shared private conversation reflect actual member state. Home and full-page conversation reuse the same record and feature gates. The counterpart chat offers a separate personal-assistant link only when enabled. Private answers never become shared chat messages.
 

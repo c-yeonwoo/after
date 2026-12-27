@@ -57,14 +57,29 @@ if (!cohortHub) throw new Error("QA needs an empty local hub; refusing to change
 let browser, server;
 await mkdir(output, { recursive: true });
 
+// The slowest step takes about 35 seconds in CI.
+const checkLimit = 180_000;
+class StuckCheck extends Error {}
 async function check(name, fn) {
+  let timer;
+  // Calls such as addInitScript have no timeout and wait forever on a frozen page.
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(
+      () => reject(new StuckCheck(`No result after ${checkLimit / 1000}s; page may be frozen`)),
+      checkLimit,
+    );
+  });
   try {
-    await fn();
+    await Promise.race([fn(), limit]);
     report.checks.push({ name, status: "PASS" });
     console.log(`PASS ${name}`);
   } catch (e) {
     report.checks.push({ name, status: "FAIL", error: e.message });
-    console.log(`FAIL ${name}: ${e.message.slice(0, 240)}`);
+    console.log(`FAIL ${name}: ${e.message.slice(0, 4000)}`);
+    // Later steps reuse the same pages, so stop here and clean up.
+    if (e instanceof StuckCheck) throw e;
+  } finally {
+    clearTimeout(timer);
   }
 }
 async function pageFor(width = 390, height = 900) {
@@ -252,9 +267,7 @@ async function signup(person, i) {
     testInvites.push(free);
     await page.goto(`${base}/invite#${free}`);
     await page.getByRole("heading", { name: "애프터 베타에 초대해요" }).waitFor();
-    await page
-      .getByText("프로필이 승인되면 에피가 첫 소개를 준비해요.", { exact: false })
-      .waitFor();
+    await page.getByText("프로필이 승인되면 첫 소개를 준비해요.", { exact: false }).waitFor();
     await page.getByRole("button", { name: "초대로 가입하기" }).click();
   } else {
     await page.goto(`${base}/signup`);
@@ -308,7 +321,7 @@ async function signup(person, i) {
     `0100000008${i}`,
   );
   await page.getByRole("button", { name: "인증 없이 계속" }).click();
-  await page.getByRole("heading", { name: "나의 AI 연애 비서, 에피" }).waitFor();
+  await page.getByRole("heading", { name: "이제 나를 소개할 차례예요" }).waitFor();
   await page.getByRole("button", { name: "프로필 준비 시작", exact: true }).click();
   await page.getByRole("heading", { name: "어떤 모습으로 소개할까요?" }).waitFor();
   const image = await page.evaluate((name) => {
@@ -1984,7 +1997,8 @@ try {
   report.checks.push({ name: "suite execution", status: "FAIL", error: e.message });
   console.error(e);
 } finally {
-  for (const context of contexts) await context.close().catch(() => {});
+  for (const context of contexts)
+    await Promise.race([context.close().catch(() => {}), delay(10_000)]);
   await browser?.close();
   server?.kill("SIGTERM");
   if (paths.length) await service.storage.from("profile-photos").remove(paths);

@@ -410,9 +410,9 @@ try {
     ["홈", "소개"],
   );
   await page.getByRole("link", { name: "상점", exact: true }).waitFor();
-  const greeting = page.getByRole("region", { name: "에피 안내" });
-  await greeting.getByText("에피", { exact: true }).waitFor();
-  assert.equal(await greeting.locator("[data-assistant-symbol]").count(), 1);
+  const greeting = page.getByRole("region", { name: "애프터 안내" });
+  await greeting.getByText("애프터", { exact: true }).waitFor();
+  assert.equal(await greeting.locator("[data-assistant-symbol]").count(), 0);
   await page.getByLabel("에피에게 상담할 내용").waitFor();
   assert.equal(sharedReads.flags, 1, "one capability observer, not nested duplicate readers");
   assert.equal(sharedReads.payments, 0, "no payment query before an offer is queued");

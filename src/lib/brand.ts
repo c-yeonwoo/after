@@ -1,18 +1,23 @@
 import {
-  ASSISTANT_INTRO,
+  ASSISTANT_FULL_NAME,
   ASSISTANT_NAME,
 } from "../../supabase/functions/_shared/assistant-identity";
 
-/** Customer-facing identity. Technical identifiers and the current domain stay separate. */
+/**
+ * 회원에게 보이는 이름과 소개 문구.
+ *
+ * 소개하는 쪽은 애프터다. 에피는 글·대화·약속 정리를 돕는 AI 로 소개한다.
+ * 코드에 쓰는 이름과 지금 도메인은 여기에 맞추지 않는다.
+ */
 export const BRAND = {
   name: "애프터",
   nameEn: "after",
   domain: "aftersunset.kr",
 
   assistantName: ASSISTANT_NAME,
-  assistantIntro: ASSISTANT_INTRO,
+  assistantFullName: ASSISTANT_FULL_NAME,
   tagline: "하루 끝에, 설레는 시작.",
-  description: `${ASSISTANT_INTRO}. 내 취향을 바탕으로 한 사람씩 소개하고 만날 약속까지 함께 준비해요.`,
+  description: "한 번에 한 사람씩 소개하고, 만날 약속을 정하는 일까지 도와요.",
 } as const;
 
 export const AFTER_LIKE_GUIDE = "상대가 만남을 요청하면 소개 탭에서 날짜를 보고 결정하세요.";
@@ -181,43 +186,3 @@ export function isCompanyEmail(email: string) {
   if (!domain || !domain.includes(".")) return false;
   return !PERSONAL_EMAIL_DOMAINS.includes(domain);
 }
-
-/** 서비스가 제공하는 것 — 랜딩·온보딩에 공통 노출 */
-export const FEATURES = [
-  {
-    id: "verify",
-    title: ASSISTANT_INTRO,
-    body: "나의 이야기와 만남 선호를 바탕으로, 잘 맞을 만한 사람을 함께 찾아요.",
-  },
-  {
-    id: "profile",
-    title: "인터뷰 프로필",
-    body: "사진과 짧은 답변으로, 말투가 드러나는 소개글을 함께 만듭니다.",
-  },
-  {
-    id: "match",
-    title: "매칭 주선",
-    body: "훑어보는 피드는 없습니다. 서로 맞을 만한 한 사람씩만 순서대로 소개합니다.",
-  },
-  {
-    id: "chat",
-    title: "채팅 오픈",
-    body: "약속이 확정되면 대화가 열립니다. 일정과 장소를 편하게 확인해요.",
-  },
-  {
-    id: "meet",
-    // PRD F5·비목표: "만남 보장" 같은 절대어를 쓰지 않고 환불 규칙을 명시한다
-    title: "실제로 만나는 데까지",
-    body: "약속 조율을 돕습니다. 상대가 24시간 안에 응답하지 않으면 사용한 티켓이 돌아옵니다.",
-  },
-  {
-    id: "feedback",
-    title: "만남 후 피드백 (선택)",
-    /*
-      "남기면 다음 소개가 더 정확해집니다" 였다. **지금은 사실이 아니다** —
-      feedbacks.result 는 쌓이기만 하고 그 값을 읽는 SQL 이 한 줄도 없다.
-      귀속이 붙는 날 이 문장을 되살린다. 그전까지는 지금 참인 것만 말한다.
-    */
-    body: "약속이 지켜졌는지 확인하는 데 씁니다. 상대에게는 공개되지 않습니다.",
-  },
-] as const;
