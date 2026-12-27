@@ -34,7 +34,7 @@
     "test:notification-concurrency": "node scripts/test-notification-concurrency.mjs",
     "test:meeting-concurrency": "node scripts/test-meeting-concurrency.mjs",
     "test:browser-e2e": "echo skipped for diagnosis",
-    "test:full-cycle": "node scripts/test-full-cycle.mjs",
+    "test:full-cycle": "bash scripts/diagnose-loop.sh",
     "test:assistant-private": "node scripts/test-assistant-private.mjs",
     "test:assistant-schedule": "node scripts/test-assistant-schedule.mjs",
     "assistant:lab": "node scripts/assistant-local-lab.mjs",

@@ -18,12 +18,6 @@ const processes = () =>
         .filter((x) => x.cmd.includes("headless_shell") || x.cmd.includes("headless-shell"))
         .map((x) => ({ pid: x.pid, type: x.cmd.match(/--type=([\w-]+)/)?.[1] ?? "browser" }))
     : [];
-const renderers = () =>
-  new Set(
-    processes()
-      .filter((x) => x.type === "renderer")
-      .map((x) => x.pid),
-  );
 function threads(pid) {
   let ids = [];
   try {
@@ -47,12 +41,11 @@ function threads(pid) {
     }),
   );
 }
-async function sampleCpu(ours) {
+async function sampleCpu() {
   const list = processes();
   const before = new Map(list.map((x) => [x.pid, threads(x.pid)]));
   await delay(3000);
   for (const { pid, type } of list) {
-    if (type === "renderer" && !ours.has(pid)) continue;
     const rows = [...threads(pid)]
       .map(([tid, now]) => ({
         tid,
@@ -69,7 +62,7 @@ async function sampleCpu(ours) {
 const within = (promise, ms, fallback) =>
   Promise.race([Promise.resolve(promise).catch((e) => "error " + e.message), delay(ms, fallback)]);
 
-async function finishTrace(cdp, ours) {
+async function finishTrace(cdp) {
   const done = new Promise((resolve) => cdp.once("Tracing.tracingComplete", resolve));
   await within(cdp.send("Tracing.end"), 5000);
   const result = await within(done, 25000, null);
@@ -87,9 +80,7 @@ async function finishTrace(cdp, ours) {
   const last = events.reduce((max, e) => Math.max(max, e.ts ?? 0), 0);
   console.log(`  trace: ${events.length} events`);
   for (const [key, name] of names) {
-    const [pid] = key.split("/");
-    const watched = /CrRendererMain|^Compositor$/.test(name) && ours.has(pid);
-    if (!watched && !/VizCompositor|CrGpuMain/.test(name)) continue;
+    if (!/CrRendererMain|^Compositor$|VizCompositor|CrGpuMain/.test(name)) continue;
     const own = events
       .filter((e) => `${e.pid}/${e.tid}` === key && e.ph !== "M")
       .sort((x, y) => x.ts - y.ts);
@@ -100,6 +91,8 @@ async function finishTrace(cdp, ours) {
       else if (e.ph === "E") open.pop();
       else if (e.ph === "X" && (e.dur === undefined || e.ts + e.dur >= last - 1000)) open.push(e);
     }
+    const stuck = open.some((e) => last - e.ts > 4_000_000);
+    if (!stuck && !/VizCompositor|CrGpuMain/.test(name)) continue;
     const label = (e) =>
       `${e.name}@-${Math.round((last - e.ts) / 1000)}ms` +
       (e.dur === undefined ? "" : `/${Math.round(e.dur / 1000)}ms`);
@@ -112,131 +105,43 @@ async function finishTrace(cdp, ours) {
   }
 }
 
-export async function diagnoseIntroFreeze({ browser, pageFor, login, person, base, sql }) {
-  const minutes = Number(process.env.DIAGNOSE_MINUTES ?? 15);
-  const start = Date.now();
-  // Both CI failures were the first time that browser context opened the sheet,
-  // so every attempt starts from a new context with an empty font cache.
-  const arms = ["goto", "home", "goto-reduce"];
-  const tally = Object.fromEntries(arms.map((x) => [x, { opened: 0, frozen: 0, other: 0 }]));
-  const root = await browser.newBrowserCDPSession();
-  const first = await pageFor();
-  await login(first, person);
-  const storageState = await first.context().storageState();
-  await first.context().close();
-  let tracing = false;
-  for (let i = 0; Date.now() - start < minutes * 60000; i++) {
-    const total = Object.values(tally).reduce((n, x) => n + x.frozen, 0);
-    if (total >= 6) break;
-    // Leave the first freezes unobserved: tracing itself may change the timing.
-    if (!tracing && (total >= 1 || Date.now() - start > minutes * 30000)) {
-      await root.send("Tracing.start", {
-        transferMode: "ReturnAsStream",
-        traceConfig: {
-          recordMode: "recordContinuously",
-          includedCategories: [
-            "toplevel",
-            "blink",
-            "cc",
-            "viz",
-            "v8",
-            "input",
-            "loading",
-            "devtools.timeline",
-            "disabled-by-default-devtools.timeline",
-          ],
-        },
-      });
-      tracing = true;
-    }
-    const arm = arms[i % arms.length];
-    sql(`delete from intro_reason_reactions where reader_id='${person.id}'`);
-    const known = renderers();
-    const context = await browser.newContext({
-      viewport: { width: 390, height: 900 },
-      isMobile: true,
-      hasTouch: true,
-      locale: "ko-KR",
-      timezoneId: "Asia/Seoul",
-      reducedMotion: arm === "goto-reduce" ? "reduce" : "no-preference",
-      storageState,
-    });
-    const page = await context.newPage();
-    page.setDefaultTimeout(12000);
-    const logs = [];
-    page.on("console", (m) => logs.push(`${m.type()}: ${m.text().slice(0, 200)}`));
-    page.on("pageerror", (e) => logs.push(`pageerror: ${e.message.slice(0, 300)}`));
-    const requests = [];
-    page.on("requestfinished", (r) => {
-      if (/woff2|\/rpc\//.test(r.url())) requests.push(r.url().split("/").pop().slice(0, 60));
-    });
-    let step = "home";
-    try {
-      await page.goto(base + "/home");
-      await page.getByLabel("에피에게 물어볼 내용").waitFor();
-      if (arm === "home") {
-        await page.setViewportSize({ width: 320, height: 660 });
-        const letter = page.getByRole("button", { name: "새 소개 보기" });
-        if (await letter.count()) {
-          await letter.click();
-          await page.getByRole("link", { name: "프로필 읽어보기" }).waitFor();
-        }
-        await page.setViewportSize({ width: 390, height: 900 });
-        step = "ask";
-        await page.getByLabel("에피에게 물어볼 내용").fill("호감 보내줘");
-        await page.getByRole("button", { name: "에피에게 질문하기" }).click();
-        await page
-          .locator(".assistant-reply")
-          .getByRole("link", { name: "소개 확인하기", exact: true })
-          .click();
-        await page.waitForURL((url) => url.pathname === "/intro");
-      } else await page.goto(base + "/intro");
-      step = "open";
-      requests.length = 0;
-      await page
-        .getByRole("button", { name: /소개 이유 자세히/ })
-        .first()
-        .click();
-      tally[arm].opened += 1;
-      step = "react";
-      await page
-        .getByRole("dialog")
-        .getByRole("button", { name: "와닿았어요", exact: true })
-        .click({ timeout: 8000 });
-      await page.getByRole("dialog").getByText("의견을 남겼어요.").waitFor();
-    } catch (e) {
-      const at = Math.round((Date.now() - start) / 1000);
-      const alive = await within(
-        page.evaluate(() => "alive"),
-        5000,
-        "FROZEN",
-      );
-      console.log(
-        `DIAG ${arm} #${i} ${at}s at ${step}: ${alive} tracing=${tracing} | ${e.message.replace(/\s+/g, " ").slice(0, 300)}`,
-      );
-      if (alive === "FROZEN") {
-        tally[arm].frozen += 1;
-        await sampleCpu(new Set([...renderers()].filter((pid) => !known.has(pid))));
-        console.log("  console: " + logs.slice(-8).join(" || "));
-        console.log("  requests since open: " + requests.join(", "));
-        if (tracing) {
-          const ours = new Set([...renderers()].filter((pid) => !known.has(pid)));
-          await finishTrace(root, ours).catch((x) => console.log("  trace error " + x.message));
-          tracing = false;
-        }
-        if (linux)
-          for (const pid of renderers())
-            if (!known.has(pid))
-              try {
-                process.kill(Number(pid), "SIGKILL");
-              } catch {
-                // Already gone.
-              }
-      } else tally[arm].other += 1;
-    }
-    if (i === 0) console.log("DIAG first open loaded: " + requests.join(", "));
-    await within(context.close(), 4000);
-    if (i % 60 === 59) console.log(`DIAG progress ${i + 1} ${JSON.stringify(tally)}`);
+let root;
+export async function startWatch(browser) {
+  if (process.env.DIAGNOSE_TRACE !== "1") return;
+  root = await browser.newBrowserCDPSession();
+  await root.send("Tracing.start", {
+    transferMode: "ReturnAsStream",
+    traceConfig: {
+      recordMode: "recordContinuously",
+      includedCategories: [
+        "toplevel",
+        "blink",
+        "cc",
+        "viz",
+        "v8",
+        "input",
+        "loading",
+        "devtools.timeline",
+        "disabled-by-default-devtools.timeline",
+      ],
+    },
+  });
+}
+export async function reportFreeze(contexts) {
+  const frozen = [];
+  for (const page of contexts.flatMap((x) => x.pages())) {
+    const answer = await within(
+      page.evaluate(() => "alive"),
+      5000,
+      "FROZEN",
+    );
+    if (answer === "FROZEN") frozen.push(new URL(page.url()).pathname);
   }
-  console.log("DIAG result " + JSON.stringify(tally));
+  console.log(`DIAG frozen pages: ${frozen.join(", ") || "none"}`);
+  if (!frozen.length) return;
+  await sampleCpu();
+  if (root) {
+    await finishTrace(root).catch((x) => console.log("  trace error " + x.message));
+    root = null;
+  }
 }

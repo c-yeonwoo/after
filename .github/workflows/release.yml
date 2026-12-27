@@ -36,7 +36,7 @@ jobs:
 
   core:
     needs: scope
-    if: needs.scope.outputs.run_full == 'true'
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -67,8 +67,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, webkit]
+        browser: [chromium]
+        shard: [1, 2, 3]
     env:
+      DIAGNOSE_TRACE: ${{ matrix.shard == 1 && '0' || '1' }}
       AFTER_TEST_BROWSER: ${{ matrix.browser }}
       AFTER_LOCAL_MAILPIT_PORT: "15324"
     steps:

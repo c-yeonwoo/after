@@ -8,9 +8,7 @@ import { stripVTControlCharacters } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium, webkit } from "playwright";
-import { diagnoseIntroFreeze } from "./diagnose-intro-freeze.mjs";
-
-if (process.env.AFTER_TEST_BROWSER === "webkit") process.exit(0);
+import { startWatch, reportFreeze } from "./diagnose-intro-freeze.mjs";
 
 // Production URLs, real payments, outbound messages and real identities are
 // deliberately excluded. Auth/SMS/PG are explicit fixtures, never release proof.
@@ -79,6 +77,7 @@ async function check(name, fn) {
   } catch (e) {
     report.checks.push({ name, status: "FAIL", error: e.message });
     console.log(`FAIL ${name}: ${e.message.slice(0, 4000)}`);
+    await reportFreeze(contexts);
     // Later steps reuse the same pages, so stop here and clean up.
     if (e instanceof StuckCheck) throw e;
   } finally {
@@ -577,6 +576,7 @@ try {
   browser = await (process.env.AFTER_TEST_BROWSER === "webkit" ? webkit : chromium).launch({
     headless: true,
   });
+  await startWatch(browser);
   for (const [i, person] of personas.entries())
     await check(`signup ${person.key}: consent → SMS → photos → profile`, () => signup(person, i));
   if (
@@ -915,8 +915,6 @@ try {
       })
       .waitFor({ state: "hidden" });
   });
-  await diagnoseIntroFreeze({ browser, pageFor, login, person: f1, base, sql });
-  throw new Error("diagnosis finished");
   for (const [f, choices] of [
     [f1, ["like", "pass"]],
     [f2, ["like", "like"]],
@@ -1307,6 +1305,7 @@ try {
       assert.equal(sql("select count(*) from intros where male_id='" + m1.id + "'"), "0");
     },
   );
+  throw new Error("diagnosis pass finished");
   await check(
     "operator sees both first-card clocks, explicit reason votes and intervention stages",
     async () => {
