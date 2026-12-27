@@ -57,14 +57,29 @@ if (!cohortHub) throw new Error("QA needs an empty local hub; refusing to change
 let browser, server;
 await mkdir(output, { recursive: true });
 
+// The slowest step takes about 35 seconds in CI.
+const checkLimit = 180_000;
+class StuckCheck extends Error {}
 async function check(name, fn) {
+  let timer;
+  // Calls such as addInitScript have no timeout and wait forever on a frozen page.
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(
+      () => reject(new StuckCheck(`No result after ${checkLimit / 1000}s; page may be frozen`)),
+      checkLimit,
+    );
+  });
   try {
-    await fn();
+    await Promise.race([fn(), limit]);
     report.checks.push({ name, status: "PASS" });
     console.log(`PASS ${name}`);
   } catch (e) {
     report.checks.push({ name, status: "FAIL", error: e.message });
-    console.log(`FAIL ${name}: ${e.message.slice(0, 240)}`);
+    console.log(`FAIL ${name}: ${e.message.slice(0, 4000)}`);
+    // Later steps reuse the same pages, so stop here and clean up.
+    if (e instanceof StuckCheck) throw e;
+  } finally {
+    clearTimeout(timer);
   }
 }
 async function pageFor(width = 390, height = 900) {
@@ -1982,7 +1997,8 @@ try {
   report.checks.push({ name: "suite execution", status: "FAIL", error: e.message });
   console.error(e);
 } finally {
-  for (const context of contexts) await context.close().catch(() => {});
+  for (const context of contexts)
+    await Promise.race([context.close().catch(() => {}), delay(10_000)]);
   await browser?.close();
   server?.kill("SIGTERM");
   if (paths.length) await service.storage.from("profile-photos").remove(paths);
