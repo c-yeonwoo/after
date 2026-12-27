@@ -3,6 +3,11 @@ import { readFileSync } from "node:fs";
 import { Transpiler } from "bun";
 import { kcpAppOrigin, kcpConfig } from "../supabase/functions/_shared/kcp-direct";
 import { localAuthBypassAllowed } from "../supabase/functions/_shared/local-auth";
+import {
+  normalizeKoreanMobile,
+  sendSolapiSms,
+  solapiConfigFromEnv,
+} from "../supabase/functions/_shared/solapi";
 
 // Execute the actual Edge handlers with isolated transports. No provider/network calls.
 const token = "a".repeat(64);
@@ -27,6 +32,8 @@ async function invoke(
     confirmed?: boolean;
     providerError?: string;
     phoneSettings?: { external: { phone: boolean }; phone_autoconfirm: boolean };
+    /** 솔라피가 돌려줄 HTTP 상태. "timeout" 이면 응답이 오지 않는다 */
+    sms?: number | "timeout";
   } = {},
 ) {
   const calls: { name: string; args: unknown }[] = [];
@@ -83,6 +90,9 @@ async function invoke(
     "kcpConfig",
     "registerKcp",
     "queryKcp",
+    "normalizeKoreanMobile",
+    "solapiConfigFromEnv",
+    "sendSolapiSms",
     "fetch",
     code,
   )(
@@ -112,6 +122,16 @@ async function invoke(
       providerCalls++;
       return { gender: "female", birth: "1994-02-15", phone: "+821012345678", di: "fixture" };
     },
+    normalizeKoreanMobile,
+    solapiConfigFromEnv,
+    (config: Parameters<typeof sendSolapiSms>[0], message: Parameters<typeof sendSolapiSms>[1]) =>
+      sendSolapiSms(config, message, {
+        fetch: (async (_url: string, init: RequestInit) => {
+          calls.push({ name: "send-sms", args: JSON.parse(String(init.body)) });
+          if (options.sms === "timeout") throw new DOMException("timed out", "TimeoutError");
+          return Response.json({}, { status: options.sms ?? 200 });
+        }) as unknown as typeof fetch,
+      }),
     async () => Response.json(options.phoneSettings ?? {}),
   );
   const response = await handler!(
@@ -408,6 +428,34 @@ assert.equal(
   (await invoke("phone-otp", { phone: "01012345678", bypass: true }, { user: false })).status,
   401,
 );
+for (const [sms, expected] of [
+  [200, 200],
+  [400, 502],
+  ["timeout", 502],
+] as const) {
+  const r = await invoke(
+    "phone-otp",
+    { phone: "010-1234-5678" },
+    {
+      env: { SOLAPI_API_KEY: "k", SOLAPI_API_SECRET: "s", SOLAPI_SENDER: "0200000000" },
+      rpc: { issue_phone_code: "123456" },
+      sms,
+    },
+  );
+  assert.equal(r.status, expected);
+  assert.equal(r.body.sent, expected === 200 ? true : undefined);
+  assert.equal(r.body.devCode, undefined);
+  assert.deepEqual(r.calls.at(-1), {
+    name: "send-sms",
+    args: {
+      message: {
+        to: "01012345678",
+        from: "0200000000",
+        text: "[애프터] 인증번호 123456. 3분 안에 입력해 주세요.",
+      },
+    },
+  });
+}
 console.log(
   "Identity Edge handlers: bypass refusal, ownership, completion receipts, provider validation PASS",
 );

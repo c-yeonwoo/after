@@ -1218,3 +1218,79 @@ export async function approveAutomationRun(run: AutomationRun, reason: string): 
   if (error) throw error;
   return data;
 }
+
+// ─────────────────────── 전할 소식 · 운영자 문자 ───────────────────────
+
+export type MemberNewsItem = {
+  id: string;
+  user_id: string;
+  user_name: string | null;
+  kind: Database["public"]["Enums"]["notification_kind"];
+  meeting_id: string | null;
+  created_at: string;
+  /** 이때까지 모르면 회원이 손해를 본다. 없으면 급하지 않다 */
+  due_at: string | null;
+  counterpart_name: string | null;
+  request_used_at: string | null;
+};
+
+/** 앱에서 아직 읽지 않았고 지금도 유효한 소식. 운영자가 대화방에서 직접 전한다. */
+export async function fetchMemberNews(): Promise<MemberNewsItem[]> {
+  const { data, error } = await supabase.rpc("admin_member_news");
+  if (error) throw error;
+  return requireJsonPage<{ items: MemberNewsItem[] }>(data, "items").items;
+}
+
+export async function markMemberNews(id: string, delivered: boolean): Promise<void> {
+  const { error } = await supabase.rpc("admin_mark_member_news", {
+    p_id: id,
+    p_delivered: delivered,
+  });
+  if (error) throw error;
+}
+
+export type OperatorSmsStatus = {
+  as_of: string;
+  enabled: boolean;
+  enabled_at: string | null;
+  vault_ready: boolean;
+  news: number;
+  used_today: number;
+  daily_cap: number;
+  /** 5분 넘게 나가지 못하고 기다리는 문자 */
+  stuck: number;
+  problems_24h: number;
+  last_submitted_at: string | null;
+  last_tick_at: string | null;
+  recent: {
+    id: string;
+    target: "operator" | "backup";
+    kind: "urgent" | "news" | "daily" | "escalation" | "test";
+    reason: string | null;
+    state: "pending" | "running" | "submitted" | "failed" | "unknown" | "skipped" | "expired";
+    attempts: number;
+    error_code: string | null;
+    created_at: string;
+    finished_at: string | null;
+  }[];
+};
+
+export async function fetchOperatorSmsStatus(): Promise<OperatorSmsStatus> {
+  const { data, error } = await supabase.rpc("admin_operator_sms_status");
+  if (error) throw error;
+  return requireJsonPage<OperatorSmsStatus>(data, "recent");
+}
+
+export async function setOperatorSms(enabled: boolean, note: string): Promise<void> {
+  const { error } = await supabase.rpc("admin_set_operator_sms", {
+    p_enabled: enabled,
+    p_note: note,
+  });
+  if (error) throw error;
+}
+
+/** 같은 분에 두 번 누르면 {@link ALREADY_RESOLVED} 로 튕긴다. */
+export async function sendTestOperatorSms(target: "operator" | "backup"): Promise<void> {
+  const { error } = await supabase.rpc("admin_test_operator_sms", { p_target: target });
+  if (error) throw error;
+}

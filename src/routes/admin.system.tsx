@@ -3,6 +3,7 @@ import { ExternalLink, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { NoteAction } from "@/components/admin/NoteAction";
+import { OperatorSms } from "@/components/admin/OperatorSms";
 import { Tag } from "@/components/admin/ui";
 import { assistantRpc, type AssistantHealth } from "@/lib/privateAssistant";
 import {
@@ -52,6 +53,7 @@ const ACTION_LABELS: Record<string, string> = {
   admin_security: "관리자 MFA 설정",
   automation_approval: "알림 승인",
   policy_activation: "정책 재동의 예약",
+  operator_sms: "운영자 문자",
 };
 
 const JOB_INTERVAL_MINUTES: Record<string, number> = {
@@ -176,6 +178,8 @@ function SystemTab() {
           {errors.join("·")} 조회 실패 · 마지막 성공 데이터가 표시될 수 있습니다.
         </p>
       ) : null}
+
+      <OperatorSms />
 
       {assistant ? (
         <Section

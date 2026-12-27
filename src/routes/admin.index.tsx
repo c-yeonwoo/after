@@ -10,12 +10,14 @@ import { Button } from "@/components/ui/button";
 import {
   fetchHaruBatchStatus,
   fetchOperationalHealth,
+  fetchOperatorSmsStatus,
   fetchOpsCases,
   fetchOpsOverview,
   type HaruBatchStatus,
   type AdminOperationalHealth,
   type OpsCaseItem,
   type OpsOverview,
+  type OperatorSmsStatus,
 } from "@/lib/admin";
 
 export const Route = createFileRoute("/admin/")({ component: OperationsHome });
@@ -48,6 +50,7 @@ function OperationsHome() {
   const [beta, setBeta] = useState<Awaited<ReturnType<typeof fetchInviteBetaObservations>> | null>(
     null,
   );
+  const [sms, setSms] = useState<OperatorSmsStatus | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [casesAt, setCasesAt] = useState<Date | null>(null);
   const [checkedAt, setCheckedAt] = useState<Date | null>(null);
@@ -69,6 +72,7 @@ function OperationsHome() {
         fetchOperationalHealth(),
         fetchHaruBatchStatus(),
         fetchInviteBetaObservations(),
+        fetchOperatorSmsStatus(),
       ]);
       if (!active.current || id !== request.current) return;
       const failed: string[] = [];
@@ -90,6 +94,8 @@ function OperationsHome() {
       }
       if (result[4].status === "fulfilled") setBeta(result[4].value);
       else failed.push("초대 베타 관찰");
+      if (result[5].status === "fulfilled") setSms(result[5].value);
+      else failed.push("전할 소식");
       setErrors(failed);
       if (!failed.length) setCheckedAt(new Date());
       setNow(Date.now());
@@ -150,7 +156,7 @@ function OperationsHome() {
         </Button>
       </div>
 
-      {errors.length === 5 ? (
+      {errors.length === 6 ? (
         <p className="rounded-surface border border-destructive/30 px-4 py-3 text-sm" role="alert">
           운영 현황을 확인할 수 없습니다. 마지막 성공 자료가 있다면 아래에 표시됩니다.
         </p>
@@ -231,6 +237,33 @@ function OperationsHome() {
         </section>
 
         <aside className="space-y-5">
+          <section className="app-elevated rounded-surface bg-card p-5">
+            <h2 className="text-sm font-semibold">회원에게 전할 소식</h2>
+            {sms ? (
+              <dl className="mt-4 space-y-3 text-sm">
+                <Metric label="아직 전하지 않은 소식" value={sms.news} />
+              </dl>
+            ) : (
+              <p className="mt-4 text-sm text-muted-foreground">
+                {errors.includes("전할 소식")
+                  ? "소식을 확인할 수 없습니다."
+                  : "소식을 불러오는 중입니다."}
+              </p>
+            )}
+            {sms && (!sms.enabled || sms.problems_24h + sms.stuck > 0) ? (
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                {sms.enabled
+                  ? `나가지 못했거나 결과를 모르는 운영자 문자 ${sms.problems_24h + sms.stuck}건이 있어요.`
+                  : "운영자 문자가 꺼져 있어 신고가 와도 문자가 오지 않아요."}
+              </p>
+            ) : null}
+            <Link
+              to="/admin/news"
+              className="pressable mt-3 inline-flex min-h-11 items-center rounded-control px-1 text-xs text-primary-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              전할 소식 보기
+            </Link>
+          </section>
           <section className="app-elevated rounded-surface bg-card p-5">
             <h2 className="text-sm font-semibold">운영 상태</h2>
             {health ? (

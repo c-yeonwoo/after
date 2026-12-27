@@ -60,11 +60,11 @@ Cloudflare DNS 에 넣을 때는 이 레코드들의 **프록시를 끈다**(회
 | Supabase → Authentication → URL Configuration → Site URL | `https://aftersunset.kr` |
 | 같은 화면 → Redirect URLs                                | `https://aftersunset.kr/**`, `https://eclps.kr/**` |
 | Edge Functions 시크릿 → `APP_URL`                        | `https://aftersunset.kr` |
-| Vault → `edge_function_base_url`                         | 프로젝트의 함수 기본 URL |
+| Vault → `edge_function_base_url`                         | `https://<프로젝트 ref>.supabase.co` (끝에 `/functions/v1` 을 붙이지 않는다) |
 | Vault → `service_role_key`                               | 프로젝트 service_role 키 |
 
 마지막 둘이 없으면 알림 아웃박스가 쌓이기만 한다(`drain_notification_outbox` 가
-notice 를 남기고 건너뛴다).
+notice 를 남기고 건너뛴다). 운영자 문자도 같은 두 값을 쓴다 — [운영자 문자](./operator-sms.md).
 
 ---
 

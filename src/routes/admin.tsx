@@ -13,6 +13,7 @@ import {
   MapPin,
   ListTodo,
   ChartColumn,
+  Megaphone,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -64,6 +65,7 @@ const NAV: { label: string; items: AdminNavItem[] }[] = [
     items: [
       { to: "/admin", label: "운영 홈", exact: true, icon: LayoutDashboard },
       { to: "/admin/tasks", label: "작업함", icon: ListTodo },
+      { to: "/admin/news", label: "전할 소식", icon: Megaphone },
     ],
   },
   {
