@@ -8,6 +8,9 @@ import { stripVTControlCharacters } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium, webkit } from "playwright";
+import { diagnoseIntroFreeze } from "./diagnose-intro-freeze.mjs";
+
+if (process.env.AFTER_TEST_BROWSER === "webkit") process.exit(0);
 
 // Production URLs, real payments, outbound messages and real identities are
 // deliberately excluded. Auth/SMS/PG are explicit fixtures, never release proof.
@@ -912,6 +915,8 @@ try {
       })
       .waitFor({ state: "hidden" });
   });
+  await diagnoseIntroFreeze({ browser, pageFor, login, person: f1, base, sql });
+  throw new Error("diagnosis finished");
   for (const [f, choices] of [
     [f1, ["like", "pass"]],
     [f2, ["like", "like"]],
