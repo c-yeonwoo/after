@@ -152,9 +152,9 @@ try {
       .getByRole("navigation", { name: "주요 메뉴" })
       .getByRole("link", { name: "홈", exact: true })
       .waitFor();
-    const greeting = page.getByRole("region", { name: "에피 안내" });
-    await greeting.getByText("에피", { exact: true }).waitFor();
-    assert.equal(await greeting.locator("[data-assistant-symbol]").count(), 1);
+    const greeting = page.getByRole("region", { name: "애프터 안내" });
+    await greeting.getByText("애프터", { exact: true }).waitFor();
+    assert.equal(await greeting.locator("[data-assistant-symbol]").count(), 0);
     assert.equal(
       await page.getByRole("navigation", { name: "주요 메뉴" }).getByRole("link").count(),
       2,

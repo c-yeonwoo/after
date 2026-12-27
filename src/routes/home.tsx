@@ -35,7 +35,7 @@ import {
 } from "@/lib/api";
 import { useMe } from "@/lib/me";
 import { useMemberHome } from "@/lib/useMemberHome";
-import { AssistantMark } from "@/components/assistant/AssistantMark";
+import { LogoMark } from "@/components/Logo";
 import { AssistantDock } from "@/components/assistant/AssistantDock";
 import { ProfilePreparationHome } from "@/components/assistant/ProfilePreparationHome";
 import { usePhotoUrl } from "@/lib/photo";
@@ -337,12 +337,12 @@ function HomePage() {
               ? "home-greeting epi-waiting"
               : "home-greeting assistant-home-greeting"
         }
-        aria-label="에피 안내"
+        aria-label="애프터 안내"
         aria-busy={loading}
       >
         <span className="home-manager-signature">
-          <AssistantMark />
-          {BRAND.assistantName}
+          <LogoMark className="size-6.5 text-current" />
+          {BRAND.name}
         </span>
         <h1>
           {writing ? (

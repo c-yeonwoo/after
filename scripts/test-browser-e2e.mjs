@@ -830,9 +830,9 @@ try {
   });
   await freshPage.getByLabel("휴대폰 번호", { exact: true }).fill("01000000074");
   await freshPage.getByRole("button", { name: "인증 없이 계속", exact: true }).click();
-  await freshPage.getByRole("heading", { name: "나의 AI 연애 비서, 에피" }).waitFor();
+  await freshPage.getByRole("heading", { name: "이제 나를 소개할 차례예요" }).waitFor();
   await freshPage.getByRole("button", { name: "나중에 이어하기" }).click();
-  await freshPage.getByRole("heading", { name: "나의 AI 연애 비서, 에피" }).waitFor();
+  await freshPage.getByRole("heading", { name: "프로필을 준비해 볼까요?" }).waitFor();
   assert.equal(
     await freshPage.getByRole("link", { name: "소개", exact: true }).count(),
     0,
@@ -1120,7 +1120,7 @@ try {
   await carrierPage.getByRole("heading", { name: "로그인 비밀번호를 정해 주세요" }).waitFor();
   await carrierPage.getByLabel("비밀번호").fill(password);
   await carrierPage.getByRole("button", { name: "가입 계속하기" }).click();
-  await carrierPage.getByRole("heading", { name: "나의 AI 연애 비서, 에피" }).waitFor();
+  await carrierPage.getByRole("heading", { name: "이제 나를 소개할 차례예요" }).waitFor();
   const carrierUserId = sql(
     `select id from auth.users where phone='${carrierPhone.slice(1)}' and nullif(email,'') is null`,
   );
@@ -1212,7 +1212,7 @@ try {
   await kakaoPage.getByRole("heading", { name: "카카오 계정으로 가입할게요" }).waitFor();
   assert.equal(await kakaoPage.locator("input[type=email], input[type=password]").count(), 0);
   await kakaoPage.getByRole("button", { name: "가입 계속하기" }).click();
-  await kakaoPage.getByRole("heading", { name: "나의 AI 연애 비서, 에피" }).waitFor();
+  await kakaoPage.getByRole("heading", { name: "이제 나를 소개할 차례예요" }).waitFor();
   assert.equal(
     sql(
       `select (identity_verified_at is not null)::text from public.profiles where id='${kakaoId}'`,

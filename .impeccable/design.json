@@ -1354,11 +1354,11 @@
       },
       "home-greeting": {
         "displayName": "Home greeting",
-        "purpose": "Current state beneath the 에피 signature."
+        "purpose": "Current state beneath the 애프터 signature."
       },
       "home-signature": {
         "displayName": "Home signature",
-        "purpose": "에피 next to the 26px mark."
+        "purpose": "애프터 next to the 26px ft mark."
       },
       "portrait-name": {
         "displayName": "Portrait name",
@@ -1619,7 +1619,7 @@
         "src/assets/concierge/after-voice.svg"
       ],
       "speaker": "에피",
-      "introduction": "나의 AI 연애 비서, 에피",
+      "introduction": "AI 연애 비서 에피",
       "defaultSize": "40px",
       "homeSize": "26px",
       "replySize": "32px",

@@ -197,7 +197,7 @@ const allFixtures = [
   { name: "home-locked", path: "/home", heading: "새 소개가 왔어요.", gender: "male" },
   { name: "home-history", path: "/home", heading: /다음 소개를 준비하고 있어요/, consented: true },
   { name: "home-liked", path: "/home", heading: "호감을 보냈어요.", consented: true },
-  { name: "manager-consent", path: "/consent?manager=true", heading: "나의 AI 연애 비서, 에피" },
+  { name: "manager-consent", path: "/consent?manager=true", heading: "AI 연애 비서 에피" },
   { name: "meetings-pending", path: "/chats", heading: "함께할 약속" },
   { name: "meetings-scheduling", path: "/chats", heading: "함께할 약속", gender: "male" },
   { name: "meetings-confirmed", path: "/chats", heading: "함께할 약속" },
@@ -359,17 +359,24 @@ async function audit(page, name) {
 
 async function verifyHome(page, width) {
   await page.getByRole("heading", { level: 1, name: /다음 소개를 준비하고 있어요/ }).waitFor();
-  assert.equal(await page.locator(".home-greeting [data-assistant-symbol]").count(), 1);
+  const signature = page.locator(".home-greeting .home-manager-signature");
+  assert.equal((await signature.innerText()).trim(), "애프터", "애프터 signs the greeting");
+  assert.equal(await page.locator(".home-greeting [data-assistant-symbol]").count(), 0);
   assert.equal(await page.getByText("에피에게만 보여요", { exact: true }).count(), 0);
   assert.equal(await page.getByRole("switch").count(), 0, "home has no introduction settings");
   assert.equal(await page.getByRole("link", { name: "만남 가능 시간" }).count(), 0);
   assert.equal(
     await page.locator(".home-manager-signature").count(),
     1,
-    "manager starts the home conversation",
+    "one signature above the home status",
   );
   const input = page.getByLabel("에피에게 물어볼 내용");
   await input.waitFor();
+  assert.match(
+    (await input.getAttribute("placeholder")) ?? "",
+    /^에피에게 /,
+    "the composer names 에피",
+  );
   assert.equal(await page.locator(".assistant-prompt").count(), 0);
   await input.fill("프로필");
   assert.equal(await page.locator(".assistant-prompt").count(), 0);
@@ -1857,7 +1864,7 @@ try {
             );
           }
           if (fixture.name === "assistant-first") {
-            await page.getByText("나의 AI 연애 비서, 에피", { exact: true }).waitFor();
+            await page.getByText("AI 연애 비서 에피", { exact: true }).waitFor();
             await page
               .getByText(`${member.name}님, 처음 만난 자리에서 어떤 순간에 마음이 조금 놓이세요?`, {
                 exact: true,

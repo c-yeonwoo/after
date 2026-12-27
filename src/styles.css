@@ -874,10 +874,6 @@ main:has(> .home-greeting):has(> .assistant-dock) > * {
   color: var(--primary-strong);
   font-size: 0.8125rem;
 }
-.home-manager-signature .assistant-mark {
-  width: 1.625rem;
-  height: 1.625rem;
-}
 .home-progress {
   margin-top: 0.5rem;
   overflow-wrap: anywhere;

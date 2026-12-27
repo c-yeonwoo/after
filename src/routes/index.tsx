@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { BUSINESS_LINES } from "@/lib/policy";
 import { paymentsEnabled } from "@/lib/paymentMode";
 
-const OG_IMAGE = `https://${BRAND.domain}/og-image.png?v=${BRAND_LOGO.revision}-epi`;
+const OG_IMAGE = `https://${BRAND.domain}/og-image.png?v=${BRAND_LOGO.revision}-intro`;
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -101,8 +101,9 @@ function Landing() {
             <span className="text-primary-strong">설레는 시작.</span>
           </h1>
           <p className="mt-4 text-[0.9375rem] leading-relaxed text-muted-foreground">
-            {BRAND.assistantIntro}
-            <br />내 이야기를 듣고, 잘 맞을 만한 한 사람을 소개해요.
+            한 번에 한 사람씩 소개하고,
+            <br />
+            만날 약속을 정하는 일까지 도와요.
           </p>
           <div className="landing-photo mt-6 overflow-hidden rounded-surface bg-surface-subtle">
             <img
@@ -137,7 +138,10 @@ function Landing() {
           </h2>
           <ol className="mt-5 space-y-5">
             {[
-              ["나를 소개해요", "내가 들려준 이야기로 프로필을 만들고, 공개할 내용을 직접 골라요."],
+              [
+                "나를 소개해요",
+                `${BRAND.assistantFullName}의 도움을 받아 프로필을 쓰고, 공개할 내용은 직접 골라요.`,
+              ],
               ["한 사람씩 소개받아요", "상대의 이야기와 소개 이유를 읽고, 더 알아갈지 결정해요."],
               ["만날 시간을 정해요", "서로 가능한 날짜를 확인하고, 만날 시간과 장소를 정해요."],
             ].map(([title, body], i) => (

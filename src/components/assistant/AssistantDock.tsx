@@ -253,7 +253,7 @@ function LegacyAssistantDock({
         >
           <input
             aria-label="에피에게 물어볼 내용"
-            placeholder={commands.enabled ? commands.placeholder : "소개·약속·연애 팁 물어보기"}
+            placeholder={commands.enabled ? commands.placeholder : "에피에게 소개·약속 물어보기"}
             disabled={commands.busy}
             value={input}
             maxLength={300}

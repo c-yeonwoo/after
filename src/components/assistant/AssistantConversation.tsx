@@ -548,8 +548,8 @@ export function AssistantConversation({
               {showIdentity
                 ? BRAND.assistantName
                 : data?.turns.length
-                  ? "최근 대화"
-                  : "이야기 나누기"}
+                  ? `${BRAND.assistantName}와 나눈 최근 대화`
+                  : `${BRAND.assistantName}와 이야기 나누기`}
             </h2>
             {showIdentity ? (
               <p className="mt-1 text-xs text-muted-foreground">
@@ -705,7 +705,7 @@ export function AssistantConversation({
                 0 ? (
                 !localReply && !compact && data.flags.chat ? (
                   <ManagerMessage
-                    label={BRAND.assistantIntro}
+                    label={BRAND.assistantFullName}
                     text={
                       embedded
                         ? "어떤 표현이 고민인가요? 다듬고 싶은 문장을 보내주면 함께 읽어볼게요."

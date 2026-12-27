@@ -542,10 +542,10 @@ function Onboarding() {
         <div className="assistant-welcome mt-6">
           <AssistantMark className="size-14" />
           <h2 className="mt-5 text-3xl font-bold leading-tight tracking-tight">
-            {BRAND.assistantIntro}
+            이제 나를 소개할 차례예요
           </h2>
-          <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-            반가워요. 들려주신 이야기로 프로필을 함께 만들어요. 상대에게 보여줄 내용은 직접 확인해
+          <p className="mt-3 text-base leading-relaxed break-keep text-muted-foreground">
+            {BRAND.assistantFullName}가 프로필 쓰기를 도와드려요. 상대에게 보여줄 내용은 직접 확인해
             주세요.
           </p>
         </div>

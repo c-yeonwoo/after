@@ -252,9 +252,7 @@ async function signup(person, i) {
     testInvites.push(free);
     await page.goto(`${base}/invite#${free}`);
     await page.getByRole("heading", { name: "애프터 베타에 초대해요" }).waitFor();
-    await page
-      .getByText("프로필이 승인되면 에피가 첫 소개를 준비해요.", { exact: false })
-      .waitFor();
+    await page.getByText("프로필이 승인되면 첫 소개를 준비해요.", { exact: false }).waitFor();
     await page.getByRole("button", { name: "초대로 가입하기" }).click();
   } else {
     await page.goto(`${base}/signup`);
@@ -308,7 +306,7 @@ async function signup(person, i) {
     `0100000008${i}`,
   );
   await page.getByRole("button", { name: "인증 없이 계속" }).click();
-  await page.getByRole("heading", { name: "나의 AI 연애 비서, 에피" }).waitFor();
+  await page.getByRole("heading", { name: "이제 나를 소개할 차례예요" }).waitFor();
   await page.getByRole("button", { name: "프로필 준비 시작", exact: true }).click();
   await page.getByRole("heading", { name: "어떤 모습으로 소개할까요?" }).waitFor();
   const image = await page.evaluate((name) => {
