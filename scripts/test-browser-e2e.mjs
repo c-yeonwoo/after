@@ -2428,6 +2428,7 @@ try {
     await betaMalePage.getByRole("link", { name: "약속 조율 도움받기" }).click();
     await betaMalePage.getByLabel("문의 내용").fill("이 만남의 약속 장소를 조율하고 싶어요.");
     await betaMalePage.getByRole("button", { name: /문의.*보내기|문의.*남기기|문의 접수/ }).click();
+    await betaMalePage.getByText("답변은 아래 내 문의에서 확인할 수 있어요.").waitFor();
     assert.equal(
       sql(`select count(*) from public.support_requests where user_id='${betaMale.id}'
         and meeting_id='${betaMeetingId}'`),
