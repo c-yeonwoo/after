@@ -84,7 +84,7 @@ async function finishTrace(cdp, ours) {
   const names = new Map(
     events.filter((e) => e.name === "thread_name").map((e) => [`${e.pid}/${e.tid}`, e.args.name]),
   );
-  const last = Math.max(...events.map((e) => e.ts ?? 0));
+  const last = events.reduce((max, e) => Math.max(max, e.ts ?? 0), 0);
   console.log(`  trace: ${events.length} events`);
   for (const [key, name] of names) {
     const [pid] = key.split("/");
