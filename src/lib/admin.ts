@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import type { Database } from "@/lib/database.types";
 import { track } from "@/lib/api";
+import type { IntroReasonOrigin } from "@/lib/introReasonAuthor";
 import { paymentModeCache } from "./sharedConfigCache";
 
 /**
@@ -623,20 +624,6 @@ export async function fetchQueue(maleId: string): Promise<QueueCard[]> {
  * 큐를 순서째 덮어쓴다. 부분 수정이 아니다 — 화면에서 순서를 마음껏 바꾸고
  * 한 번에 저장한다. 서버가 호감 풀 밖의 사람을 거절하므로 불변식은 안전하다.
  */
-/** 카드별 운영팀 한 줄(s50). 남성에게 열기 전·후로 보인다. 빈 문자열이면 지운다. */
-export async function setQueueReason(
-  maleId: string,
-  femaleId: string,
-  reason: string,
-): Promise<void> {
-  const { error } = await supabase.rpc("admin_set_queue_reason", {
-    p_male: maleId,
-    p_female: femaleId,
-    p_reason: reason,
-  });
-  if (error) throw error;
-}
-
 export async function setQueue(maleId: string, femaleIds: string[], note: string): Promise<number> {
   const { data, error } = await supabase.rpc("admin_set_queue", {
     p_male: maleId,
@@ -645,6 +632,103 @@ export async function setQueue(maleId: string, femaleIds: string[], note: string
   });
   if (error) throw error;
   return data ?? 0;
+}
+
+// ─────────────────── 소개 이유 ───────────────────
+
+/** ready: 회원에게 보임. stale: 쓴 뒤 공개 글이 바뀌어 숨김. missing: 아직 쓰지 않음. */
+export type PairReasonStatus = "ready" | "stale" | "missing";
+export type PairReasonItem = {
+  male_id: string;
+  female_id: string;
+  male_name: string | null;
+  female_name: string | null;
+  liked: boolean;
+  status: PairReasonStatus;
+  reason: string | null;
+  origin: IntroReasonOrigin | null;
+};
+export type PairReasonList = {
+  ready: number;
+  stale: number;
+  missing: number;
+  items: PairReasonItem[];
+};
+export type PairReasonPerson = {
+  id: string;
+  name: string | null;
+  age: number | null;
+  job: string | null;
+  mbti: string | null;
+  smoking: string | null;
+  drinking: string | null;
+  headline: string | null;
+  summary: string | null;
+  signals: unknown;
+  interests: string[] | null;
+  topics: string[] | null;
+  /** 에피 인터뷰로 만든 프로필인지. 예전 방식이면 비교할 원래 답이 없다. */
+  interviewed: boolean;
+  sections: { id: string; question: string; answer: string }[];
+  /** 회원이 공개하기로 고른 원래 답만 온다. */
+  answers: { id: string; text: string; verified: boolean }[];
+};
+export type PairReasonDetail = {
+  /** 운영자가 읽은 글의 지문. 저장할 때 돌려보내 그사이 바뀐 글을 걸러낸다. */
+  source: string;
+  reason: string | null;
+  origin: IntroReasonOrigin | null;
+  male_changed: boolean;
+  female_changed: boolean;
+  opened: boolean;
+  male: PairReasonPerson;
+  female: PairReasonPerson;
+};
+
+/** 아직 열지 않은 쌍. limit 0 이면 건수만 온다. */
+export async function fetchPairReasons(member?: string, limit = 500): Promise<PairReasonList> {
+  const { data, error } = await supabase.rpc("admin_pair_reasons", {
+    p_member: member,
+    p_limit: limit,
+  });
+  if (error) throw error;
+  return data as unknown as PairReasonList;
+}
+
+export async function fetchPairReasonDetail(
+  maleId: string,
+  femaleId: string,
+): Promise<PairReasonDetail> {
+  const { data, error } = await supabase.rpc("admin_pair_reason_detail", {
+    p_male: maleId,
+    p_female: femaleId,
+  });
+  if (error) throw error;
+  return data as unknown as PairReasonDetail;
+}
+
+export async function fetchPairReasonProgress(
+  members: string[],
+): Promise<Map<string, { ready: number; total: number }>> {
+  const { data, error } = await supabase.rpc("admin_pair_reason_progress", { p_members: members });
+  if (error) throw error;
+  return new Map((data ?? []).map((row) => [row.member_id, row]));
+}
+
+/** 빈 문장이면 지운다. 같은 문장을 다시 저장하면 바뀐 글을 확인했다는 뜻이다. */
+export async function savePairReason(
+  maleId: string,
+  femaleId: string,
+  reason: string,
+  source: string,
+): Promise<void> {
+  const { error } = await supabase.rpc("admin_save_pair_reason", {
+    p_male: maleId,
+    p_female: femaleId,
+    p_reason: reason,
+    p_source: source,
+  });
+  if (error) throw error;
 }
 
 // ─────────────────── 큐레이터 지표 ───────────────────

@@ -19,6 +19,8 @@ type Props = {
   paid: boolean | null;
   tickets: number;
   reason?: string | null;
+  /** 이유를 누가 어디에서 가져왔는지. 이유가 있을 때만 보인다. */
+  author?: string | null;
   refresh: () => Promise<unknown>;
   children: ReactNode;
 };
@@ -31,6 +33,7 @@ export function IntroLetter({
   paid,
   tickets,
   reason,
+  author,
   refresh,
   children,
 }: Props) {
@@ -184,10 +187,18 @@ export function IntroLetter({
               <AssistantMark />
               {BRAND.assistantName}
             </div>
-            <h2>
-              {name ? name + "님에게 " : ""}꼭 소개하고 싶은
-              <br />한 분이 있어요.
-            </h2>
+            {reason ? (
+              <h2>
+                {name ? name + "님에게 " : ""}꼭 소개하고 싶은
+                <br />한 분이 있어요.
+              </h2>
+            ) : (
+              <h2>
+                {name ? name + "님에게 " : ""}새로
+                <br />
+                소개할 분이 있어요.
+              </h2>
+            )}
           </div>
           <div className="epi-art-space" aria-hidden="true">
             <LetterArt />
@@ -196,7 +207,7 @@ export function IntroLetter({
             {reason && (
               <div className="epi-reason-label">
                 <Heart size={16} aria-hidden="true" />
-                에피가 두 분을 고른 이유
+                {author ?? "이분을 소개한 이유"}
               </div>
             )}
             <p>{reason || "어떤 분인지, 함께 프로필을 읽어볼까요?"}</p>

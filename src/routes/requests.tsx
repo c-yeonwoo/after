@@ -12,6 +12,7 @@ import { requestDeadlineLabel } from "../../supabase/functions/_shared/notificat
 import { Button } from "@/components/ui/button";
 import { BRAND } from "@/lib/brand";
 import { acceptMeetingSlot, listMeetingsAwaitingMyPrefs, type Meeting } from "@/lib/api";
+import { writtenReasonAuthor } from "@/lib/introReasonAuthor";
 import { expiredMeetingMessage, formatMeetTimeParts, isExpiredMeetingRequest } from "@/lib/meet";
 import { useMe } from "@/lib/me";
 import { useMemberLiveQuery } from "@/lib/useMemberLiveQuery";
@@ -103,7 +104,8 @@ function RequestsPage() {
         <p className="mt-2 text-sm text-muted-foreground">답변할 요청 {requests.length}건</p>
       ) : null}
       <ul className="mt-2 space-y-4">
-        {requests.map(({ meeting, candidate, deadline_at, localDeadline, reason }) => {
+        {requests.map((request) => {
+          const { meeting, candidate, deadline_at, localDeadline, reason } = request;
           const deadline = Date.parse(deadline_at ?? "");
           const expired = localDeadline <= clock;
           return (
@@ -163,7 +165,11 @@ function RequestsPage() {
                     ) : null}
                     {reason ? (
                       <div className="mt-4">
-                        <IntroductionReason reason={reason} embedded />
+                        <IntroductionReason
+                          reason={reason}
+                          author={writtenReasonAuthor(request.reason_origin)}
+                          embedded
+                        />
                       </div>
                     ) : null}
                   </div>

@@ -63,15 +63,15 @@ select is(public.store_pair_brief_draft('78000000-0000-0000-0000-000000000001','
  '{"verified":true,"recommendation":{"text":"두 분 모두 첫 만남에는 커피를 마시며 이야기하고 싶다고 하셨어요. 편안하게 대화를 시작해 보시면 좋겠어요."}}',current_setting('test.pair_run')::bigint,'fixture','fixture','78000000-0000-0000-0000-000000000004'),true,'verified run stores a private draft atomically');
 set local role authenticated;
 set local request.jwt.claims='{"sub":"78000000-0000-0000-0000-000000000004","role":"authenticated","aal":"aal2"}';
-select throws_ok($$select public.admin_apply_pair_reason('78000000-0000-0000-0000-000000000001','78000000-0000-0000-0000-000000000002',current_setting('test.pair_hash'),current_setting('test.pair_run')::bigint)$$,'PT409',null,'draft cannot publish before queue approval');
+select throws_ok($$select public.admin_apply_pair_reason('78000000-0000-0000-0000-000000000001','78000000-0000-0000-0000-000000000003',current_setting('test.pair_hash'),current_setting('test.pair_run')::bigint)$$,'22023',null,'a draft cannot be approved for another pair');
 select public.admin_set_queue('78000000-0000-0000-0000-000000000001',array['78000000-0000-0000-0000-000000000002']::uuid[],'fixture operator approval');
 select throws_ok($$select public.admin_apply_pair_reason('78000000-0000-0000-0000-000000000001','78000000-0000-0000-0000-000000000002',current_setting('test.pair_hash'),current_setting('test.pair_run')::bigint+999)$$,'22023',null,'approval binds the exact reviewed run, not just the source');
 select lives_ok($$select public.admin_apply_pair_reason('78000000-0000-0000-0000-000000000001','78000000-0000-0000-0000-000000000002',current_setting('test.pair_hash'),current_setting('test.pair_run')::bigint)$$,'operator can publish the verified exact draft');
 reset role;
-select is((select reason from public.intro_queue where male_id='78000000-0000-0000-0000-000000000001'),
+select is((select reason from public.current_pair_reason('78000000-0000-0000-0000-000000000001','78000000-0000-0000-0000-000000000002') where origin='reviewed'),
  '두 분 모두 첫 만남에는 커피를 마시며 이야기하고 싶다고 하셨어요. 편안하게 대화를 시작해 보시면 좋겠어요.','published reason is exactly the reviewed text');
 update public.profiles set intro='새로 바꾼 공개 소개글이에요.' where id='78000000-0000-0000-0000-000000000002';
-select ok((select reason is null from public.intro_queue where male_id='78000000-0000-0000-0000-000000000001'),'unopened AI reason is cleared when its public source changes');
+select is((select count(*)::integer from public.current_pair_reason('78000000-0000-0000-0000-000000000001','78000000-0000-0000-0000-000000000002')),0,'an approved draft is hidden when its public source changes');
 set local role authenticated;
 select throws_ok($$select public.admin_apply_pair_reason('78000000-0000-0000-0000-000000000001','78000000-0000-0000-0000-000000000002',current_setting('test.pair_hash'),current_setting('test.pair_run')::bigint)$$,'PT409',null,'stale profile cannot approve old wording');
 reset role;

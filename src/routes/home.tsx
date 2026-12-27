@@ -2,6 +2,7 @@ import { WaitingLetter } from "@/components/assistant/WaitingLetter";
 import { IntroLetter } from "@/components/app/IntroLetter";
 import { IntroCriteria } from "@/components/assistant/IntroCriteria";
 import { AFTER_LIKE_GUIDE } from "@/lib/brand";
+import { introReasonAuthor } from "@/lib/introReasonAuthor";
 import { NotificationBell } from "@/components/app/NotificationBell";
 import {
   comparePublicSignals,
@@ -448,6 +449,7 @@ function HomePage() {
               ? null
               : serverState?.viewer_intro_reason || serverState?.intro_evidence?.reason
           }
+          author={introReasonAuthor(serverState?.intro_evidence)}
           refresh={() => live.refetch()}
         >
           {candidate && (

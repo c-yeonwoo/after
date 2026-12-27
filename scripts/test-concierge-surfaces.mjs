@@ -911,7 +911,15 @@ try {
                       label: "다음 소개 취향",
                       quote: null,
                     }
-                  : null,
+                  : current.name === "home-locked"
+                    ? {
+                        source: "curated",
+                        reason_origin: "operator",
+                        reason: "두 분 모두 동네 책방을 좋아해요.",
+                        label: "운영팀이 두 분의 프로필을 읽고 썼어요.",
+                        quote: null,
+                      }
+                    : null,
               viewer_intro_reason:
                 current.name === "home-locked" ? "두 분 모두 동네 책방을 좋아해요." : null,
               intro_tickets: 0,
@@ -1334,6 +1342,15 @@ try {
             assert.equal(await cover.locator(".intro-portrait").count(), 0);
             assert.ok(!(await cover.innerText()).includes(other.name));
             await checkLetterAction(cover);
+            assert.equal(
+              await cover.locator(".epi-reason-label").count(),
+              0,
+              "a letter without a reason does not claim one",
+            );
+            assert.match(
+              await cover.locator("h2").first().innerText(),
+              /새로\s*소개할 분이 있어요/,
+            );
             await capture(page, name + "-letter");
             if (width === 320) await checkLargeType(page, name + "-sealed");
             await cover.getByRole("button", { name: "새 소개 보기" }).click();
@@ -1400,6 +1417,11 @@ try {
               .locator(".epi-note")
               .getByText("두 분 모두 동네 책방을 좋아해요.")
               .waitFor();
+            assert.equal(
+              (await cover.locator(".epi-reason-label").innerText()).trim(),
+              "애프터 운영팀이 쓴 소개 이유",
+              "the letter names who wrote the reason",
+            );
             await cover.getByText("베타 기간에는 무료로 열 수 있어요.", { exact: true }).waitFor();
             const offerReads = summary.backendRequests.slice(backendStart);
             assert.equal(

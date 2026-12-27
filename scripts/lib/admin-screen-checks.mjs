@@ -385,12 +385,14 @@ export async function checkAdminScreens({ page, baseUrl, checkPage, screenshotDi
   await page
     .locator("ol")
     .getByRole("button", { name: new RegExp(female.name) })
+    .and(page.getByTitle("프로필 보기"))
     .waitFor();
   await page.setViewportSize({ width: 1440, height: 900 });
   await capture("admin-curation-desktop");
   await page
     .locator("ol")
     .getByRole("button", { name: new RegExp(female.name) })
+    .and(page.getByTitle("프로필 보기"))
     .click();
   await panel.getByText(candidate.headline, { exact: true }).waitFor();
   assert.equal(
@@ -473,9 +475,16 @@ export async function checkAdminScreens({ page, baseUrl, checkPage, screenshotDi
     "/admin/members?gender=male",
     "/admin/curation?male=" + male.id,
     "/admin/meetings?state=active",
+    "/admin/reasons",
+    `/admin/reasons?male=${male.id}&female=${female.id}`,
   ]) {
     await page.goto(baseUrl + path);
     await page.getByRole("heading", { level: 1 }).waitFor();
+    // These two have already opened their introduction, so its sentence is read-only.
+    if (path.includes("&female=")) {
+      await page.getByText("이미 열린 소개예요.", { exact: false }).waitFor();
+      assert.equal(await page.getByRole("button", { name: "이유 저장", exact: true }).count(), 0);
+    }
     await checkPage(page, "dark desktop " + path);
     await page.setViewportSize({ width: 320, height: 480 });
     await checkPage(page, "dark compact " + path);

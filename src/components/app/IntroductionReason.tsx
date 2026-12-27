@@ -12,6 +12,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { introPriorityLabels, type IntroEvidence, type IntroPriority } from "@/lib/api";
+import { introReasonAuthor, writtenByAssistant } from "@/lib/introReasonAuthor";
 import { introReasonCopy, type ReadablePair } from "@/lib/introReasonCopy";
 import { useMe } from "@/lib/me";
 import { supabase } from "@/lib/supabase";
@@ -26,6 +27,8 @@ type ReasonProps = {
   preview?: boolean;
   detailsOnly?: boolean;
   portrait?: boolean;
+  /** 근거 정보 없이 문장만 받은 화면(만남 요청)에서 쓴 사람을 알려 준다. */
+  author?: string;
 };
 
 export function IntroductionReason({
@@ -38,6 +41,7 @@ export function IntroductionReason({
   preview,
   detailsOnly,
   portrait,
+  author,
 }: ReasonProps) {
   const { me } = useMe();
   const client = useQueryClient();
@@ -57,8 +61,8 @@ export function IntroductionReason({
       : Boolean(evidence?.discounted);
   const [error, setError] = useState("");
   const reason = introReasonCopy(original, evidence && { ...evidence, discounted }, pair);
-  const label =
-    portrait && evidence?.source !== "curated" ? "에피가 읽은 프로필" : "이분을 소개한 이유";
+  const label = author ?? introReasonAuthor(evidence) ?? "다음 소개 취향";
+  const byAssistant = writtenByAssistant(evidence);
   const collapsed = Boolean(evidence && me && (detailsOnly || evidence.source === "selection"));
   const words = collapsed ? (
     <span className="flex items-center gap-2 text-sm font-medium">
@@ -69,17 +73,12 @@ export function IntroductionReason({
   ) : (
     <>
       <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-semibold text-muted-foreground">
-        {preview ? (
-          <>
-            <AssistantMark className="size-5!" />
-            에피<span className="sr-only">{label}</span>
-          </>
+        {preview && byAssistant ? (
+          <AssistantMark className="size-5!" />
         ) : (
-          <>
-            <NotebookPen className="size-4 shrink-0" strokeWidth={1.7} aria-hidden="true" />
-            {label}
-          </>
+          <NotebookPen className="size-4 shrink-0" strokeWidth={1.7} aria-hidden="true" />
         )}
+        {label}
         {evidence && me && (
           <span className="ml-auto inline-flex items-center gap-0.5 font-medium">
             <span className="sr-only">소개 이유 </span>자세히
@@ -177,22 +176,14 @@ export function IntroductionReason({
                 tabIndex={-1}
                 className="pr-9 text-xl leading-snug tracking-tight outline-none"
               >
-                {evidence.source === "curated"
-                  ? "운영팀이 확인한 소개 이유"
-                  : evidence.source === "selection"
-                    ? "다음 소개 취향"
-                    : "소개에서 눈여겨본 점"}
+                {label}
               </SheetTitle>
               <SheetDescription className="mt-2 break-keep text-base leading-relaxed text-foreground [overflow-wrap:anywhere]">
                 {evidence.source === "selection" ? evidence.label : reason}
               </SheetDescription>
               {(evidence.source !== "selection" || evidence.quote) && (
                 <div className="reason-source">
-                  <p className="text-xs font-medium text-muted-foreground">
-                    {evidence.source === "curated"
-                      ? "애프터 운영팀이 이번 소개를 위해 확인한 내용이에요."
-                      : evidence.label}
-                  </p>
+                  <p className="text-xs font-medium text-muted-foreground">{evidence.label}</p>
                   {evidence.quote && (
                     <blockquote className="mt-1.5 break-keep text-base leading-snug [overflow-wrap:anywhere]">
                       <span>“{evidence.quote}”</span>

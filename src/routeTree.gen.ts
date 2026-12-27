@@ -52,6 +52,7 @@ import { Route as AdminNewsRouteImport } from './routes/admin.news'
 import { Route as AdminOrdersRouteImport } from './routes/admin.orders'
 import { Route as AdminPhotosRouteImport } from './routes/admin.photos'
 import { Route as AdminPlacesRouteImport } from './routes/admin.places'
+import { Route as AdminReasonsRouteImport } from './routes/admin.reasons'
 import { Route as AdminReportsRouteImport } from './routes/admin.reports'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminSupportRouteImport } from './routes/admin.support'
@@ -277,6 +278,11 @@ const AdminPlacesRoute = AdminPlacesRouteImport.update({
   path: '/places',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminReasonsRoute = AdminReasonsRouteImport.update({
+  id: '/reasons',
+  path: '/reasons',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminReportsRoute = AdminReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
@@ -366,6 +372,7 @@ export interface FileRoutesByFullPath {
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/photos': typeof AdminPhotosRoute
   '/admin/places': typeof AdminPlacesRoute
+  '/admin/reasons': typeof AdminReasonsRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/support': typeof AdminSupportRoute
@@ -419,6 +426,7 @@ export interface FileRoutesByTo {
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/photos': typeof AdminPhotosRoute
   '/admin/places': typeof AdminPlacesRoute
+  '/admin/reasons': typeof AdminReasonsRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/support': typeof AdminSupportRoute
@@ -474,6 +482,7 @@ export interface FileRoutesById {
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/photos': typeof AdminPhotosRoute
   '/admin/places': typeof AdminPlacesRoute
+  '/admin/reasons': typeof AdminReasonsRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/support': typeof AdminSupportRoute
@@ -530,6 +539,7 @@ export interface FileRouteTypes {
     | '/admin/orders'
     | '/admin/photos'
     | '/admin/places'
+    | '/admin/reasons'
     | '/admin/reports'
     | '/admin/settings'
     | '/admin/support'
@@ -583,6 +593,7 @@ export interface FileRouteTypes {
     | '/admin/orders'
     | '/admin/photos'
     | '/admin/places'
+    | '/admin/reasons'
     | '/admin/reports'
     | '/admin/settings'
     | '/admin/support'
@@ -637,6 +648,7 @@ export interface FileRouteTypes {
     | '/admin/orders'
     | '/admin/photos'
     | '/admin/places'
+    | '/admin/reasons'
     | '/admin/reports'
     | '/admin/settings'
     | '/admin/support'
@@ -992,6 +1004,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPlacesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/reasons': {
+      id: '/admin/reasons'
+      path: '/reasons'
+      fullPath: '/admin/reasons'
+      preLoaderRoute: typeof AdminReasonsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/reports': {
       id: '/admin/reports'
       path: '/reports'
@@ -1079,6 +1098,7 @@ interface AdminRouteChildren {
   AdminOrdersRoute: typeof AdminOrdersRoute
   AdminPhotosRoute: typeof AdminPhotosRoute
   AdminPlacesRoute: typeof AdminPlacesRoute
+  AdminReasonsRoute: typeof AdminReasonsRoute
   AdminReportsRoute: typeof AdminReportsRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminSupportRoute: typeof AdminSupportRoute
@@ -1096,6 +1116,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminOrdersRoute: AdminOrdersRoute,
   AdminPhotosRoute: AdminPhotosRoute,
   AdminPlacesRoute: AdminPlacesRoute,
+  AdminReasonsRoute: AdminReasonsRoute,
   AdminReportsRoute: AdminReportsRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminSupportRoute: AdminSupportRoute,
