@@ -78,7 +78,7 @@ async function finishTrace(cdp) {
     events.filter((e) => e.name === "thread_name").map((e) => [`${e.pid}/${e.tid}`, e.args.name]),
   );
   const last = events.reduce((max, e) => Math.max(max, e.ts ?? 0), 0);
-  console.log(`  trace: ${events.length} events`);
+  console.log(`  trace: ${events.length} events, ${Math.round(text.length / 1e6)} MB`);
   for (const [key, name] of names) {
     if (!/CrRendererMain|^Compositor$|VizCompositor|CrGpuMain/.test(name)) continue;
     const own = events
@@ -113,14 +113,13 @@ export async function startWatch(browser) {
     transferMode: "ReturnAsStream",
     traceConfig: {
       recordMode: "recordContinuously",
+      // Big enough that live pages do not overwrite the frozen one, small enough to parse.
+      traceBufferSizeInKb: 110_000,
       includedCategories: [
         "toplevel",
         "blink",
         "cc",
         "viz",
-        "v8",
-        "input",
-        "loading",
         "devtools.timeline",
         "disabled-by-default-devtools.timeline",
       ],
@@ -128,20 +127,24 @@ export async function startWatch(browser) {
   });
 }
 export async function reportFreeze(contexts) {
-  const frozen = [];
-  for (const page of contexts.flatMap((x) => x.pages())) {
-    const answer = await within(
-      page.evaluate(() => "alive"),
-      5000,
-      "FROZEN",
-    );
-    if (answer === "FROZEN") frozen.push(new URL(page.url()).pathname);
-  }
+  const answers = await Promise.all(
+    contexts
+      .flatMap((x) => x.pages())
+      .map(async (page) => ({
+        path: page.url().slice(0, 80),
+        answer: await within(
+          page.evaluate(() => "alive"),
+          4000,
+          "FROZEN",
+        ),
+      })),
+  );
+  const frozen = answers.filter((x) => x.answer === "FROZEN").map((x) => x.path);
   console.log(`DIAG frozen pages: ${frozen.join(", ") || "none"}`);
   if (!frozen.length) return;
-  await sampleCpu();
   if (root) {
     await finishTrace(root).catch((x) => console.log("  trace error " + x.message));
     root = null;
   }
+  await sampleCpu();
 }

@@ -576,7 +576,6 @@ try {
   browser = await (process.env.AFTER_TEST_BROWSER === "webkit" ? webkit : chromium).launch({
     headless: true,
   });
-  await startWatch(browser);
   for (const [i, person] of personas.entries())
     await check(`signup ${person.key}: consent → SMS → photos → profile`, () => signup(person, i));
   if (
@@ -915,6 +914,7 @@ try {
       })
       .waitFor({ state: "hidden" });
   });
+  await startWatch(browser);
   for (const [f, choices] of [
     [f1, ["like", "pass"]],
     [f2, ["like", "like"]],
