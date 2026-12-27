@@ -113,42 +113,23 @@ async function finishTrace(cdp, ours) {
 }
 
 export async function diagnoseIntroFreeze({ browser, pageFor, login, person, base, sql }) {
-  const minutes = Number(process.env.DIAGNOSE_MINUTES ?? 10);
+  const minutes = Number(process.env.DIAGNOSE_MINUTES ?? 15);
   const start = Date.now();
-  const arms = ["base", "reduce", "wait"];
+  // Both CI failures were the first time that browser context opened the sheet,
+  // so every attempt starts from a new context with an empty font cache.
+  const arms = ["goto", "home", "goto-reduce"];
   const tally = Object.fromEntries(arms.map((x) => [x, { opened: 0, frozen: 0, other: 0 }]));
   const root = await browser.newBrowserCDPSession();
-  let page, cdp, ours, tracing;
-  let stacks = [];
-  let logs = [];
-  async function fresh() {
-    const known = renderers();
-    page = await pageFor();
-    logs = [];
-    page.on("console", (m) => logs.push(`${m.type()}: ${m.text().slice(0, 200)}`));
-    page.on("pageerror", (e) => logs.push(`pageerror: ${e.message.slice(0, 300)}`));
-    await login(page, person);
-    cdp = await page.context().newCDPSession(page);
-    cdp.on("Debugger.paused", (event) =>
-      stacks.push(
-        event.callFrames
-          .slice(0, 25)
-          .map(
-            (x) =>
-              `${x.functionName || "?"} ${x.url.split("/").slice(-2).join("/")}:${x.location.lineNumber}`,
-          ),
-      ),
-    );
-    // Must be on before a hang; afterwards only pause reaches a busy main thread.
-    await cdp.send("Debugger.enable");
-    ours = new Set([...renderers()].filter((pid) => !known.has(pid)));
-  }
-  await fresh();
-  if (linux) console.log("DIAG gdb: " + (read("/usr/bin/gdb") ? "yes" : "no"));
+  const first = await pageFor();
+  await login(first, person);
+  const storageState = await first.context().storageState();
+  await first.context().close();
+  let tracing = false;
   for (let i = 0; Date.now() - start < minutes * 60000; i++) {
     const total = Object.values(tally).reduce((n, x) => n + x.frozen, 0);
     if (total >= 6) break;
-    if (!tracing && (total >= 2 || Date.now() - start > minutes * 30000)) {
+    // Leave the first freezes unobserved: tracing itself may change the timing.
+    if (!tracing && (total >= 1 || Date.now() - start > minutes * 30000)) {
       await root.send("Tracing.start", {
         transferMode: "ReturnAsStream",
         traceConfig: {
@@ -160,6 +141,7 @@ export async function diagnoseIntroFreeze({ browser, pageFor, login, person, bas
             "viz",
             "v8",
             "input",
+            "loading",
             "devtools.timeline",
             "disabled-by-default-devtools.timeline",
           ],
@@ -169,23 +151,59 @@ export async function diagnoseIntroFreeze({ browser, pageFor, login, person, bas
     }
     const arm = arms[i % arms.length];
     sql(`delete from intro_reason_reactions where reader_id='${person.id}'`);
-    let step = "goto";
+    const known = renderers();
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 900 },
+      isMobile: true,
+      hasTouch: true,
+      locale: "ko-KR",
+      timezoneId: "Asia/Seoul",
+      reducedMotion: arm === "goto-reduce" ? "reduce" : "no-preference",
+      storageState,
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(12000);
+    const logs = [];
+    page.on("console", (m) => logs.push(`${m.type()}: ${m.text().slice(0, 200)}`));
+    page.on("pageerror", (e) => logs.push(`pageerror: ${e.message.slice(0, 300)}`));
+    const requests = [];
+    page.on("requestfinished", (r) => {
+      if (/woff2|\/rpc\//.test(r.url())) requests.push(r.url().split("/").pop().slice(0, 60));
+    });
+    let step = "home";
     try {
-      await page.emulateMedia({ reducedMotion: arm === "reduce" ? "reduce" : "no-preference" });
-      await page.goto(base + "/intro");
+      await page.goto(base + "/home");
+      await page.getByLabel("에피에게 물어볼 내용").waitFor();
+      if (arm === "home") {
+        await page.setViewportSize({ width: 320, height: 660 });
+        const letter = page.getByRole("button", { name: "새 소개 보기" });
+        if (await letter.count()) {
+          await letter.click();
+          await page.getByRole("link", { name: "프로필 읽어보기" }).waitFor();
+        }
+        await page.setViewportSize({ width: 390, height: 900 });
+        step = "ask";
+        await page.getByLabel("에피에게 물어볼 내용").fill("호감 보내줘");
+        await page.getByRole("button", { name: "에피에게 질문하기" }).click();
+        await page
+          .locator(".assistant-reply")
+          .getByRole("link", { name: "소개 확인하기", exact: true })
+          .click();
+        await page.waitForURL((url) => url.pathname === "/intro");
+      } else await page.goto(base + "/intro");
       step = "open";
+      requests.length = 0;
       await page
         .getByRole("button", { name: /소개 이유 자세히/ })
         .first()
         .click();
       tally[arm].opened += 1;
-      const button = page
-        .getByRole("dialog")
-        .getByRole("button", { name: "와닿았어요", exact: true });
-      await button.waitFor();
-      if (arm === "wait") await delay(700);
       step = "react";
-      await button.click({ timeout: 6000 });
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "와닿았어요", exact: true })
+        .click({ timeout: 8000 });
+      await page.getByRole("dialog").getByText("의견을 남겼어요.").waitFor();
     } catch (e) {
       const at = Math.round((Date.now() - start) / 1000);
       const alive = await within(
@@ -194,35 +212,30 @@ export async function diagnoseIntroFreeze({ browser, pageFor, login, person, bas
         "FROZEN",
       );
       console.log(
-        `DIAG ${arm} #${i} ${at}s at ${step}: ${alive} tracing=${Boolean(tracing)} | ${e.message.replace(/\s+/g, " ").slice(0, 300)}`,
+        `DIAG ${arm} #${i} ${at}s at ${step}: ${alive} tracing=${tracing} | ${e.message.replace(/\s+/g, " ").slice(0, 300)}`,
       );
       if (alive === "FROZEN") {
         tally[arm].frozen += 1;
-        stacks = [];
-        cdp.send("Debugger.pause").catch(() => {});
-        await sampleCpu(ours);
-        await delay(1000);
-        console.log(
-          "  js stack: " +
-            (stacks.length ? stacks[0].join(" < ") : "none (not running JavaScript)"),
-        );
+        await sampleCpu(new Set([...renderers()].filter((pid) => !known.has(pid))));
         console.log("  console: " + logs.slice(-8).join(" || "));
+        console.log("  requests since open: " + requests.join(", "));
         if (tracing) {
+          const ours = new Set([...renderers()].filter((pid) => !known.has(pid)));
           await finishTrace(root, ours).catch((x) => console.log("  trace error " + x.message));
           tracing = false;
         }
+        if (linux)
+          for (const pid of renderers())
+            if (!known.has(pid))
+              try {
+                process.kill(Number(pid), "SIGKILL");
+              } catch {
+                // Already gone.
+              }
       } else tally[arm].other += 1;
-      if (linux)
-        for (const pid of ours) {
-          try {
-            process.kill(Number(pid), "SIGKILL");
-          } catch {
-            // Already gone.
-          }
-        }
-      await within(page.context().close(), 4000);
-      await fresh();
     }
+    if (i === 0) console.log("DIAG first open loaded: " + requests.join(", "));
+    await within(context.close(), 4000);
     if (i % 60 === 59) console.log(`DIAG progress ${i + 1} ${JSON.stringify(tally)}`);
   }
   console.log("DIAG result " + JSON.stringify(tally));
