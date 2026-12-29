@@ -423,7 +423,7 @@ function SettingsPage() {
                 ? null
                 : "지금 이메일로는 다시 가입할 수 없어 다른 이메일이 필요합니다. "}
               당분간 쉬고 싶으신 거라면 위의{" "}
-              <b className="font-semibold text-foreground">잠시 쉬기</b>를 써 주세요.
+              <b className="font-semibold text-foreground">새 소개 받기</b>를 꺼 주세요.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
