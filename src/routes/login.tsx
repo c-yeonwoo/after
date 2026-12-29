@@ -101,7 +101,9 @@ function LoginPage() {
       if (result.kind === "closed") {
         setError(
           result.state === "withdrawn"
-            ? "탈퇴한 계정입니다. 새로 가입해 주세요."
+            ? carrierIdentityEnabled
+              ? "탈퇴한 계정입니다. 새로 가입해 주세요."
+              : "탈퇴한 계정입니다. 다른 이메일로 새로 가입해 주세요."
             : "이용이 중지된 계정입니다. 문의해 주세요.",
         );
         return;

@@ -88,7 +88,10 @@ export async function checkAccountScreens({ page, baseUrl, checkPage, screenshot
   await page.getByRole("button", { name: "밝게", exact: true }).click();
 
   await page.getByRole("button", { name: "탈퇴하기", exact: true }).click();
-  await page.getByRole("alertdialog").waitFor();
+  await page
+    .getByRole("alertdialog")
+    .getByText("지금 이메일로는 다시 가입할 수 없어 다른 이메일이 필요합니다.", { exact: false })
+    .waitFor();
   await checkPage(page, "account withdrawal confirmation");
   await page.getByRole("button", { name: "취소", exact: true }).click();
   assert.equal(new URL(page.url()).pathname, "/settings");

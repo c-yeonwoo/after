@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { enablePush, pushPermission, type PushPermission } from "@/lib/push";
 import { BRAND } from "@/lib/brand";
+import { carrierIdentityEnabled } from "@/lib/carrierIdentity";
 import {
   KAKAO_PROVIDER,
   getRequestReminderPreference,
@@ -417,7 +418,10 @@ function SettingsPage() {
             <AlertDialogTitle>정말 탈퇴하시겠어요?</AlertDialogTitle>
             <AlertDialogDescription>
               <b className="font-semibold text-foreground">되돌릴 수 없습니다.</b> 프로필과 작성하신
-              내용이 삭제되고 같은 가입 이메일로 다시 가입하셔도 이전 기록은 복구되지 않습니다.
+              내용이 삭제되고, 다시 가입하셔도 이전 기록은 복구되지 않습니다.{" "}
+              {carrierIdentityEnabled
+                ? null
+                : "지금 이메일로는 다시 가입할 수 없어 다른 이메일이 필요합니다. "}
               당분간 쉬고 싶으신 거라면 위의{" "}
               <b className="font-semibold text-foreground">잠시 쉬기</b>를 써 주세요.
             </AlertDialogDescription>
