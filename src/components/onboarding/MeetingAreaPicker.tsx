@@ -7,12 +7,19 @@ export function MeetingAreaPicker({
   areas,
   onChange,
   disabled = false,
+  primaryIds,
 }: {
   primary: string;
   areas: string[];
   onChange: (primary: string, areas: string[]) => void;
   disabled?: boolean;
+  /** 가입 화면에서만 넘긴다. 고를 수 있는 「가장 편한 지역」을 이 권역으로 좁힌다. */
+  primaryIds?: readonly string[];
 }) {
+  // 이미 다른 지역을 골라 둔 가입 중 회원의 값이 빈칸으로 바뀌지 않게 현재 값은 남긴다.
+  const primaryOptions = primaryIds
+    ? HUBS.filter((area) => primaryIds.includes(area.id) || area.id === primary)
+    : HUBS;
   return (
     <fieldset disabled={disabled} className="space-y-5">
       <div>
@@ -31,12 +38,21 @@ export function MeetingAreaPicker({
           <option value="" disabled>
             지역을 골라 주세요
           </option>
-          {HUBS.map((area) => (
+          {primaryOptions.map((area) => (
             <option key={area.id} value={area.id}>
               {area.label}
             </option>
           ))}
         </select>
+        {primaryIds ? (
+          <p className="mt-2 text-sm text-muted-foreground">
+            지금은{" "}
+            {HUBS.filter((area) => primaryIds.includes(area.id))
+              .map((area) => area.label)
+              .join("과 ")}
+            에서 먼저 시작해요. 다른 지역은 아직 열리지 않았어요.
+          </p>
+        ) : null}
       </div>
       {primary ? (
         <div>

@@ -1,6 +1,6 @@
 import { HaruMeetingSheet } from "@/components/assistant/HaruCoordination";
 import { useAssistantFlags } from "@/lib/useAssistantFlags";
-import { AFTER_LIKE_GUIDE } from "@/lib/brand";
+import { AFTER_LIKE_GUIDE, LIKED_FIRST_NOTE } from "@/lib/brand";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -339,7 +339,10 @@ function IntroPage() {
           {gate.teaser ? (
             <TeaserCard teaser={gate.teaser} priority={priority} onSaved={setPriority} />
           ) : (
-            <p className="text-center text-sm font-medium">소개 {gate.queued}건이 도착했습니다</p>
+            <div className="text-center">
+              <p className="text-sm font-medium">소개 {gate.queued}건이 도착했습니다</p>
+              <p className="mt-1 text-sm text-muted-foreground">{LIKED_FIRST_NOTE}</p>
+            </div>
           )}
         </div>
       </AppScreen>
@@ -786,6 +789,7 @@ function TeaserCard({
           {teaser.headline ? `“${teaser.headline}”` : "도착한 소개"}
         </h2>
         {meta && <p className="text-sm text-muted-foreground">{meta}</p>}
+        <p className="text-sm font-medium text-foreground">{LIKED_FIRST_NOTE}</p>
         {teaser.delivered > 1 && (
           <p className="text-xs text-muted-foreground">{teaser.delivered}건 중 첫 번째 소개</p>
         )}

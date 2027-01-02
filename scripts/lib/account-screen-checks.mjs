@@ -139,6 +139,9 @@ export async function checkAccountScreens({ page, baseUrl, checkPage, screenshot
   await page.getByRole("link", { name: /^(알림|읽지 않은 알림)/ }).click();
   await page.getByRole("link").filter({ hasText: "새 소개가 도착했어요" }).click();
   await page.waitForURL("**/intro");
+  // 소개 화면으로 넘어가는 중에 곧바로 다른 주소를 열면 WebKit 이 앞선 이동과 겹쳤다고
+  // 멈춘다(CI 에서 한 번). 화면이 자리 잡은 뒤에 이동한다.
+  await page.waitForLoadState("networkidle");
   await page.unroute(inboxUrl);
   await page.route(inboxUrl, fail);
   await page.goto(`${baseUrl}/notifications`);

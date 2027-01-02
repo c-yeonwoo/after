@@ -2,7 +2,12 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 
-import { BRAND, INTRO_TICKET_PRICE_LABEL, MEETING_TICKET_PRICE_LABEL } from "@/lib/brand";
+import {
+  BRAND,
+  FIRST_AUDIENCE,
+  INTRO_TICKET_PRICE_LABEL,
+  MEETING_TICKET_PRICE_LABEL,
+} from "@/lib/brand";
 import { BRAND_LOGO } from "@/lib/brandLogo";
 import { Logo } from "@/components/Logo";
 import { useMe } from "@/lib/me";
@@ -125,7 +130,43 @@ function Landing() {
           </p>
         </section>
 
-        <section aria-labelledby="sample-title" className="pb-10">
+        <section aria-labelledby="who-title" className="border-t border-border py-8">
+          <h2 id="who-title" className="text-2xl leading-snug font-semibold text-foreground">
+            누구를, 어떻게 소개하나요.
+          </h2>
+          <dl className="mt-5 space-y-4">
+            {[
+              ["누구에게", `${FIRST_AUDIENCE}부터 초대해요. 다른 지역은 아직 열리지 않았어요.`],
+              [
+                "누가 소개하나요",
+                "운영자가 프로필을 직접 읽고, 두 분을 소개하는 이유를 적어 보내요.",
+              ],
+              [
+                "순서",
+                "여성이 먼저 소개를 읽고 호감을 남겨요. 그 소개만 남성에게 한 번에 한 사람씩 가요.",
+              ],
+              [
+                "확인하는 것",
+                "이메일과 휴대폰 번호를 확인하고, 사진은 운영자가 직접 검토해요. 나이와 직업은 본인이 적은 내용이에요.",
+              ],
+              [
+                "비용",
+                paid === true
+                  ? "상대가 거절하거나 답하지 않으면 사용한 만남 티켓은 돌아와요."
+                  : "지금은 무료 베타예요. 유료로 바뀐 뒤에도 상대가 거절하거나 답하지 않으면 만남 티켓은 돌아와요.",
+              ],
+            ].map(([term, body]) => (
+              <div key={term}>
+                <dt className="text-sm font-semibold text-foreground">{term}</dt>
+                <dd className="mt-1 break-keep text-sm leading-relaxed text-muted-foreground">
+                  {body}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section aria-labelledby="sample-title" className="border-t border-border pt-8 pb-10">
           <h2 id="sample-title" className="text-2xl leading-snug font-semibold text-foreground">
             조건 너머의 이야기를 읽어요.
           </h2>

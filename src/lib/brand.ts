@@ -20,7 +20,14 @@ export const BRAND = {
   description: "한 번에 한 사람씩 소개하고, 만날 약속을 정하는 일까지 도와요.",
 } as const;
 
-export const AFTER_LIKE_GUIDE = "상대가 만남을 요청하면 소개 탭에서 날짜를 보고 결정하세요.";
+export const AFTER_LIKE_GUIDE =
+  "상대가 만남을 요청하면 소개 탭에서 날짜를 보고 결정하세요. 요청이 오지 않은 소개는 따로 알리지 않고, 다음 소개를 이어서 준비해요.";
+
+/** 남성에게 가는 소개는 모두 여성의 호감에서 시작한다(서버: queue must come from the like pool). */
+export const LIKED_FIRST_NOTE = "이분이 먼저 프로필을 읽고 호감을 남기셨어요.";
+
+/** 첫 대상(2027-01-02 결정). 나이는 가입에서 막지 않고 문구로만 알린다. */
+export const FIRST_AUDIENCE = "강남·역삼·판교에서 일하는 29~37세 직장인";
 
 /** 만남 선호 지역과 역 검색 목록. 가입 자격이나 고정 매칭 구역이 아니다.
  * DB meeting_area_catalog()와 같은 ID를 사용한다. 지역 선택이 겹치는 회원을
@@ -146,6 +153,10 @@ export type HubId = (typeof HUBS)[number]["id"];
 
 /** 만남 장소를 고르는 지역 목록. 가입 자격이나 직장 소재지가 아니다. */
 export const OPEN_HUBS = HUBS.filter((h) => h.available);
+
+/** 새로 가입할 때 「가장 편한 지역」으로 고를 수 있는 권역. 기존 회원의 지역과
+ * 서버의 소개 규칙은 그대로다 — 모집만 이 범위에 집중한다. */
+export const SIGNUP_HUB_IDS: readonly HubId[] = ["gangnam", "pangyo"];
 
 /**
  * 만남 티켓 가격 (D 확정: 30,000원).
