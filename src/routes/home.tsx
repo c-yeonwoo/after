@@ -832,6 +832,8 @@ function CandidatePreview({
  * 만남을 요청하고 상대 응답을 기다리는 상태. 유료 모드에서만 티켓 반환을 말한다.
  * 24시간 무응답이면 요청이 종료되므로(P3) 남은 시간을 실제로 보여준다 —
  * 지금까지는 "24시간 안에 오지 않으면" 이라는 정적 문구뿐이었다.
+ * 상대가 24시간 안에 요청을 읽지 않았으면 서버가 기한을 72시간으로 늘려 준다
+ * (meeting_request_deadline). deadlineAt 은 그 값을 그대로 받는다.
  */
 function WaitingCard({
   now,
@@ -863,6 +865,9 @@ function WaitingCard({
         ) : (
           "답변 기한이 지났어요. 요청 상태가 정리되는 중입니다."
         )}
+      </p>
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+        상대가 요청을 아직 읽지 못했다면 운영자가 직접 알리고, 요청한 지 3일까지 기다려요.
       </p>
     </div>
   );

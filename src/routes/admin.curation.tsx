@@ -53,8 +53,10 @@ export const Route = createFileRoute("/admin/curation")({
   component: CurationTab,
 });
 
-/** 전송된 카드는 상위 3장이다 — 서버(promote_intro_queue)와 같은 수. */
-const DELIVER_WINDOW = 3;
+/** 한 번에 한 장만 전송한다 — 서버(promote_intro_queue)와 같은 수. */
+const DELIVER_WINDOW = 1;
+/** 자동 채우기가 큐에 세워 두는 장수. 전송은 앞에서부터 한 장씩 나간다. */
+const FILL_TARGET = 3;
 const AI_SOURCE_LABELS: Record<string, string> = {
   job: "직업",
   evening_note: "퇴근 후",
@@ -612,7 +614,7 @@ function Workbench({
   }
 
   function fillDeliveryWindow() {
-    const slots = Math.max(0, DELIVER_WINDOW - order.length);
+    const slots = Math.max(0, FILL_TARGET - order.length);
     if (slots === 0) return;
     setOrder([...order, ...fillable.slice(0, slots).map((p) => p.id)]);
   }
@@ -800,16 +802,16 @@ function Workbench({
           <section className="mt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-muted-foreground">
-                위 {DELIVER_WINDOW}장만 전송됩니다. 나머지는 자리가 비면 올라갑니다.
+                맨 위 {DELIVER_WINDOW}장만 전송됩니다. 앞 소개가 끝나면 다음 장이 올라갑니다.
               </p>
-              {order.length < DELIVER_WINDOW && fillable.length > 0 ? (
+              {order.length < FILL_TARGET && fillable.length > 0 ? (
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={fillDeliveryWindow}
                   disabled={recommendationError || refreshingRecommendations || !recommendations}
                 >
-                  전송 슬롯 자동 채우기
+                  큐 자동 채우기
                 </Button>
               ) : null}
             </div>
@@ -906,7 +908,7 @@ function Workbench({
                 <p className="text-sm font-semibold">
                   저장할 순서 {order.length}장
                   <span className="ml-2 font-normal text-muted-foreground">
-                    저장하면 최대 3장이 실제로 전송될 수 있어요.
+                    저장하면 맨 위 {DELIVER_WINDOW}장이 실제로 전송될 수 있어요.
                   </span>
                 </p>
                 <NoteAction
@@ -918,7 +920,7 @@ function Workbench({
                       done: "큐를 저장했습니다.",
                       confirmation: () =>
                         order.length
-                          ? `${target?.name ?? "선택한 회원"}님의 소개 순서를 변경해요. 상위 ${Math.min(order.length, DELIVER_WINDOW)}장 중 아직 보내지 않은 카드는 즉시 전송될 수 있어요. SHADOW에서도 실제 발송됩니다.`
+                          ? `${target?.name ?? "선택한 회원"}님의 소개 순서를 변경해요. 맨 위 ${DELIVER_WINDOW}장이 아직 보내지 않은 카드라면 즉시 전송될 수 있어요. SHADOW에서도 실제 발송됩니다.`
                           : "이 회원의 대기 목록을 비워요. 이미 열린 소개는 유지돼요.",
                       run: async (note) => {
                         setSaving(true);

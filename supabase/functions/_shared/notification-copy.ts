@@ -43,6 +43,17 @@ const deadlineFormat = new Intl.DateTimeFormat("ko-KR", {
   minute: "2-digit",
 });
 
+const HOUR = 60 * 60_000;
+
+/**
+ * 만남 요청에 답할 수 있는 마지막 시각. 서버의 meeting_request_deadline 과 같은 규칙이다.
+ * 요청한 지 24시간 안에 읽지 않은 요청은 72시간까지 열려 있다. 24시간이 지났는데 아직
+ * 답할 수 있는 요청은 그 경우뿐이므로, 읽음 여부 없이 지금 시각만으로 가른다.
+ */
+export function requestDeadlineAt(usedAt: number, now = Date.now()) {
+  return now < usedAt + 24 * HOUR ? usedAt + 24 * HOUR : usedAt + 72 * HOUR;
+}
+
 export function requestDeadlineLabel(deadline: number) {
   return deadlineFormat.format(deadline);
 }
@@ -58,7 +69,7 @@ export function notificationCopy(
 
   const usedAt = ctx.requestUsedAt ? Date.parse(ctx.requestUsedAt) : NaN;
   const replyBy = Number.isFinite(usedAt)
-    ? `답변 기한은 ${requestDeadlineLabel(usedAt + 24 * 60 * 60_000)}까지예요.`
+    ? `답변 기한은 ${requestDeadlineLabel(requestDeadlineAt(usedAt))}까지예요.`
     : "만남 요청에서 답변 기한을 확인해 주세요.";
 
   switch (kind) {

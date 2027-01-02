@@ -53,7 +53,7 @@ set local request.jwt.claims = '{"sub":"50000000-0000-0000-0000-0000000000a1","r
 select results_eq(
   $$ select age, job, headline, shared, reason, delivered from intro_teaser() $$,
   $$ values (30, '회계'::text, '요즘은 클라이밍'::text, array['재즈','좋아하는 음악']::text[],
-             '두 분 다 퇴근 후 재즈 공연을 적으셨어요.'::text, 2) $$,
+             '두 분 다 퇴근 후 재즈 공연을 적으셨어요.'::text, 1) $$,
   'T1 티저: 나이·직업·한 줄 소개·같이 적은 것·운영팀 한 줄·도착 수');
 
 select is(
@@ -67,6 +67,8 @@ select is(
 reset role;
 update profiles set paused_at = now() where id = '50000000-0000-0000-0000-0000000000f1';
 insert into tickets (user_id, kind, price_krw) values ('50000000-0000-0000-0000-0000000000a1','intro',5000);
+-- 5분마다 도는 작업(release_past_meeting_introductions)이 하는 일을 그대로 한다.
+select promote_intro_queue('50000000-0000-0000-0000-0000000000a1');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"50000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 
