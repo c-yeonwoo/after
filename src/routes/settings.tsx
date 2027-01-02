@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 
@@ -17,9 +17,10 @@ import {
 import { AppScreen } from "@/components/app/AppScreen";
 import { MeetingAreaSettings } from "@/components/app/MeetingAreaSettings";
 import { MeetingContactPreference } from "@/components/app/MeetingContactPreference";
+import { PreferenceToggle } from "@/components/app/PreferenceToggle";
+import { SmsPreference } from "@/components/app/SmsPreference";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { enablePush, pushPermission, type PushPermission } from "@/lib/push";
 import { BRAND } from "@/lib/brand";
 import { carrierIdentityEnabled } from "@/lib/carrierIdentity";
@@ -225,6 +226,8 @@ function SettingsPage() {
         <div className="mt-3">
           <PushStatus />
         </div>
+
+        {me.role === "member" ? <SmsPreference owner={me.id} /> : null}
 
         {requestReminderError ? (
           <div role="alert" className="mt-3 text-xs text-destructive">
@@ -452,46 +455,6 @@ function SettingsPage() {
   );
 }
 
-function PreferenceToggle({
-  label,
-  description,
-  checked,
-  disabled,
-  onCheckedChange,
-}: {
-  label: string;
-  description: string;
-  checked: boolean;
-  disabled: boolean;
-  onCheckedChange: (checked: boolean) => void;
-}) {
-  const id = useId();
-  return (
-    <div className="flex min-h-20 items-center gap-4 py-4">
-      <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer">
-        <span id={`${id}-label`} className="block text-sm font-medium">
-          {label}
-        </span>
-        <span
-          id={`${id}-help`}
-          aria-live="polite"
-          className="mt-1 block text-xs leading-relaxed text-muted-foreground"
-        >
-          {description}
-        </span>
-      </label>
-      <Switch
-        id={id}
-        aria-labelledby={`${id}-label`}
-        aria-describedby={`${id}-help`}
-        checked={checked}
-        disabled={disabled}
-        onCheckedChange={onCheckedChange}
-      />
-    </div>
-  );
-}
-
 /**
  * 앱 알림 상태(s55). 메일 알림은 없어졌다 — 앱은 푸시, 웹은 종 아이콘 목록이다.
  * 한 번 거절한 권한은 앱이 다시 물을 수 없어서 기기 설정으로 안내한다.
@@ -529,7 +492,7 @@ function PushStatus() {
   if (state === "unsupported") {
     return (
       <p className="border-b border-border/60 pb-4 text-xs leading-relaxed text-muted-foreground">
-        웹을 닫으면 별도 알림이 오지 않아요. 홈 상단의 알림에서 요청과 약속을 확인해 주세요.
+        웹을 닫으면 알림창이 뜨지 않아요. 홈 상단의 알림에서 요청과 약속을 확인해 주세요.
       </p>
     );
   }

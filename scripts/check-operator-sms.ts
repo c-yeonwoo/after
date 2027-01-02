@@ -10,8 +10,8 @@ import {
   sendSolapiSms,
   solapiConfigFromEnv,
 } from "../supabase/functions/_shared/solapi";
+import { classifySolapi } from "../supabase/functions/_shared/sms-outcome";
 import {
-  classifySolapi,
   deliverOperatorSms,
   type ClaimedSms,
 } from "../supabase/functions/send-operator-sms/handler";

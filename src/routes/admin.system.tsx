@@ -3,6 +3,7 @@ import { ExternalLink, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { NoteAction } from "@/components/admin/NoteAction";
+import { MemberSms } from "@/components/admin/MemberSms";
 import { OperatorSms } from "@/components/admin/OperatorSms";
 import { Tag } from "@/components/admin/ui";
 import { assistantRpc, type AssistantHealth } from "@/lib/privateAssistant";
@@ -35,6 +36,7 @@ const JOB_LABELS: Record<string, string> = {
   release_past_meeting_introductions_5m: "지난 만남 뒤 소개 다시 열기",
   curation_recommendations_15m: "소개 추천·자동 전달",
   operator_sms_1m: "운영자 문자",
+  member_sms_5m: "회원 문자",
   expire_kcp_registration_15m: "본인확인 요청 정리",
   purge_signup_sessions_15m: "가입 임시 정보 삭제",
   purge_unused_kcp_preview_invites: "미사용 초대 정리",
@@ -65,6 +67,8 @@ const ACTION_LABELS: Record<string, string> = {
   automation_approval: "알림 승인",
   policy_activation: "정책 재동의 예약",
   operator_sms: "운영자 문자",
+  member_sms: "회원 문자",
+  set_meeting_areas: "만남 지역 변경",
 };
 
 const JOB_INTERVAL_MINUTES: Record<string, number> = {
@@ -78,6 +82,7 @@ const JOB_INTERVAL_MINUTES: Record<string, number> = {
   release_past_meeting_introductions_5m: 5,
   curation_recommendations_15m: 15,
   operator_sms_1m: 1,
+  member_sms_5m: 5,
   expire_kcp_registration_15m: 15,
   purge_signup_sessions_15m: 15,
   purge_unused_kcp_preview_invites: 60,
@@ -202,6 +207,7 @@ function SystemTab() {
       ) : null}
 
       <OperatorSms />
+      <MemberSms />
 
       {assistant ? (
         <Section

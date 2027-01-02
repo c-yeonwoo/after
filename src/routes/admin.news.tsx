@@ -185,6 +185,9 @@ function AdminNews() {
                       {TIME.format(new Date(item.due_at))}까지
                     </Tag>
                   ) : null}
+                  {item.sms_sent_at ? (
+                    <Tag tone="muted">문자 보냄 {TIME.format(new Date(item.sms_sent_at))}</Tag>
+                  ) : null}
                   <span className="text-xs text-muted-foreground">
                     {TIME.format(new Date(item.created_at))} 생김
                   </span>

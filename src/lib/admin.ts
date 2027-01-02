@@ -1350,6 +1350,8 @@ export type MemberNewsItem = {
   due_at: string | null;
   counterpart_name: string | null;
   request_used_at: string | null;
+  /** 회원이 고른 문자가 이미 나간 시각 */
+  sms_sent_at: string | null;
 };
 
 /** 앱에서 아직 읽지 않았고 지금도 유효한 소식. 운영자가 대화방에서 직접 전한다. */
@@ -1401,6 +1403,36 @@ export async function fetchOperatorSmsStatus(): Promise<OperatorSmsStatus> {
 
 export async function setOperatorSms(enabled: boolean, note: string): Promise<void> {
   const { error } = await supabase.rpc("admin_set_operator_sms", {
+    p_enabled: enabled,
+    p_note: note,
+  });
+  if (error) throw error;
+}
+
+export type MemberSmsStatus = {
+  as_of: string;
+  enabled: boolean;
+  vault_ready: boolean;
+  /** 문자를 받기로 고른 회원 */
+  allowed_members: number;
+  used_today: number;
+  daily_cap: number;
+  submitted_7d: number;
+  stuck: number;
+  problems_24h: number;
+  last_error: string | null;
+};
+
+export async function fetchMemberSmsStatus(): Promise<MemberSmsStatus> {
+  const { data, error } = await supabase.rpc("admin_member_sms_status");
+  if (error) throw error;
+  const row = data as MemberSmsStatus | null;
+  if (typeof row?.enabled !== "boolean") throw new Error("회원 문자 상태를 확인할 수 없습니다.");
+  return row;
+}
+
+export async function setMemberSms(enabled: boolean, note: string): Promise<void> {
+  const { error } = await supabase.rpc("admin_set_member_sms", {
     p_enabled: enabled,
     p_note: note,
   });
