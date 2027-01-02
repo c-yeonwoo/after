@@ -414,9 +414,7 @@ async function signup(person, i) {
   // 에피 기능이 꺼져 있으면 홈 아래에 입력창도 빈 바닥 띠도 없다.
   await waitForHome(page);
   assert.equal(
-    await page
-      .locator("#assistant-home-composer input, #assistant-home-composer textarea")
-      .count(),
+    await page.locator("#assistant-home-composer input, #assistant-home-composer textarea").count(),
     0,
   );
   assert.equal(await page.locator(".app-footer").isVisible(), false);
