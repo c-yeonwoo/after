@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 
-export async function checkAssistantScreens({ page, baseUrl, target, checkPage, screenshotDir }) {
+export async function checkAssistantScreens({
+  page,
+  baseUrl,
+  target,
+  checkPage,
+  screenshotDir,
+  setComposerSwitch,
+}) {
   await page.route("**/rest/v1/rpc/conversation_preparation_allowed", (route) =>
     route.fulfill({ json: true }),
   );
@@ -85,11 +92,20 @@ export async function checkAssistantScreens({ page, baseUrl, target, checkPage, 
   await page.unroute("**/rest/v1/rpc/conversation_preparation_allowed");
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${baseUrl}/home`);
-  await page
+  const homeTab = page
     .getByRole("navigation", { name: "주요 메뉴" })
-    .getByRole("link", { name: "홈", exact: true })
-    .waitFor();
+    .getByRole("link", { name: "홈", exact: true });
+  await page.goto(`${baseUrl}/home`);
+  await homeTab.waitFor();
+  // 에피 기능이 모두 꺼져 있으면 홈에 입력창도, 그 자리의 바닥 띠도 없다.
+  await page.waitForLoadState("networkidle");
+  assert.equal(await page.getByLabel("에피에게 물어볼 내용").count(), 0);
+  assert.equal(await page.locator(".app-footer").isVisible(), false);
+  await checkPage(page, "home without the assistant composer");
+  // 기능 스위치가 하나라도 켜지면 입력창이 돌아온다. 아래는 그 입력창의 정해진 안내를 본다.
+  await setComposerSwitch(true);
+  await page.goto(`${baseUrl}/home`);
+  await homeTab.waitFor();
   await page.getByLabel("에피에게 물어볼 내용").fill("내 상태");
   await page.getByRole("button", { name: "에피에게 질문하기" }).click();
   assert.equal(await page.locator(".assistant-reply").count(), 1);
@@ -153,6 +169,7 @@ export async function checkAssistantScreens({ page, baseUrl, target, checkPage, 
     await page.emulateMedia({ colorScheme: "light" });
     await page.waitForTimeout(300);
   }
+  await setComposerSwitch(false);
   await page.goto(`${baseUrl}/intro`);
   await page.locator(".profile-sheet").waitFor();
 }

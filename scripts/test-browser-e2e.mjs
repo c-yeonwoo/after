@@ -1274,6 +1274,9 @@ try {
     target: female.id,
     checkPage,
     screenshotDir,
+    // 기억 스위치는 이 검사가 보는 안내 문장을 바꾸지 않으면서 입력창만 다시 띄운다.
+    setComposerSwitch: (on) =>
+      sql(`update public.app_settings set assistant_memory_enabled=${on ? "true" : "false"}`),
   });
   if (screenshotDir)
     await malePage.screenshot({ path: join(screenshotDir, "intro-native-390px.png") });
