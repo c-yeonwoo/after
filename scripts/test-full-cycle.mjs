@@ -494,6 +494,8 @@ async function purchase(person, kind) {
 
 async function openAndRequest(male, beta = false, expectedReason) {
   const page = male.page;
+  // 앞 소개가 끝난 뒤의 다음 카드는 5분마다 도는 작업이 보낸다. 시험은 그 작업을 직접 부른다.
+  sql("select release_past_meeting_introductions()");
   await page.goto(`${base}/home`);
   await waitForHome(page);
   // 에피 기능이 꺼져 있으면 홈에 입력창을 그리지 않는다. 소개 탭으로 직접 간다.
@@ -1169,7 +1171,7 @@ try {
         await batch.getByText("프로필 작성 완료", { exact: true }).waitFor();
         await screen(ap, "operator-recommendation-before-save");
       }
-      await ap.getByRole("button", { name: "전송 슬롯 자동 채우기", exact: true }).click();
+      await ap.getByRole("button", { name: "큐 자동 채우기", exact: true }).click();
       await ap
         .getByPlaceholder("큐레이션 사유 (필수 — 왜 이 순서인지)")
         .fill("QA: 직장 지역과 서로의 의사를 확인한 수기 큐레이션");
@@ -1567,8 +1569,17 @@ try {
   });
   await check("m2 unanswered request cancels once and restores one meeting ticket", async () => {
     unanswered = await openAndRequest(m2);
+    // 24시간 안에 읽지 않은 요청은 취소하지 않고 72시간까지 열어 둔다.
     sql(
-      `update tickets set used_at=now()-interval '25 hours' where id='${unanswered.ticket_id}'; select expire_unanswered_meetings(); select expire_unanswered_meetings();`,
+      `update tickets set used_at=now()-interval '25 hours' where id='${unanswered.ticket_id}'; select expire_unanswered_meetings();`,
+    );
+    assert.equal(
+      sql(`select cancelled_at is null from meetings where id='${unanswered.id}'`),
+      "t",
+      "an unread request stays open past 24 hours",
+    );
+    sql(
+      `update tickets set used_at=now()-interval '73 hours' where id='${unanswered.ticket_id}'; select expire_unanswered_meetings(); select expire_unanswered_meetings();`,
     );
     assert.equal(
       sql(`select cancel_reason from meetings where id='${unanswered.id}'`),
@@ -1895,7 +1906,7 @@ try {
   });
   await check("second real silence produces review flag, never an automatic ban", async () => {
     await ap.goto(`${base}/admin/curation?male=${m1.id}`);
-    await ap.getByRole("button", { name: "전송 슬롯 자동 채우기", exact: true }).click();
+    await ap.getByRole("button", { name: "큐 자동 채우기", exact: true }).click();
     await ap
       .getByPlaceholder("큐레이션 사유 (필수 — 왜 이 순서인지)")
       .fill("QA: 반복 미응답 검토를 위한 추가 소개");

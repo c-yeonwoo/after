@@ -1,5 +1,5 @@
 begin;
-select plan(31);
+select plan(33);
 
 insert into auth.users(id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at)
 values
@@ -145,7 +145,18 @@ select is((select request_used_at + interval '24 hours' from public.my_notificat
   'the reminder and response card have the same deadline');
 reset role;
 
+-- 읽지 않은 요청은 24시간에 닫지 않고 72시간까지 열어 둔다.
+update public.tickets set used_at=now()-interval '25 hours' where id='64000000-0000-0000-0000-000000000005';
+select is(public.expire_unanswered_meetings(),0,'an unread request stays open past 24 hours');
+select is(public.meeting_request_deadline('64000000-0000-0000-0000-000000000006'),
+  (select used_at+interval '72 hours' from public.tickets where id='64000000-0000-0000-0000-000000000005'),
+  'an unread request waits up to 72 hours');
+
+-- 24시간 안에 읽은 요청은 지금처럼 24시간에 닫힌다.
 update public.tickets set used_at=now()-interval '24 hours' where id='64000000-0000-0000-0000-000000000005';
+update public.notifications set read_at=now()-interval '23 hours'
+  where meeting_id='64000000-0000-0000-0000-000000000006'
+    and kind in ('meeting_requested','meeting_request_reminder');
 select throws_ok($$update public.meetings set prefs_submitted_at=now()
   where id='64000000-0000-0000-0000-000000000006'$$,'PT409','meeting_request_expired',
   'the first reply is closed at the deadline before the expiry worker runs');

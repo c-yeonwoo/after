@@ -1,5 +1,5 @@
 begin;
-select plan(11);
+select plan(12);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -44,6 +44,9 @@ select is(open_intro_letter(auth.uid(),false),'67000000-0000-0000-0000-000000000
 select is((select female_id from open_intro()),
   '67000000-0000-0000-0000-0000000000f1'::uuid, '베타에서 티켓 신청 없이 소개를 연다');
 reset role;
+select is((select count(*)::int from intro_queue where male_id = '67000000-0000-0000-0000-0000000000a1'
+  and delivered_at is not null), 1,
+  '진행 중인 소개가 있는 동안 다음 카드는 가지 않는다');
 select is((select count(*)::int from tickets where user_id = '67000000-0000-0000-0000-0000000000a1'
   and kind = 'intro' and price_krw = 5000 and state = 'unused'), 1,
   '베타에서 기존 유료 티켓은 보존한다');
@@ -53,6 +56,8 @@ select is((select count(*)::int from tickets where user_id = '67000000-0000-0000
 
 update intros set closed_at = now(), outcome = 'passed'
  where male_id = '67000000-0000-0000-0000-0000000000a1';
+-- 앞 소개가 끝난 뒤에야 다음 카드가 간다. 넘기기(pass_intro)와 5분 주기 작업이 하는 일이다.
+select promote_intro_queue('67000000-0000-0000-0000-0000000000a1');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"67000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 select is((select female_id from open_intro()),

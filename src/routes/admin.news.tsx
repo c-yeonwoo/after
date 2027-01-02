@@ -158,6 +158,11 @@ function AdminNews() {
         <ul className="mt-6 space-y-4" aria-label="전할 소식 목록">
           {items.map((item) => {
             const soon = item.due_at !== null && Date.parse(item.due_at) - now < 6 * 60 * 60 * 1000;
+            // 만남 요청을 하루 넘게 읽지 않았다. 자동으로 취소하지 않고 사흘까지 열어 두므로
+            // 그동안 운영자가 직접 알려야 한다.
+            const unreadPastDay =
+              item.request_used_at !== null &&
+              now - Date.parse(item.request_used_at) > 24 * 60 * 60 * 1000;
             return (
               <li
                 key={item.id}
@@ -172,6 +177,9 @@ function AdminNews() {
                   >
                     {item.user_name ?? "(이름 없음)"}
                   </Link>
+                  {unreadPastDay ? (
+                    <Tag tone="alert">하루 넘게 읽지 않음 · 직접 알려 주세요</Tag>
+                  ) : null}
                   {item.due_at ? (
                     <Tag tone={soon ? "alert" : "muted"}>
                       {TIME.format(new Date(item.due_at))}까지

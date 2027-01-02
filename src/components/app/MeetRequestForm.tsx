@@ -351,7 +351,7 @@ export function MeetRequestForm({
 
       <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
         {beta
-          ? "상대가 거절하거나 24시간 안에 답하지 않으면 요청이 종료돼요."
+          ? "상대가 거절하거나 24시간 안에 답하지 않으면 요청이 종료돼요. 상대가 요청을 아직 읽지 못했다면 운영자가 직접 알리고, 요청한 지 3일까지 기다려요."
           : TICKET_RETURN.meeting}
       </p>
     </AppScreen>

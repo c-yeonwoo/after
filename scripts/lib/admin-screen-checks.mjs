@@ -308,7 +308,7 @@ export async function checkAdminScreens({ page, baseUrl, checkPage, screenshotDi
   const preview = page.getByRole("button", { name: female.name + " 프로필 보기", exact: true });
   await preview.waitFor();
   await page.getByText("수동 검토 · 공개 선호 일치", { exact: true }).waitFor();
-  assert.equal(await page.getByRole("button", { name: "전송 슬롯 자동 채우기" }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: "큐 자동 채우기" }).count(), 0);
   assert.equal(
     await page.getByRole("region", { name: "매칭 작업 대상", exact: true }).isVisible(),
     false,

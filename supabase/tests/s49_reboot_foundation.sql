@@ -69,7 +69,7 @@ reset role;
 select is(
   (select count(*)::int from intro_queue
     where male_id = '49000000-0000-0000-0000-0000000000a1' and delivered_at is not null),
-  2, 'T6 다시 켜면 막아 둔 카드가 바로 전송된다');
+  1, 'T6 다시 켜면 막아 둔 카드가 바로 전송된다 — 한 번에 한 장');
 
 -- ─────────── ① 정지·쉬는 여성의 카드는 열리지 않는다 ───────────
 
@@ -78,6 +78,8 @@ values ('49000000-0000-0000-0000-0000000000a1','intro',5000);
 
 -- 맨 앞 카드의 여성이 쉬기를 켰다.
 update profiles set paused_at = now() where id = '49000000-0000-0000-0000-0000000000f1';
+-- 5분마다 도는 작업(release_past_meeting_introductions)이 하는 일을 그대로 한다.
+select promote_intro_queue('49000000-0000-0000-0000-0000000000a1');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"49000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
