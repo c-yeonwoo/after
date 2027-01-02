@@ -23,7 +23,10 @@ export function WaitingLetter({
   now: number | null;
   asOf: string;
 }) {
-  const discovery = epiDiscovery(owner, asOf);
+  // 「오늘의 발견」은 화면에서 내렸다(2027-01-02 결정). 규칙으로 고른 문장인데 에피가
+  // 새로 읽어 낸 것처럼 보였다. 다시 보여 주려면 이 값을 true 로 바꾼다.
+  const showDiscovery = false;
+  const discovery = showDiscovery ? epiDiscovery(owner, asOf) : null;
   const long = discovery && discovery.detail.length > 84;
   const next = wait?.next_check_at;
   const overdue = next && Date.parse(next) <= (now ?? Date.parse(asOf));

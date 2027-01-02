@@ -19,6 +19,20 @@ import { setAssistantDraft } from "@/lib/assistantDraft";
 export function AssistantDock(props: Omit<ComponentProps<typeof LegacyAssistantDock>, "flags">) {
   const { me } = useMe();
   const flags = useAssistantFlags(me?.id);
+  /*
+    에피 기능이 모두 꺼져 있으면 홈의 입력창과 빠른 도움 칩을 그리지 않는다
+    (2027-01-02 결정). 꺼진 채로는 정해진 안내 문장만 답하는데 입력창은 AI 비서처럼
+    보였다. 기능 스위치가 하나라도 켜지면 예전대로 나타난다. 켜졌는지 모르는
+    동안(불러오는 중)에도 그리지 않는다 — 곧 사라질 입력창을 보여 주지 않기 위해서다.
+  */
+  const enabled =
+    flags.data &&
+    (flags.data.chat ||
+      flags.data.memory ||
+      flags.data.schedule ||
+      flags.data.introduction ||
+      flags.data.profileEdit);
+  if (!enabled && !(flags.isError || flags.isPaused)) return null;
   if (!flags.data && me && me.onboarding_step >= 7) {
     return (
       <div className="py-4 text-sm text-muted-foreground" role="status">
