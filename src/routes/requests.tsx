@@ -15,6 +15,7 @@ import { acceptMeetingSlot, listMeetingsAwaitingMyPrefs, type Meeting } from "@/
 import { writtenReasonAuthor } from "@/lib/introReasonAuthor";
 import { expiredMeetingMessage, formatMeetTimeParts, isExpiredMeetingRequest } from "@/lib/meet";
 import { useMe } from "@/lib/me";
+import { PROFILE_BASIS_LINE } from "@/lib/profileBasis";
 import { useMemberLiveQuery } from "@/lib/useMemberLiveQuery";
 
 export const Route = createFileRoute("/requests")({
@@ -123,6 +124,9 @@ function RequestsPage() {
                     </h2>
                     <p className="text-xs text-muted-foreground">{candidate.job}</p>
                   </div>
+                  <p className="mt-1 break-keep text-xs leading-relaxed text-muted-foreground">
+                    {PROFILE_BASIS_LINE}
+                  </p>
                   <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Clock className="size-3.5" aria-hidden="true" />
                     {expired
@@ -256,7 +260,7 @@ function SlotChoices({
             >
               <span className="text-sm font-semibold">{date}</span>
               <span className="text-sm">{time}</span>
-              <span className="mt-1 text-xs font-medium text-primary-strong">
+              <span className="mt-1.5 rounded-control bg-primary px-2 py-1.5 text-center text-xs font-semibold text-primary-foreground">
                 {busy === i ? "정하는 중…" : "이 날로 정하기"}
               </span>
             </button>
