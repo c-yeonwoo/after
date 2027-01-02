@@ -58,8 +58,10 @@ select is_empty(
                           'public.signup_session_status(text)'::regprocedure,
                           'public.open_wave_invite(uuid)'::regprocedure,
                           'public.start_wave_signup(uuid,text)'::regprocedure,
-                          'public.begin_wave_signup(uuid,text,text,text)'::regprocedure) $$,
-  'T1 판매 여부·사전 가입 세션·초대 링크 외에는 anon이 실행할 수 있는 SECURITY DEFINER 함수가 없다'
+                          'public.begin_wave_signup(uuid,text,text,text)'::regprocedure,
+                          -- 첫 화면 방문은 로그인 전에 일어난다. 아무것도 돌려주지 않고 숫자 하나만 올린다.
+                          'public.count_visit(text,text)'::regprocedure) $$,
+  'T1 판매 여부·사전 가입 세션·초대 링크·방문 수 외에는 anon이 실행할 수 있는 SECURITY DEFINER 함수가 없다'
 );
 
 select ok(

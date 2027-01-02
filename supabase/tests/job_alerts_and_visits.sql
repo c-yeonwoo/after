@@ -96,6 +96,8 @@ select is((select visits from visit_counts where source='blind'),100000,'V8 한 
 select is((select array_agg(column_name::text order by ordinal_position) from information_schema.columns
   where table_schema='public' and table_name='visit_counts'),array['day','step','source','visits'],
   'V9 사람을 가리키는 칸이 없다');
+select is((select prorettype::regtype::text from pg_proc where oid='public.count_visit(text,text)'::regprocedure),'void',
+  'V9-1 로그인 전에 부를 수 있지만 아무것도 돌려주지 않는다');
 set local role authenticated;
 set local request.jwt.claims='{"sub":"d2000000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}';
 select throws_ok('select admin_visit_counts()','42501',null,'V10 회원은 집계를 볼 수 없다');
