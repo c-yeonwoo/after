@@ -494,6 +494,10 @@ body:has(.app-screen > header) .toaster {
   overscroll-behavior: contain;
   box-shadow: var(--shadow-dock);
 }
+/* 에피 입력창을 그리지 않는 동안에는 빈 바닥 띠도 남기지 않는다. */
+.app-footer:has(> #assistant-home-composer:empty) {
+  display: none;
+}
 .app-footer:has(.assistant-composer) {
   padding-block: 8px;
   background: linear-gradient(var(--canvas), var(--card) 78%);

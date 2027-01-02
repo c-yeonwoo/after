@@ -411,13 +411,13 @@ async function signup(person, i) {
     "t",
     "signup records an explicit receipt for the currently published notice",
   );
-  const help = page
-    .locator("#assistant-home-composer input, #assistant-home-composer textarea")
-    .first();
-  await help.waitFor({ state: "visible" });
-  const box = await help.boundingBox();
-  const tab = await page.locator(".app-tab").first().boundingBox();
-  assert.ok(box && tab && box.y >= 0 && box.y + box.height <= tab.y);
+  // 에피 기능이 꺼져 있으면 홈 아래에 입력창도 빈 바닥 띠도 없다.
+  await waitForHome(page);
+  assert.equal(
+    await page.locator("#assistant-home-composer input, #assistant-home-composer textarea").count(),
+    0,
+  );
+  assert.equal(await page.locator(".app-footer").isVisible(), false);
   await page.locator('header a[href^="/notifications"]').click();
   await page.getByRole("heading", { name: "알림", exact: true }).waitFor();
   await page.getByRole("link", { name: "뒤로", exact: true }).click();
@@ -496,12 +496,9 @@ async function openAndRequest(male, beta = false, expectedReason) {
   const page = male.page;
   await page.goto(`${base}/home`);
   await waitForHome(page);
-  await page.getByLabel("에피에게 물어볼 내용").fill("소개 보여줘");
-  await page.getByRole("button", { name: "에피에게 질문하기" }).click();
-  await page
-    .locator(".assistant-reply")
-    .getByRole("link", { name: "소개 확인하기", exact: true })
-    .click();
+  // 에피 기능이 꺼져 있으면 홈에 입력창을 그리지 않는다. 소개 탭으로 직접 간다.
+  assert.equal(await page.getByLabel("에피에게 물어볼 내용").count(), 0);
+  await page.goto(`${base}/intro`);
   await page
     .getByRole("button", {
       name: beta ? "무료로 프로필 열기" : "소개 티켓 1장 쓰고 열기",
@@ -834,9 +831,9 @@ try {
       "male-first-intro-wait",
     );
     await addStyle(m1, "좋은 사람과 진지한 연애");
-    await m1.page.getByText("오늘의 발견", { exact: true }).click();
-    await m1.page.getByText("첫 인사는 이렇게 건네보세요", { exact: true }).waitFor();
-    await m1.page.locator(".epi-opener a[href='/profile']").waitFor();
+    // 「오늘의 발견」은 화면에서 내렸다. 프로필에 이야기를 더하는 길만 남는다.
+    assert.equal(await m1.page.getByText("오늘의 발견", { exact: true }).count(), 0);
+    await m1.page.locator("a.epi-invite[href='/profile-edit']").waitFor();
     // Advance only this fixture's reminder to exercise the overdue and cancellation states.
     sql(
       `update first_intro_checks set next_check_at=now()-interval '5 minutes' where member_id='${m1.id}'`,
@@ -932,7 +929,7 @@ try {
         })
         .waitFor();
       assert.equal(await m1.page.locator(".home-greeting h1").innerText(), headline);
-      await m1.page.getByLabel("에피에게 물어볼 내용").waitFor();
+      assert.equal(await m1.page.getByLabel("에피에게 물어볼 내용").count(), 0);
       assert.equal(await m1.page.getByRole("switch").count(), 0);
     } finally {
       // An assertion failure must not leave every later cycle with a forced outage.
@@ -962,33 +959,19 @@ try {
         const openProfile = f.page.getByRole("link", { name: "프로필 읽어보기" });
         await openProfile.waitFor();
         const button = await openProfile.boundingBox();
-        const composer = await f.page.locator(".app-footer").boundingBox();
+        const tabs = await f.page
+          .getByRole("navigation", { name: "주요 메뉴", exact: true })
+          .boundingBox();
         assert.ok(
-          button && composer && button.y >= 0 && button.y + button.height <= composer.y,
-          "the first introduction can be opened above the composer without scrolling",
+          button && tabs && button.y >= 0 && button.y + button.height <= tabs.y,
+          "the first introduction can be opened above the tab bar without scrolling",
         );
       } finally {
         if (originalViewport) await f.page.setViewportSize(originalViewport);
       }
       assert.equal(await f.page.getByRole("region", { name: "첫 소개 준비 소식" }).count(), 0);
-      await f.page.getByLabel("에피에게 물어볼 내용").fill("티켓 구매하고 싶어");
-      await f.page.getByRole("button", { name: "에피에게 질문하기" }).click();
-      await f.page
-        .getByText("현재 여성 회원에게 티켓 구매를 요청하지 않아요.", { exact: false })
-        .waitFor();
-      assert.equal(
-        await f.page
-          .locator(".assistant-reply")
-          .getByRole("link", { name: "티켓·가격 확인" })
-          .count(),
-        0,
-      );
-      await f.page.getByLabel("에피에게 물어볼 내용").fill("호감 보내줘");
-      await f.page.getByRole("button", { name: "에피에게 질문하기" }).click();
-      await f.page
-        .locator(".assistant-reply")
-        .getByRole("link", { name: "소개 확인하기", exact: true })
-        .click();
+      assert.equal(await f.page.getByLabel("에피에게 물어볼 내용").count(), 0);
+      await f.page.getByRole("link", { name: "프로필 읽어보기" }).click();
       await f.page.waitForURL((url) => url.pathname === "/intro");
       // The URL changes first; home, which has the same button, is still on screen.
       await f.page.getByRole("heading", { name: "이번 소개", exact: true }).waitFor();
