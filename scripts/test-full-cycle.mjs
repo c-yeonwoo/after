@@ -1820,6 +1820,40 @@ try {
       );
     },
   );
+  await check(
+    "male can pass next introduction and permanent exclusion prevents requeue",
+    async () => {
+      // 같은 여성을 두 남성에게 동시에 보내지 않는다. m2 가 넘긴 뒤에 m1 에게 간다.
+      const waiting = () =>
+        sql(
+          `select delivered_at is null from intro_queue where male_id='${m1.id}' and female_id='${f3.id}' and opened_at is null`,
+        );
+      sql("select release_past_meeting_introductions()");
+      assert.equal(waiting(), "t", "the second man waits while the first still holds the card");
+      await m2.page.goto(`${base}/intro`);
+      await m2.page.getByRole("button", { name: "무료로 프로필 열기", exact: true }).click();
+      await m2.page.getByRole("button", { name: "이 소개 넘기기", exact: true }).click();
+      await m2.page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "넘기기", exact: true })
+        .click();
+      await waitForHome(m2.page);
+      sql("select release_past_meeting_introductions()");
+      assert.equal(waiting(), "f", "the card moves on once the first man passes");
+      assert.equal(
+        sql(
+          `select count(*) from intro_exclusions where user_lo=least('${m2.id}'::uuid,'${f3.id}'::uuid) and user_hi=greatest('${m2.id}'::uuid,'${f3.id}'::uuid)`,
+        ),
+        "1",
+      );
+      assert.throws(() =>
+        asUser(
+          admin,
+          `select admin_set_queue('${m2.id}',array['${f3.id}']::uuid[],'QA: 제외된 상대 재등록 거절 검증')`,
+        ),
+      );
+    },
+  );
   let silent;
   await check(
     "both silent after two nudges: cancel + one restored ticket + two warnings",
@@ -1869,31 +1903,6 @@ try {
           `select count(*) from notifications where meeting_id='${silent.id}' and kind in ('meeting_checkin_reminder','meeting_checkin_final')`,
         ),
         "4",
-      );
-    },
-  );
-  await check(
-    "male can pass next introduction and permanent exclusion prevents requeue",
-    async () => {
-      await m2.page.goto(`${base}/intro`);
-      await m2.page.getByRole("button", { name: "무료로 프로필 열기", exact: true }).click();
-      await m2.page.getByRole("button", { name: "이 소개 넘기기", exact: true }).click();
-      await m2.page
-        .getByRole("alertdialog")
-        .getByRole("button", { name: "넘기기", exact: true })
-        .click();
-      await waitForHome(m2.page);
-      assert.equal(
-        sql(
-          `select count(*) from intro_exclusions where user_lo=least('${m2.id}'::uuid,'${f3.id}'::uuid) and user_hi=greatest('${m2.id}'::uuid,'${f3.id}'::uuid)`,
-        ),
-        "1",
-      );
-      assert.throws(() =>
-        asUser(
-          admin,
-          `select admin_set_queue('${m2.id}',array['${f3.id}']::uuid[],'QA: 제외된 상대 재등록 거절 검증')`,
-        ),
       );
     },
   );
