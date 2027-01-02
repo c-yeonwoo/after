@@ -2378,10 +2378,21 @@ try {
   });
   await adminPage.goto(`${baseUrl}/admin/insights`);
   await adminPage.getByRole("heading", { name: "운영 병목과 흐름" }).waitFor();
+  // 이 시험도 첫 화면과 가입 화면을 열었다. 누구인지 없이 건수만 남는다.
+  const visits = adminPage.getByRole("region", { name: /방문과 유입 경로/ });
+  await visits.getByRole("rowheader").first().waitFor();
   await checkPage(adminPage, "admin insights");
+  if (screenshotDir) {
+    await visits.scrollIntoViewIfNeeded();
+    await adminPage.screenshot({ path: join(screenshotDir, "admin-visit-counts.png") });
+  }
   await adminPage.goto(`${baseUrl}/admin/system`);
   await adminPage.getByRole("heading", { name: "시스템 운영" }).waitFor();
+  for (const job of ["참석 확인·자동취소·후기 점검", "운영자 문자", "가입 임시 정보 삭제"])
+    await adminPage.getByText(job, { exact: true }).first().waitFor();
   await checkPage(adminPage, "admin system");
+  if (screenshotDir)
+    await adminPage.screenshot({ path: join(screenshotDir, "admin-system.png"), fullPage: true });
   await adminPage.close();
 
   // Exercise the beta path without pre-issuing tickets. Restore the local

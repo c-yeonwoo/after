@@ -27,6 +27,7 @@ const KIND: Record<string, string> = {
   meeting_followup: "참석 미확인",
   meeting_cancelled: "약속 취소",
   meeting_changed: "약속 시간 변경",
+  job_failed: "자동 작업 실패",
   news: "전할 소식",
   daily: "아침 요약",
   escalation: "대행자 연락",
