@@ -3388,6 +3388,7 @@ export type Database = {
           headline: string
           hub_id: string
           id: string
+          in_another_intro: boolean
           interests: string[]
           intro: string
           job: string
@@ -3400,6 +3401,7 @@ export type Database = {
           religion: string
           smoking: string
           topics: string[]
+          unopened_at: string
           waiting_hours: number
         }[]
       }
@@ -3624,6 +3626,7 @@ export type Database = {
           female_id: string
           headline: string
           hub_id: string
+          in_another_intro: boolean
           interests: string[]
           intro: string
           job: string
@@ -5479,6 +5482,7 @@ export type Database = {
         | "meeting_cancelled"
         | "photo_approved"
         | "photo_rejected"
+        | "intro_unopened"
       photo_state: "pending" | "approved" | "rejected"
       report_kind: "profile" | "message"
       report_state: "pending" | "confirmed" | "dismissed"
@@ -5645,6 +5649,7 @@ export const Constants = {
         "meeting_cancelled",
         "photo_approved",
         "photo_rejected",
+        "intro_unopened",
       ],
       photo_state: ["pending", "approved", "rejected"],
       report_kind: ["profile", "message"],
