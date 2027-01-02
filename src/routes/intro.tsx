@@ -551,6 +551,7 @@ function IntroPage() {
           likedTile,
         )}
       <ProfileDetail
+        introduced
         key={candidate.id}
         p={view}
         readingFirst={

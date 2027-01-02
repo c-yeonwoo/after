@@ -1705,6 +1705,26 @@ try {
       "2",
     );
   });
+  await check("a missed meeting is not reported until the member says so", async () => {
+    await m1.page.goto(`${base}/feedback?meetingId=${success.id}&met=no`);
+    await m1.page.getByRole("heading", { name: "어떻게 된 일인지 알려주세요" }).waitFor();
+    const send = m1.page.getByRole("button", { name: "후기 남기기", exact: true });
+    assert.equal(await send.isDisabled(), true, "nothing is preselected");
+    await screen(m1.page, "missed-meeting-mobile");
+    await m1.page.getByRole("button", { name: "상대가 나오지 않았어요", exact: true }).click();
+    await m1.page
+      .getByText("신고를 보내면 상대에게 사실 확인을 요청해요.", { exact: false })
+      .waitFor();
+    assert.equal(
+      await m1.page
+        .getByRole("link", { name: "서로 사정이 생겨 못 만났어요" })
+        .getAttribute("href"),
+      `/support?meetingId=${success.id}`,
+    );
+    await m1.page.getByRole("link", { name: "만났어요, 후기를 남길게요" }).click();
+    await m1.page.getByRole("button", { name: "또 만나고 싶어요", exact: true }).waitFor();
+    assert.equal(sql(`select count(*) from no_show_reports where meeting_id='${success.id}'`), "0");
+  });
   await check("first survey submission finishes once and retry deep-link is calm", async () => {
     await m1.page.goto(`${base}/feedback?meetingId=${success.id}`);
     await m1.page.getByRole("button", { name: "또 만나고 싶어요", exact: true }).click();
