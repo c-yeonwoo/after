@@ -32,6 +32,17 @@ const JOB_LABELS: Record<string, string> = {
   enqueue_feedback_due_hourly: "만남 후기 요청",
   automation_reminder_tick: "미응답 요청 리마인드 점검",
   meeting_lifecycle_5m: "참석 확인·자동취소·후기 점검",
+  release_past_meeting_introductions_5m: "지난 만남 뒤 소개 다시 열기",
+  curation_recommendations_15m: "소개 추천·자동 전달",
+  operator_sms_1m: "운영자 문자",
+  expire_kcp_registration_15m: "본인확인 요청 정리",
+  purge_signup_sessions_15m: "가입 임시 정보 삭제",
+  purge_unused_kcp_preview_invites: "미사용 초대 정리",
+  "expire-assistant-actions": "비서 작업 기록 정리",
+  "expire-conversation-preparations": "대화 준비 결과 삭제",
+  "expire-member-introductions": "소개 해설 삭제",
+  "expire-private-assistant": "비서 상담 기록 정리",
+  "expire-profile-revision-drafts": "프로필 수정 초안 정리",
 };
 
 const ACTION_LABELS: Record<string, string> = {
@@ -64,6 +75,17 @@ const JOB_INTERVAL_MINUTES: Record<string, number> = {
   enqueue_feedback_due_hourly: 60,
   automation_reminder_tick: 5,
   meeting_lifecycle_5m: 5,
+  release_past_meeting_introductions_5m: 5,
+  curation_recommendations_15m: 15,
+  operator_sms_1m: 1,
+  expire_kcp_registration_15m: 15,
+  purge_signup_sessions_15m: 15,
+  purge_unused_kcp_preview_invites: 60,
+  "expire-assistant-actions": 60,
+  "expire-conversation-preparations": 60,
+  "expire-member-introductions": 60,
+  "expire-private-assistant": 60,
+  "expire-profile-revision-drafts": 60,
 };
 
 function jobHealth(job: AdminSystemOverview["jobs"][number], now: number) {

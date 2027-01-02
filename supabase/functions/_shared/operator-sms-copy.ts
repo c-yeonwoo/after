@@ -12,7 +12,8 @@ export type OperatorSmsReason =
   | "safety_support"
   | "meeting_followup"
   | "meeting_cancelled"
-  | "meeting_changed";
+  | "meeting_changed"
+  | "job_failed";
 
 export type OperatorSms = {
   target: "operator" | "backup";
@@ -30,6 +31,7 @@ const URGENT: Record<OperatorSmsReason, string> = {
   meeting_followup: `곧 시작할 약속에 참석 확인이 없어요.\n${ADMIN}/tasks`,
   meeting_cancelled: `확정된 약속이 취소됐어요. 상대에게 전해 주세요.\n${ADMIN}/news`,
   meeting_changed: `확정된 약속 시간이 바뀌었어요.\n${ADMIN}/news`,
+  job_failed: `자동 작업이 계속 실패해요. 확인해 주세요.\n${ADMIN}/system`,
 };
 
 export function operatorSmsText(sms: OperatorSms): string {

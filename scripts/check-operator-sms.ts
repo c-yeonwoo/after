@@ -25,6 +25,7 @@ const reasons: OperatorSmsReason[] = [
   "meeting_followup",
   "meeting_cancelled",
   "meeting_changed",
+  "job_failed",
 ];
 const big = { news: 99, today: 99, cases: 999, likes: 99 };
 const all: OperatorSms[] = [

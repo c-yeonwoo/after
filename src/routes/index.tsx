@@ -11,6 +11,7 @@ import {
 import { BRAND_LOGO } from "@/lib/brandLogo";
 import { Logo } from "@/components/Logo";
 import { useMe } from "@/lib/me";
+import { countVisit } from "@/lib/visits";
 import { Button } from "@/components/ui/button";
 
 import { BUSINESS_LINES } from "@/lib/policy";
@@ -62,6 +63,7 @@ function Landing() {
   const [paid, setPaid] = useState<boolean | "unavailable" | null>(null);
   useEffect(() => {
     if (!ready || me) return;
+    countVisit("landing");
     let active = true;
     void paymentsEnabled().then(
       (value) => {

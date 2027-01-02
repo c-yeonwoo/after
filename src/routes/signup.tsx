@@ -69,6 +69,7 @@ import {
 import { waveInviteCode, forgetWaveInvite } from "@/lib/waveInvite";
 import { useMe } from "@/lib/me";
 import { isNative } from "@/lib/native";
+import { countVisit } from "@/lib/visits";
 import { pruneMyPhotos } from "@/lib/photo";
 import { enablePush, pushPermission } from "@/lib/push";
 import { cn } from "@/lib/utils";
@@ -191,6 +192,7 @@ function Onboarding() {
   useEffect(() => {
     if (!ready || me || signupRestored.current) return;
     signupRestored.current = true;
+    countVisit("signup");
     void (async () => {
       let session: SignupSession | null = null;
       const query = new URLSearchParams(window.location.search);
@@ -397,6 +399,7 @@ function Onboarding() {
       setPw("");
       clearSignupSession();
       forgetWaveInvite();
+      countVisit("joined");
       setMe(created);
       setUserId(created.id);
       setResumeConfirmed(true);

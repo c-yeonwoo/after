@@ -3,6 +3,7 @@ import { CheckCircle2, ChevronRight, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { CuratorTable } from "@/components/admin/CuratorTable";
+import { VisitCounts } from "@/components/admin/VisitCounts";
 import {
   fetchDashboard,
   fetchMarketplaceHealth,
@@ -275,6 +276,8 @@ function DashboardTab() {
       )}
 
       <MarketplaceV2Panel />
+
+      <VisitCounts />
 
       <details open className="mt-8 border-t border-border pt-5">
         <summary className="cursor-pointer text-sm font-semibold marker:text-muted-foreground">

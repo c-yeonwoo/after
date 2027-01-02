@@ -323,6 +323,17 @@ export async function fetchMarketplaceHealth(): Promise<AdminMarketplaceHealth> 
   return data as unknown as AdminMarketplaceHealth;
 }
 
+export type AdminVisitCounts = {
+  from: string;
+  sources: { source: string; landing: number; signup: number; joined: number }[];
+};
+
+export async function fetchVisitCounts(): Promise<AdminVisitCounts> {
+  const { data, error } = await supabase.rpc("admin_visit_counts");
+  if (error) throw error;
+  return data as unknown as AdminVisitCounts;
+}
+
 export async function fetchSystemOverview(): Promise<AdminSystemOverview> {
   const { data, error } = await supabase.rpc("admin_system_overview");
   if (error) throw error;

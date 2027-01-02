@@ -3222,6 +3222,11 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_visit_counts: { Args: { p_days?: number }; Returns: Json }
+      count_visit: {
+        Args: { p_source: string; p_step: string }
+        Returns: undefined
+      }
       public_payment_mode: { Args: never; Returns: boolean }
       meet_places_for_intro: {
         Args: { p_intro: string }
