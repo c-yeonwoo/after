@@ -711,6 +711,10 @@ try {
     const page = person.page;
     await page.goto(base + "/home");
     await page.getByText("다음 확인 시각은 아직 정해지지 않았어요.").waitFor();
+    await page
+      .getByRole("region", { name: "소개를 기다리는 동안" })
+      .getByText("웹에서는 휴대폰 알림이 가지 않으니", { exact: false })
+      .waitFor();
     await page.goto(base + "/me");
     await ap.goto(base + "/admin/tasks");
     await ap.getByRole("button", { name: /첫 소개 대기/ }).click();
@@ -991,8 +995,14 @@ try {
           sql("select count(*) from intro_signal_discounts where member_id='" + f.id + "'"),
           "1",
         );
-        await panel.getByRole("radio", { name: "짧게 커피" }).check();
+        // 이 창은 지금 소개받은 사람만 다룬다. 다음 소개 취향은 창 밖에서 고른다.
+        assert.equal(await panel.getByRole("radio").count(), 0);
         await screen(f.page, "female-first-intro-evidence");
+        await panel.getByRole("button", { name: "이분 프로필 이어 읽기" }).click();
+        await panel.waitFor({ state: "hidden" });
+        await f.page.getByRole("button", { name: "다음 소개 취향 설정" }).click();
+        await panel.getByRole("radio", { name: "짧게 커피" }).check();
+        await screen(f.page, "female-next-intro-preference");
         await panel.getByRole("button", { name: "다음 소개에 반영" }).click();
         await panel.waitFor({ state: "hidden" });
         assert.equal(
@@ -1314,8 +1324,11 @@ try {
       await panel.getByText("에피가 두 분의 공개 글로 쓰고, 운영팀이 근거를 확인했어요.").waitFor();
       await panel.getByRole("button", { name: "잘 모르겠어요", exact: true }).click();
       await panel.getByText("의견을 남겼어요.").waitFor();
-      await panel.getByRole("radio", { name: "가리지 않아요" }).check();
       await screen(m1.page, "male-first-intro-evidence");
+      await panel.getByRole("button", { name: "이 소개로 돌아가기" }).click();
+      await panel.waitFor({ state: "hidden" });
+      await m1.page.getByRole("button", { name: "다음 소개 취향 설정" }).click();
+      await panel.getByRole("radio", { name: "가리지 않아요" }).check();
       await panel.getByRole("button", { name: "다음 소개에 반영" }).click();
       await panel.waitFor({ state: "hidden" });
       assert.equal(queued(), before);

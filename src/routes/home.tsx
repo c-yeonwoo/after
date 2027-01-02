@@ -1,4 +1,5 @@
 import { WaitingLetter } from "@/components/assistant/WaitingLetter";
+import { WaitingGuide } from "@/components/app/WaitingGuide";
 import { IntroLetter } from "@/components/app/IntroLetter";
 import { IntroCriteria } from "@/components/assistant/IntroCriteria";
 import { AFTER_LIKE_GUIDE } from "@/lib/brand";
@@ -624,6 +625,8 @@ function HomePage() {
         </div>
       ) : null}
 
+      {waitingForIntro && owner.role === "member" ? <WaitingGuide male={isMale} /> : null}
+
       {waitingForIntro && needsPreferences ? (
         <IntroPreferencePrompt
           key={owner.id + JSON.stringify(owner.profile_public_signals)}
@@ -981,6 +984,7 @@ function ConfirmedCard({
         scheduledAt={meeting.scheduled_at}
         placeName={meeting.place_name}
         placeUrl={mapUrl}
+        prominent
       />
       <Link
         to="/chat/$id"

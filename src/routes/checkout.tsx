@@ -1,4 +1,5 @@
-import { TICKET_USE, TICKET_RETURN, TICKET_VALIDITY } from "@/lib/ticketTerms";
+import { TICKET_USE, TICKET_VALIDITY } from "@/lib/ticketTerms";
+import { TicketReturnNote } from "@/components/app/TicketReturnNote";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { loadTossPayments } from "@tosspayments/tosspayments-sdk";
 import { useEffect, useRef, useState } from "react";
@@ -225,7 +226,7 @@ function PaymentForm({ order, me }: { order: TicketOrder; me: Profile }) {
       }
     >
       <div className="mb-5">
-        <GuideNote assistant>
+        <GuideNote>
           상품과 금액을 확인해 주세요. 결제창에서 승인한 결과를 확인한 뒤 티켓을 지급해요.
         </GuideNote>
       </div>
@@ -245,9 +246,8 @@ function PaymentForm({ order, me }: { order: TicketOrder; me: Profile }) {
             {won(order.amount)}
           </dd>
         </dl>
-        <p className="mt-2 text-xs text-muted-foreground">
-          {TICKET_VALIDITY} {TICKET_RETURN[order.kind]}
-        </p>
+        <TicketReturnNote kind={order.kind} className="mt-4" />
+        <p className="mt-2 text-xs text-muted-foreground">{TICKET_VALIDITY}</p>
       </section>
       <section aria-labelledby="payment-method-title" className="mt-7">
         <h2 id="payment-method-title" className="text-base font-semibold">

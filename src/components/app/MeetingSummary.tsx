@@ -8,12 +8,15 @@ export function MeetingSummary({
   placeName,
   counterpartName,
   placeUrl,
+  prominent = false,
   children,
 }: {
   scheduledAt?: string | null;
   placeName?: string | null;
   counterpartName?: string | null;
   placeUrl?: string | null;
+  /** 홈의 확정 카드처럼 날짜가 그 화면의 첫 정보일 때 한 줄로 크게 보여 준다. */
+  prominent?: boolean;
   children?: ReactNode;
 }) {
   return (
@@ -24,12 +27,18 @@ export function MeetingSummary({
         </h2>
       ) : null}
       <dl className="space-y-2.5 text-sm">
-        <div className="flex items-start gap-3">
+        <div className={prominent ? "space-y-1" : "flex items-start gap-3"}>
           <dt className="flex w-12 shrink-0 items-center gap-1.5">
             <CalendarDays className="size-3.5" aria-hidden="true" />
             일시
           </dt>
-          <dd className="min-w-0 break-keep break-words font-medium">
+          <dd
+            className={
+              prominent
+                ? "break-keep break-words text-xl leading-snug font-semibold"
+                : "min-w-0 break-keep break-words font-medium"
+            }
+          >
             {scheduledAt ? formatMeetTime(scheduledAt) : "날짜 선택 중"}
           </dd>
         </div>
