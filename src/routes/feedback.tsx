@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Check, Circle, Flag, LockKeyhole } from "lucide-react";
+import { Check, ChevronRight, Circle, Flag, LockKeyhole } from "lucide-react";
 import { toast } from "sonner";
 
 import { AppScreen } from "@/components/app/AppScreen";
@@ -17,8 +17,9 @@ import { useMemberLiveQuery } from "@/lib/useMemberLiveQuery";
 import { getAssistantFlags } from "@/lib/privateAssistant";
 
 export const Route = createFileRoute("/feedback")({
-  validateSearch: (search: Record<string, unknown>): { meetingId?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { meetingId?: string; met?: "no" } => ({
     meetingId: typeof search.meetingId === "string" ? search.meetingId : undefined,
+    met: search.met === "no" ? "no" : undefined,
   }),
   head: () => ({
     meta: [
@@ -69,11 +70,17 @@ const NEXT_MEETING = [
 
 function FeedbackPage() {
   const { me } = useMe();
-  const { meetingId } = Route.useSearch();
-  return <MeetingFeedback key={`${me?.id ?? ""}:${meetingId ?? ""}`} meetingId={meetingId} />;
+  const { meetingId, met } = Route.useSearch();
+  return (
+    <MeetingFeedback
+      key={`${me?.id ?? ""}:${meetingId ?? ""}:${met ?? ""}`}
+      meetingId={meetingId}
+      missed={met === "no"}
+    />
+  );
 }
 
-function MeetingFeedback({ meetingId }: { meetingId?: string }) {
+function MeetingFeedback({ meetingId, missed }: { meetingId?: string; missed: boolean }) {
   const { me } = useMe();
   const flags = useMemberLiveQuery("assistant-capabilities", me?.id, getAssistantFlags);
   const navigate = useNavigate();
@@ -223,7 +230,7 @@ function MeetingFeedback({ meetingId }: { meetingId?: string }) {
 
   return (
     <AppScreen
-      title="만남 후기"
+      title={missed ? "못 만난 약속" : "만남 후기"}
       hideTabs
       keyboardAware
       back="/chats"
@@ -245,57 +252,106 @@ function MeetingFeedback({ meetingId }: { meetingId?: string }) {
       }
     >
       <form id="meeting-feedback" onSubmit={submit} className="space-y-6">
-        <section aria-labelledby="meeting-impression">
-          <h2 id="meeting-impression" className="text-xl font-medium tracking-tight">
-            이분과 한 번 더 만나고 싶나요?
-          </h2>
-          <p className="mt-1 flex items-start gap-1.5 text-sm leading-snug text-muted-foreground">
-            <LockKeyhole aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-            <span>
-              두 분 모두 원하면 에피가 다음 약속을 제안해요.
-              <br />
-              한쪽만 원하면 그 마음은 전하지 않아요.
-            </span>
-          </p>
-          <div
-            role="group"
-            aria-labelledby="meeting-impression"
-            className="mt-4 grid gap-1 rounded-surface bg-muted p-2"
-          >
-            {RESULTS.map((r) => (
+        {missed ? (
+          <section aria-labelledby="meeting-missed">
+            <h2 id="meeting-missed" className="text-xl font-medium tracking-tight">
+              어떻게 된 일인지 알려주세요
+            </h2>
+            <div className="mt-4 grid gap-1 rounded-surface bg-muted p-2">
               <button
-                key={r.id}
                 type="button"
-                aria-pressed={result === r.id}
-                onClick={() => setResult(r.id)}
+                aria-pressed={noShow}
+                onClick={() => setResult("noshow")}
                 className={cn(
                   "pressable flex min-h-11 items-center justify-between gap-2 rounded-control px-3 text-left text-base leading-snug focus-visible:ring-2 focus-visible:ring-ring",
-                  result === r.id && "bg-card shadow-sm",
+                  noShow && "bg-card shadow-sm",
                 )}
               >
-                {r.label}
-                {result === r.id ? (
+                상대가 나오지 않았어요
+                {noShow ? (
                   <Check className="size-4 shrink-0 text-primary-strong" aria-hidden="true" />
                 ) : (
                   <Circle className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 )}
               </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            aria-pressed={noShow}
-            onClick={() => setResult("noshow")}
-            className={cn(
-              "pressable mt-1 flex min-h-11 w-full items-center gap-2 rounded-control px-2 text-left text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring",
-              noShow ? "bg-muted text-foreground" : "text-muted-foreground",
-            )}
-          >
-            <Flag aria-hidden="true" className="size-4" />
-            만나지 못했어요 (노쇼 신고)
-            {noShow ? <Check aria-hidden="true" className="ml-auto size-4" /> : null}
-          </button>
-        </section>
+              <Link
+                to="/support"
+                search={{ meetingId }}
+                className="pressable flex min-h-11 items-center justify-between gap-2 rounded-control px-3 text-left text-base leading-snug focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                서로 사정이 생겨 못 만났어요
+                <ChevronRight
+                  className="size-4 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              </Link>
+            </div>
+            <p className="mt-2 break-keep text-sm leading-relaxed text-muted-foreground">
+              서로 사정이 있었다면 신고가 되지 않도록 운영팀에 따로 남겨주세요. 약속과 티켓을 함께
+              확인해요.
+            </p>
+            <Link
+              to="/feedback"
+              search={{ meetingId }}
+              replace
+              className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
+            >
+              만났어요, 후기를 남길게요
+            </Link>
+          </section>
+        ) : (
+          <section aria-labelledby="meeting-impression">
+            <h2 id="meeting-impression" className="text-xl font-medium tracking-tight">
+              이분과 한 번 더 만나고 싶나요?
+            </h2>
+            <p className="mt-1 flex items-start gap-1.5 text-sm leading-snug text-muted-foreground">
+              <LockKeyhole aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+              <span>
+                두 분 모두 원하면 에피가 다음 약속을 제안해요.
+                <br />
+                한쪽만 원하면 그 마음은 전하지 않아요.
+              </span>
+            </p>
+            <div
+              role="group"
+              aria-labelledby="meeting-impression"
+              className="mt-4 grid gap-1 rounded-surface bg-muted p-2"
+            >
+              {RESULTS.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  aria-pressed={result === r.id}
+                  onClick={() => setResult(r.id)}
+                  className={cn(
+                    "pressable flex min-h-11 items-center justify-between gap-2 rounded-control px-3 text-left text-base leading-snug focus-visible:ring-2 focus-visible:ring-ring",
+                    result === r.id && "bg-card shadow-sm",
+                  )}
+                >
+                  {r.label}
+                  {result === r.id ? (
+                    <Check className="size-4 shrink-0 text-primary-strong" aria-hidden="true" />
+                  ) : (
+                    <Circle className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  )}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              aria-pressed={noShow}
+              onClick={() => setResult("noshow")}
+              className={cn(
+                "pressable mt-1 flex min-h-11 w-full items-center gap-2 rounded-control px-2 text-left text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring",
+                noShow ? "bg-muted text-foreground" : "text-muted-foreground",
+              )}
+            >
+              <Flag aria-hidden="true" className="size-4" />
+              만나지 못했어요 (노쇼 신고)
+              {noShow ? <Check aria-hidden="true" className="ml-auto size-4" /> : null}
+            </button>
+          </section>
+        )}
         {noShow ? (
           <p role="status" className="rounded-control bg-muted p-3 text-sm leading-relaxed">
             신고를 보내면 상대에게 사실 확인을 요청해요. 운영팀이 양쪽의 이야기를 확인해요.

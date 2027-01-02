@@ -916,7 +916,9 @@ function AfterMeetingCard({
         <button
           type="button"
           disabled={busy}
-          onClick={() => navigate({ to: "/feedback", search: { meetingId: meeting.id } })}
+          onClick={() =>
+            navigate({ to: "/feedback", search: { meetingId: meeting.id, met: "no" } })
+          }
           className="min-h-12 rounded-control border border-border text-sm font-semibold transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60"
         >
           못 만났어요

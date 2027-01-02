@@ -8,6 +8,7 @@ import { ProfilePhotos } from "@/components/app/ProfilePhotos";
 import { cn } from "@/lib/utils";
 import type { ProfileStoryV3 } from "@/lib/profileStory";
 import type { ConciergeProfile } from "@/lib/profileConcierge";
+import { ProfileBasis } from "@/components/app/ProfileBasis";
 import { ProfileConcierge } from "@/components/app/ProfileConcierge";
 
 export type ProfileView = {
@@ -76,6 +77,7 @@ export function ProfileDetail({
   introductionNote,
   introductionTarget,
   readingFirst = false,
+  introduced = false,
 }: {
   p: ProfileView;
   viewer?: ConciergeProfile;
@@ -84,6 +86,8 @@ export function ProfileDetail({
   introductionNote?: ReactNode;
   introductionTarget?: string;
   readingFirst?: boolean;
+  /** 자격 확인을 마치고 실제로 소개된 회원일 때만 켠다. 작성 중 미리보기에는 켜지 않는다. */
+  introduced?: boolean;
 }) {
   // Keep one subscription. Without a specific reason, lead with the verified reading, if available.
   const reading =
@@ -184,6 +188,8 @@ export function ProfileDetail({
           ))}
         </dl>
       ) : null}
+
+      {introduced ? <ProfileBasis /> : null}
 
       {own ? meetingStyle : null}
 

@@ -29,6 +29,7 @@ export type NotificationKind =
   | "meeting_cancelled"
   | "photo_approved"
   | "photo_rejected"
+  | "intro_unopened"
   | "haru_before_date"
   | "second_date_update"
   | "feedback_due";
@@ -89,6 +90,13 @@ export function notificationCopy(
       return {
         title: "새 소개가 도착했어요",
         body: "준비되셨을 때 천천히 열어 보세요.",
+        path: "/intro",
+      };
+    // 3주 동안 열지 않은 것이지 거절이 아니다. 누구인지는 본문에서만 말한다.
+    case "intro_unopened":
+      return {
+        title: "호감을 전한 소개가 마무리됐어요",
+        body: `${whoGa} 3주 동안 소개를 열지 않았어요. 거절한 것은 아니에요. 운영팀이 다시 살펴볼게요.`,
         path: "/intro",
       };
     case "candidates_refilled":

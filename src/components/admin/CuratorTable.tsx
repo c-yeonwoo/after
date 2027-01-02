@@ -87,7 +87,7 @@ export function CuratorTable() {
                   <Th right>만료</Th>
                   <Th right>열람 전환</Th>
                   <Th right>패스율</Th>
-                  <Th right>만남</Th>
+                  <Th right>약속 진행</Th>
                 </tr>
               </thead>
               <tbody>

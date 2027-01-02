@@ -854,6 +854,9 @@ function Workbench({
                             {delivering ? (
                               stored?.delivered_at ? (
                                 <>전송됨 · {day(stored.expires_at)} 만료</>
+                              ) : stored?.in_another_intro ||
+                                pool?.find((p) => p.id === id)?.in_another_intro ? (
+                                <>다른 소개 진행 중 · 끝나면 전송</>
                               ) : (
                                 <>저장하면 전송</>
                               )
@@ -1003,6 +1006,14 @@ function Workbench({
                       <p className="mt-0.5 text-2xs text-muted-foreground">
                         <TimeFit count={overlap(p.id)} />
                       </p>
+                      {p.unopened_at ? (
+                        <p className="mt-1 text-xs font-medium">
+                          {day(p.unopened_at)}에 열지 않고 만료된 소개
+                        </p>
+                      ) : null}
+                      {p.in_another_intro ? (
+                        <p className="mt-1 text-xs font-medium">다른 소개 진행 중</p>
+                      ) : null}
                       {recommendationById.has(p.id) && (
                         <p className="mt-1 text-xs font-semibold tabular-nums text-primary-strong">
                           추천 {(ranks.get(p.id) ?? 0) + 1}순위 ·{" "}

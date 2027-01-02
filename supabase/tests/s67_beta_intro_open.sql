@@ -58,6 +58,8 @@ update intros set closed_at = now(), outcome = 'passed'
  where male_id = '67000000-0000-0000-0000-0000000000a1';
 -- 앞 소개가 끝난 뒤에야 다음 카드가 간다. 넘기기(pass_intro)와 5분 주기 작업이 하는 일이다.
 select promote_intro_queue('67000000-0000-0000-0000-0000000000a1');
+-- 여67가는 앞 소개가 끝나기 전까지 두 번째 남성에게 가지 않는다.
+select promote_intro_queue('67000000-0000-0000-0000-0000000000a2');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"67000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 select is((select female_id from open_intro()),
