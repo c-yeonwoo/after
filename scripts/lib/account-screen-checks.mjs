@@ -63,6 +63,19 @@ export async function checkAccountScreens({ page, baseUrl, checkPage, screenshot
   await reminder.and(page.locator(`[aria-checked="${originalReminder}"]`)).waitFor();
   const areaPicker = page.getByLabel("가장 편한 지역", { exact: true });
   await areaPicker.waitFor();
+  // 회원 화면은 지금 연 권역만 내놓는다. 다른 지역은 운영자가 회원 상세에서 옮긴다.
+  assert.deepEqual(
+    await areaPicker
+      .locator("option:not([disabled])")
+      .evaluateAll((options) => options.map((option) => option.value).sort()),
+    ["gangnam", "pangyo"],
+    "settings offers only open areas",
+  );
+  assert.equal(
+    await page.getByRole("button", { name: "서울 전역 추가", exact: true }).count(),
+    0,
+    "no shortcut adds closed areas",
+  );
   await areaPicker.selectOption("pangyo");
   await page.getByRole("button", { name: "강남·역삼권 해제", exact: true }).waitFor();
   const savedArea = page.waitForResponse(

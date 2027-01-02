@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { MeetingAreaPicker } from "@/components/onboarding/MeetingAreaPicker";
+import { OPEN_HUB_IDS } from "@/lib/brand";
 import { myMeetingAreas, saveMeetingAreas } from "@/lib/meetingAreas";
 import type { Profile } from "@/lib/api";
 import { useMe } from "@/lib/me";
@@ -61,6 +62,7 @@ export function MeetingAreaSettings({ member }: { member: Profile }) {
             primary={primary}
             areas={areas}
             disabled={busy}
+            openIds={OPEN_HUB_IDS}
             onChange={(next, selected) => {
               setPrimary(next);
               setAreas(selected);

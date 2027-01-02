@@ -99,7 +99,7 @@ select ok(not exists(select from after_matching.shadow_extras where male_id=pg_t
 delete from intro_exclusions where user_lo=pg_temp.member(6);
 set local role authenticated;
 select pg_temp.as_member(7);
-select lives_ok($$select set_my_meeting_areas('jongno',array['jongno'])$$,'select different area');
+select lives_ok($$select set_my_meeting_areas('pangyo',array['pangyo'])$$,'select different area');
 reset role;
 select ok(not meeting_areas_overlap(pg_temp.member(6),pg_temp.member(7)), 'no implied travel');
 select after_matching.run_batch();
@@ -107,7 +107,7 @@ select is(after_matching.funnel()->>'area','1','a non-overlapping like is counte
 select ok(not exists(select from after_matching.shadow_extras where male_id=pg_temp.member(6)), 'no manual suggestion outside shared areas');
 set local role authenticated;
 select pg_temp.as_member(6);
-select lives_ok($$select set_my_meeting_areas('yeouido',array['yeouido','jongno'])$$,'member allows a shared area');
+select lives_ok($$select set_my_meeting_areas('yeouido',array['yeouido','pangyo'])$$,'member allows a shared area');
 reset role;
 select ok(meeting_areas_overlap(pg_temp.member(6),pg_temp.member(7)), 'different primary areas can meet at a shared location');
 update after_matching.policy set mode='live';

@@ -8,11 +8,14 @@ import { NoteAction } from "@/components/admin/NoteAction";
 import { Tag } from "@/components/admin/ui";
 import { hubLabel } from "@/components/admin/labels";
 import { ProfileDetail } from "@/components/app/ProfileDetail";
+import { MeetingAreaPicker } from "@/components/onboarding/MeetingAreaPicker";
 import { toProfileView } from "@/lib/profileView";
 import {
   fetchMemberDetail,
+  fetchMemberMeetingAreas,
   fetchMemberTimeline,
   setAccountState,
+  setMemberMeetingAreas,
   type AdminMemberDetail,
   type MemberTimelineItem,
   type MemberTimelinePage,
@@ -264,6 +267,10 @@ function MemberDetail({ id }: { id: string }) {
 
           <MemberTimeline key={id} id={id} />
 
+          {p.account_state === "active" ? (
+            <MemberMeetingAreas key={`${id}:${p.hub_id}`} id={id} hubId={p.hub_id} onDone={load} />
+          ) : null}
+
           <AccountState
             id={id}
             banned={banned}
@@ -463,6 +470,96 @@ function AccountState({
                   },
             ]}
           />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** 회원 화면은 연 권역만 받는다. 시험 계정 분리나 예외는 여기서 사유를 남기고 옮긴다. */
+function MemberMeetingAreas({
+  id,
+  hubId,
+  onDone,
+}: {
+  id: string;
+  hubId: string;
+  onDone: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [primary, setPrimary] = useState(hubId === "undecided" ? "" : hubId);
+  const [areas, setAreas] = useState<string[] | null>(null);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    setError(false);
+    void fetchMemberMeetingAreas(id)
+      .then((value) => {
+        if (alive) setAreas(value);
+      })
+      .catch(() => {
+        if (alive) setError(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [id, open]);
+
+  return (
+    <div className="mt-8 border-t border-border pt-4">
+      <button
+        onClick={() => setOpen(!open)}
+        className="pressable inline-flex min-h-11 items-center rounded-control px-3 text-sm text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        {open ? "닫기" : "만남 지역 변경…"}
+      </button>
+
+      {open ? (
+        <div className="mt-3 rounded-surface border border-border p-4">
+          <p className="mb-4 text-xs text-muted-foreground">
+            회원은 환경설정에서 지금 연 권역만 고를 수 있습니다. 여기서는 전국 지역으로 옮길 수
+            있습니다. 아직 열지 않은 소개 가운데 지역이 겹치지 않게 된 것은 큐에서 빠집니다.
+          </p>
+          {error ? (
+            <p role="alert" className="text-sm text-muted-foreground">
+              만남 지역을 불러오지 못했어요. 닫았다가 다시 열어 주세요.
+            </p>
+          ) : areas === null ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              만남 지역을 불러오고 있어요.
+            </p>
+          ) : (
+            <>
+              <MeetingAreaPicker
+                primary={primary}
+                areas={areas}
+                onChange={(next, selected) => {
+                  setPrimary(next);
+                  setAreas(selected);
+                }}
+              />
+              <div className="mt-4">
+                <NoteAction
+                  placeholder="사유 (필수 — 기록에 남습니다)"
+                  onDone={() => {
+                    setOpen(false);
+                    onDone();
+                  }}
+                  actions={[
+                    {
+                      label: "지역 변경",
+                      done: "만남 지역을 바꿨습니다.",
+                      confirmation: () =>
+                        "이 회원의 만남 지역을 바꿉니다. 지역이 겹치지 않게 된 미열람 소개는 큐에서 빠집니다.",
+                      run: (note) => setMemberMeetingAreas(id, primary, areas, note),
+                    },
+                  ]}
+                />
+              </div>
+            </>
+          )}
         </div>
       ) : null}
     </div>
