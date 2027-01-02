@@ -154,9 +154,10 @@ export type HubId = (typeof HUBS)[number]["id"];
 /** 만남 장소를 고르는 지역 목록. 가입 자격이나 직장 소재지가 아니다. */
 export const OPEN_HUBS = HUBS.filter((h) => h.available);
 
-/** 새로 가입할 때 「가장 편한 지역」으로 고를 수 있는 권역. 기존 회원의 지역과
- * 서버의 소개 규칙은 그대로다 — 모집만 이 범위에 집중한다. */
-export const SIGNUP_HUB_IDS: readonly HubId[] = ["gangnam", "pangyo"];
+/** 회원이 직접 고를 수 있는 만남 권역(가입·환경설정 공통). 이미 저장된 다른 지역은
+ * 그대로 남고, 운영자는 회원 상세에서 전국 목록으로 바꿀 수 있다.
+ * DB open_meeting_areas() 와 같은 값이어야 한다(scripts/check-open-areas.ts). */
+export const OPEN_HUB_IDS: readonly HubId[] = ["gangnam", "pangyo"];
 
 /**
  * 만남 티켓 가격 (D 확정: 30,000원).

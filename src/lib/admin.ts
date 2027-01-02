@@ -444,6 +444,29 @@ export async function setAccountState(
   if (error) throw error;
 }
 
+/** 회원의 만남 지역(대표 지역 포함). 운영자만 읽는다. */
+export async function fetchMemberMeetingAreas(userId: string): Promise<string[]> {
+  const { data, error } = await supabase.rpc("admin_member_meeting_areas", { p_member: userId });
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** 회원은 연 권역만 고를 수 있다. 운영자는 사유를 남기고 전국 목록에서 바꾼다. */
+export async function setMemberMeetingAreas(
+  userId: string,
+  primary: string,
+  areas: string[],
+  note: string,
+): Promise<void> {
+  const { error } = await supabase.rpc("admin_set_member_meeting_areas", {
+    p_member: userId,
+    p_primary: primary,
+    p_areas: areas,
+    p_note: note,
+  });
+  if (error) throw error;
+}
+
 // ─────────────────── 큐레이션 ───────────────────
 
 export type CurationTarget =

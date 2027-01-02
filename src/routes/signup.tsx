@@ -27,7 +27,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/lib/supabase";
-import { BRAND, SIGNUP_HUB_IDS } from "@/lib/brand";
+import { BRAND, OPEN_HUB_IDS } from "@/lib/brand";
 import {
   carrierIdentityEnabled,
   carrierIdentityError,
@@ -918,7 +918,7 @@ function Onboarding() {
             primary={hubId}
             areas={meetingAreas}
             disabled={!areasReady || saving}
-            primaryIds={SIGNUP_HUB_IDS}
+            openIds={OPEN_HUB_IDS}
             onChange={(primary, areas) => {
               setHubId(primary);
               setMeetingAreas(areas);

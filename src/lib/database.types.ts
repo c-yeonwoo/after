@@ -3232,6 +3232,12 @@ export type Database = {
         Args: { p_primary: string; p_areas: string[] }
         Returns: Database["public"]["Tables"]["profiles"]["Row"]
       }
+      open_meeting_areas: { Args: Record<PropertyKey, never>; Returns: string[] }
+      admin_member_meeting_areas: { Args: { p_member: string }; Returns: string[] }
+      admin_set_member_meeting_areas: {
+        Args: { p_member: string; p_primary: string; p_areas: string[]; p_note: string }
+        Returns: undefined
+      }
       approved_profile_signals: { Args: { p_draft: Json }; Returns: Json }
       normalize_profile_signals: { Args: { p_value: Json }; Returns: Json }
       profile_signal_options: { Args: never; Returns: Json }

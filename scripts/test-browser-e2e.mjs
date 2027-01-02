@@ -862,7 +862,18 @@ try {
   );
   await freshPage.setViewportSize({ width: 320, height: 480 });
   await freshPage.getByLabel("가장 편한 지역", { exact: true }).selectOption("gangnam");
-  await freshPage.getByLabel("서울·경기·인천 모두 괜찮아요").check();
+  // 가입 화면은 연 권역만 내놓는다. 수도권 전체를 한 번에 더하는 선택지는 없다.
+  assert.equal(await freshPage.getByLabel("서울·경기·인천 모두 괜찮아요").count(), 0);
+  assert.deepEqual(
+    await freshPage
+      .getByLabel("다른 지역 추가", { exact: true })
+      .locator("option")
+      .evaluateAll((options) => options.map((option) => option.value).filter(Boolean)),
+    ["pangyo"],
+    "signup offers only the other open area as an extra",
+  );
+  await freshPage.getByLabel("다른 지역 추가", { exact: true }).selectOption("pangyo");
+  await freshPage.getByRole("button", { name: "판교권 해제", exact: true }).waitFor();
   await freshPage.getByLabel("이름", { exact: true }).fill("신규 테스트");
   await delay(400);
   await freshPage
@@ -2216,6 +2227,47 @@ try {
   await adminPage.waitForFunction(() => !document.documentElement.classList.contains("dark"));
   await adminPage.setViewportSize({ width: 1440, height: 960 });
   await checkAdminScreens({ page: adminPage, baseUrl, checkPage, screenshotDir, male, female });
+  // 회원은 연 권역만 고를 수 있고, 운영자는 사유를 남기고 전국 목록에서 옮길 수 있다.
+  const areasBeforeOperator = sql(
+    `select coalesce((select array_to_string(area_ids,',') from public.member_meeting_areas where user_id='${male.id}'),'')`,
+  );
+  await adminPage.goto(`${baseUrl}/admin/members/${male.id}`);
+  await adminPage.getByRole("button", { name: "만남 지역 변경…", exact: true }).click();
+  await adminPage.getByLabel("다른 지역 추가", { exact: true }).selectOption("jeju");
+  await adminPage.getByRole("button", { name: "제주 해제", exact: true }).waitFor();
+  if (screenshotDir) {
+    await adminPage
+      .getByRole("button", { name: "제주 해제", exact: true })
+      .scrollIntoViewIfNeeded();
+    await adminPage.screenshot({ path: join(screenshotDir, "admin-member-meeting-areas.png") });
+  }
+  await adminPage.getByRole("button", { name: "지역 변경", exact: true }).click();
+  await adminPage.getByText("처리 사유를 입력해 주세요.", { exact: true }).waitFor();
+  await adminPage.getByLabel("사유", { exact: true }).fill("화면 시험 — 지역 추가");
+  await adminPage.getByRole("button", { name: "지역 변경", exact: true }).click();
+  const operatorAreaSaved = adminPage.waitForResponse(
+    (response) => response.url().includes("/rpc/admin_set_member_meeting_areas") && response.ok(),
+  );
+  await adminPage.getByRole("alertdialog").getByRole("button").last().click();
+  await operatorAreaSaved;
+  await adminPage.getByText("만남 지역을 바꿨습니다.", { exact: true }).waitFor();
+  assert.equal(
+    sql(`select 'jeju'=any(area_ids) from public.member_meeting_areas where user_id='${male.id}'`),
+    "t",
+    "operator added an area outside the open ones",
+  );
+  assert.equal(
+    sql(
+      `select count(*) from public.admin_actions where kind='set_meeting_areas' and target_user='${male.id}' and note like '%화면 시험 — 지역 추가'`,
+    ),
+    "1",
+    "operator area change is audited",
+  );
+  sql(
+    areasBeforeOperator
+      ? `update public.member_meeting_areas set area_ids=string_to_array('${areasBeforeOperator}',',') where user_id='${male.id}'`
+      : `delete from public.member_meeting_areas where user_id='${male.id}'`,
+  );
   await checkAdminReviewScreens({
     page: adminPage,
     baseUrl,
