@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronRight, NotebookPen } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Check, ChevronRight, NotebookPen, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { AssistantMark } from "@/components/assistant/AssistantMark";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,8 @@ type ReasonProps = {
   preview?: boolean;
   detailsOnly?: boolean;
   portrait?: boolean;
+  /** 이 창을 읽은 다음 할 일. 홈에서는 프로필을 열고, 소개 화면에서는 창만 닫는다. */
+  next?: "open" | "profile" | "back";
   /** 근거 정보 없이 문장만 받은 화면(만남 요청)에서 쓴 사람을 알려 준다. */
   author?: string;
 };
@@ -41,13 +44,13 @@ export function IntroductionReason({
   preview,
   detailsOnly,
   portrait,
+  next = "open",
   author,
 }: ReasonProps) {
   const { me } = useMe();
   const client = useQueryClient();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [open, setOpen] = useState(false);
-  const [choice, setChoice] = useState<IntroPriority | null>(null);
   const [saving, setSaving] = useState(false);
   const [weightOverride, setWeightOverride] = useState<{
     key: string;
@@ -61,13 +64,13 @@ export function IntroductionReason({
       : Boolean(evidence?.discounted);
   const [error, setError] = useState("");
   const reason = introReasonCopy(original, evidence && { ...evidence, discounted }, pair);
-  const label = author ?? introReasonAuthor(evidence) ?? "다음 소개 취향";
+  const label = author ?? introReasonAuthor(evidence) ?? "소개 이유";
   const byAssistant = writtenByAssistant(evidence);
-  const collapsed = Boolean(evidence && me && (detailsOnly || evidence.source === "selection"));
+  const collapsed = Boolean(evidence && me && detailsOnly);
   const words = collapsed ? (
     <span className="flex items-center gap-2 text-sm font-medium">
       <NotebookPen className="size-4 text-muted-foreground" aria-hidden="true" />
-      {evidence?.source === "selection" ? "다음 소개 취향 설정" : "소개 이유 자세히"}
+      소개 이유 자세히
       <ChevronRight className="ml-auto size-4 text-muted-foreground" aria-hidden="true" />
     </span>
   ) : (
@@ -117,25 +120,16 @@ export function IntroductionReason({
       setSaving(false);
     }
   }
-  async function save() {
-    if (!choice || !me || saving) return;
-    setSaving(true);
-    try {
-      const { error } = await supabase.rpc("save_intro_priority", {
-        p_owner: me.id,
-        p_choice: choice,
-      });
-      if (error) throw error;
-      onSaved?.(choice);
-      void client.invalidateQueries({ queryKey: ["member-home", me.id], exact: true });
-      setOpen(false);
-      toast.success("다음 소개에 반영할게요.");
-    } catch {
-      setError("저장하지 못했어요. 다시 시도해 주세요.");
-    } finally {
-      setSaving(false);
-    }
-  }
+  // 이유 없이 고른 소개는 읽어 줄 근거가 없다. 다음 소개 취향만 묻는다.
+  if (evidence?.source === "selection" && me)
+    return (
+      <IntroPrioritySetting
+        priority={priority}
+        description={evidence.label}
+        onSaved={onSaved}
+        embedded={embedded}
+      />
+    );
   return (
     <aside
       className={embedded ? "border-t border-border pt-4" : "intro-manager-note"}
@@ -145,13 +139,10 @@ export function IntroductionReason({
       {evidence && me ? (
         <Sheet
           open={open}
-          onOpenChange={(next) => {
+          onOpenChange={(opening) => {
             if (saving) return;
-            if (next) {
-              setChoice(priority ?? null);
-              setError("");
-            }
-            setOpen(next);
+            if (opening) setError("");
+            setOpen(opening);
           }}
         >
           <SheetTrigger asChild>
@@ -179,30 +170,28 @@ export function IntroductionReason({
                 {label}
               </SheetTitle>
               <SheetDescription className="mt-2 break-keep text-base leading-relaxed text-foreground [overflow-wrap:anywhere]">
-                {evidence.source === "selection" ? evidence.label : reason}
+                {reason}
               </SheetDescription>
-              {(evidence.source !== "selection" || evidence.quote) && (
-                <div className="reason-source">
-                  <p className="text-xs font-medium text-muted-foreground">{evidence.label}</p>
-                  {evidence.quote && (
-                    <blockquote className="mt-1.5 break-keep text-base leading-snug [overflow-wrap:anywhere]">
-                      <span>“{evidence.quote}”</span>
-                    </blockquote>
-                  )}
-                  {evidence.source === "shared" && evidence.quote && (
-                    <button
-                      type="button"
-                      disabled={saving}
-                      aria-pressed={discounted}
-                      className="mt-0.5 inline-flex min-h-11 items-center gap-1 rounded-sm text-sm text-muted-foreground focus-visible:outline-2"
-                      onClick={() => void changeWeight()}
-                    >
-                      {discounted ? "다시 공통점으로 고려하기" : "이 공통점은 덜 중요해요"}
-                      <ChevronRight className="size-3.5" aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-              )}
+              <div className="reason-source">
+                <p className="text-xs font-medium text-muted-foreground">{evidence.label}</p>
+                {evidence.quote && (
+                  <blockquote className="mt-1.5 break-keep text-base leading-snug [overflow-wrap:anywhere]">
+                    <span>“{evidence.quote}”</span>
+                  </blockquote>
+                )}
+                {evidence.source === "shared" && evidence.quote && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    aria-pressed={discounted}
+                    className="mt-0.5 inline-flex min-h-11 items-center gap-1 rounded-sm text-sm text-muted-foreground focus-visible:outline-2"
+                    onClick={() => void changeWeight()}
+                  >
+                    {discounted ? "다시 공통점으로 고려하기" : "이 공통점은 덜 중요해요"}
+                    <ChevronRight className="size-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
               {evidence.talking_point && (
                 <div className="mt-4 rounded-control bg-muted p-4">
                   <p className="text-sm font-medium">서로 맞춰 볼 부분</p>
@@ -211,40 +200,13 @@ export function IntroductionReason({
                   </p>
                 </div>
               )}
-              {evidence.source !== "selection" && evidence.reaction_ref && (
+              {evidence.reaction_ref && (
                 <ReasonReaction
                   key={me.id + evidence.reaction_ref}
                   card={evidence.reaction_ref}
                   initial={evidence.resonated}
                 />
               )}
-              <fieldset className="mt-5 min-w-0" disabled={saving}>
-                <legend className="text-base font-semibold">다음엔 어떤 첫 만남이 좋으세요?</legend>
-                <p className="mt-1 text-sm text-muted-foreground">다음 소개부터 우선해서 볼게요.</p>
-                <div className="reason-choices">
-                  {(Object.entries(introPriorityLabels) as [IntroPriority, string][]).map(
-                    ([value, text]) => (
-                      <label key={value} className="reason-choice">
-                        <input
-                          type="radio"
-                          name="intro-priority"
-                          value={value}
-                          checked={choice === value}
-                          onChange={() => setChoice(value)}
-                          className="absolute inset-0 size-full cursor-pointer opacity-0"
-                        />
-                        <span>{text}</span>
-                        <Check
-                          size={14}
-                          strokeWidth={2}
-                          aria-hidden="true"
-                          className={choice === value ? undefined : "invisible"}
-                        />
-                      </label>
-                    ),
-                  )}
-                </div>
-              </fieldset>
               {error && (
                 <p role="alert" className="mt-3 text-sm">
                   {error}
@@ -252,19 +214,155 @@ export function IntroductionReason({
               )}
             </div>
             <div className="reason-sheet-action">
-              <Button
-                className="intro-primary-button w-full"
-                disabled={!choice || choice === priority || saving}
-                onClick={() => void save()}
-              >
-                {saving ? "저장 중…" : "다음 소개에 반영"}
-              </Button>
+              {next === "open" ? (
+                <Button asChild className="intro-primary-button w-full">
+                  <Link to="/intro">이분 프로필 읽어보기</Link>
+                </Button>
+              ) : (
+                <Button className="intro-primary-button w-full" onClick={() => setOpen(false)}>
+                  {next === "profile" ? "이분 프로필 이어 읽기" : "이 소개로 돌아가기"}
+                </Button>
+              )}
             </div>
           </SheetContent>
         </Sheet>
       ) : (
         <div>{words}</div>
       )}
+    </aside>
+  );
+}
+
+/** 다음 소개부터 우선해서 볼 첫 만남. 지금 소개받은 사람을 읽는 창과 섞지 않는다. */
+export function IntroPrioritySetting({
+  priority,
+  description = "지금 소개와 별개로, 다음 소개부터 우선해서 볼게요.",
+  onSaved,
+  embedded,
+}: {
+  priority?: IntroPriority | null;
+  description?: string;
+  onSaved?: (choice: IntroPriority) => void;
+  embedded?: boolean;
+}) {
+  const { me } = useMe();
+  const client = useQueryClient();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [open, setOpen] = useState(false);
+  const [choice, setChoice] = useState<IntroPriority | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  async function save() {
+    if (!choice || !me || saving) return;
+    setSaving(true);
+    try {
+      const { error } = await supabase.rpc("save_intro_priority", {
+        p_owner: me.id,
+        p_choice: choice,
+      });
+      if (error) throw error;
+      onSaved?.(choice);
+      void client.invalidateQueries({ queryKey: ["member-home", me.id], exact: true });
+      setOpen(false);
+      toast.success("다음 소개에 반영할게요.");
+    } catch {
+      setError("저장하지 못했어요. 다시 시도해 주세요.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  if (!me) return null;
+  return (
+    <aside
+      className={embedded ? "border-t border-border pt-4" : "intro-manager-note"}
+      data-compact
+      aria-label="다음 소개 취향"
+    >
+      <Sheet
+        open={open}
+        onOpenChange={(opening) => {
+          if (saving) return;
+          if (opening) {
+            setChoice(priority ?? null);
+            setError("");
+          }
+          setOpen(opening);
+        }}
+      >
+        <SheetTrigger asChild>
+          <button
+            type="button"
+            className="block min-h-11 w-full rounded-control text-left focus-visible:outline-2"
+          >
+            <span className="flex items-center gap-2 text-sm font-medium">
+              <SlidersHorizontal className="size-4 text-muted-foreground" aria-hidden="true" />
+              다음 소개 취향 설정
+              <ChevronRight className="ml-auto size-4 text-muted-foreground" aria-hidden="true" />
+            </span>
+          </button>
+        </SheetTrigger>
+        <SheetContent
+          side="bottom"
+          className="reason-sheet"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            titleRef.current?.focus({ preventScroll: true });
+          }}
+        >
+          <div className="reason-sheet-body">
+            <SheetTitle
+              ref={titleRef}
+              tabIndex={-1}
+              className="pr-9 text-xl leading-snug tracking-tight outline-none"
+            >
+              다음 소개 취향
+            </SheetTitle>
+            <SheetDescription className="mt-2 break-keep text-base leading-relaxed text-foreground [overflow-wrap:anywhere]">
+              {description}
+            </SheetDescription>
+            <fieldset className="mt-5 min-w-0" disabled={saving}>
+              <legend className="text-base font-semibold">다음엔 어떤 첫 만남이 좋으세요?</legend>
+              <div className="reason-choices">
+                {(Object.entries(introPriorityLabels) as [IntroPriority, string][]).map(
+                  ([value, text]) => (
+                    <label key={value} className="reason-choice">
+                      <input
+                        type="radio"
+                        name="intro-priority"
+                        value={value}
+                        checked={choice === value}
+                        onChange={() => setChoice(value)}
+                        className="absolute inset-0 size-full cursor-pointer opacity-0"
+                      />
+                      <span>{text}</span>
+                      <Check
+                        size={14}
+                        strokeWidth={2}
+                        aria-hidden="true"
+                        className={choice === value ? undefined : "invisible"}
+                      />
+                    </label>
+                  ),
+                )}
+              </div>
+            </fieldset>
+            {error && (
+              <p role="alert" className="mt-3 text-sm">
+                {error}
+              </p>
+            )}
+          </div>
+          <div className="reason-sheet-action">
+            <Button
+              className="intro-primary-button w-full"
+              disabled={!choice || choice === priority || saving}
+              onClick={() => void save()}
+            >
+              {saving ? "저장 중…" : "다음 소개에 반영"}
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
     </aside>
   );
 }

@@ -1,4 +1,5 @@
-import { TICKET_USE, TICKET_RETURN, TICKET_VALIDITY } from "@/lib/ticketTerms";
+import { TICKET_USE, TICKET_VALIDITY } from "@/lib/ticketTerms";
+import { TicketReturnNote } from "@/components/app/TicketReturnNote";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Check, Ticket } from "lucide-react";
@@ -39,13 +40,11 @@ const KINDS = [
     v: "intro",
     label: "소개 티켓",
     guide: TICKET_USE.intro,
-    terms: [TICKET_VALIDITY, TICKET_RETURN.intro],
   },
   {
     v: "meeting",
     label: "만남 티켓",
     guide: TICKET_USE.meeting,
-    terms: [TICKET_VALIDITY, TICKET_RETURN.meeting],
   },
 ] as const;
 const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
@@ -159,9 +158,7 @@ function StorePage() {
     return (
       <AppScreen title="베타 이용 안내" back="/me">
         <div className="mt-3 mb-5">
-          <GuideNote assistant>
-            지금은 무료 베타예요. 자동 결제 없이 소개와 만남 조율을 이용해요.
-          </GuideNote>
+          <GuideNote>지금은 무료 베타예요. 자동 결제 없이 소개와 만남 조율을 이용해요.</GuideNote>
         </div>
         <div className="app-elevated mt-3 rounded-surface bg-card px-6 py-8">
           <Ticket
@@ -248,12 +245,11 @@ function StorePage() {
       }
     >
       <div className="mt-3 mb-5">
-        <GuideNote assistant>
-          필요한 티켓만 골라주세요. 금액을 확인한 뒤 결제창에서 직접 승인해요.
-        </GuideNote>
+        <GuideNote>필요한 티켓만 골라주세요. 금액을 확인한 뒤 결제창에서 직접 승인해요.</GuideNote>
       </div>
       {kindPicker}
       <p className="mt-5 text-sm leading-relaxed text-muted-foreground">{spec.guide}</p>
+      <TicketReturnNote kind={kind} className="mt-3" />
       <p className="mt-5 text-sm text-muted-foreground">
         보유 {spec.label}{" "}
         <span className="font-semibold text-foreground tabular-nums">{owned}장</span>
@@ -331,16 +327,9 @@ function StorePage() {
           )}
         </div>
       ) : null}
-      <ul className="mt-7 space-y-3 border-t border-border pt-5 text-xs">
-        {spec.terms.map((term) => (
-          <li key={term} className="flex gap-2.5 text-muted-foreground">
-            <Check className="mt-0.5 size-4 shrink-0 text-primary-strong" aria-hidden="true" />
-            <span className="leading-relaxed">{term}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-        미사용분은 법정 청약철회가 가능합니다. 묶음 상품의 일부 사용 후 남은 분량은 문의해 주세요.
+      <p className="mt-7 border-t border-border pt-5 text-xs leading-relaxed text-muted-foreground">
+        {TICKET_VALIDITY} 미사용분은 법정 청약철회가 가능합니다. 묶음 상품의 일부 사용 후 남은
+        분량은 문의해 주세요.
       </p>
     </AppScreen>
   );

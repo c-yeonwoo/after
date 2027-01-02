@@ -99,6 +99,11 @@ export async function checkTicketScreens({ page, baseUrl, checkPage, screenshotD
     "late intro response cannot overwrite meeting bundles",
   );
   await page.unroute(bundlesUrl);
+  const returned = page.getByText(/거절·24시간 미응답·상대 사유 취소 시 만남 티켓 1장이/);
+  assert.ok(
+    (await returned.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))) >= 14,
+    "the ticket-return promise reads at body size",
+  );
 
   await page.route(bundlesUrl, fail);
   await page.reload();

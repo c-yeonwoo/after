@@ -14,7 +14,7 @@ import { LiveRefreshNotice } from "@/components/app/LiveRefreshNotice";
 import { SafetyMenu } from "@/components/app/SafetyMenu";
 import { GuideNote } from "@/components/app/GuideNote";
 import { ProfileDetail } from "@/components/app/ProfileDetail";
-import { IntroductionReason } from "@/components/app/IntroductionReason";
+import { IntroductionReason, IntroPrioritySetting } from "@/components/app/IntroductionReason";
 import { AssistantMark } from "@/components/assistant/AssistantMark";
 import { Button } from "@/components/ui/button";
 import {
@@ -560,6 +560,7 @@ function IntroPage() {
           (evidence || reason) && !maleHasRequest ? (
             <IntroductionReason
               preview
+              next="profile"
               reason={evidence?.reason ?? reason!}
               evidence={evidence}
               author={evidence ? undefined : reasonAuthor}
@@ -573,6 +574,11 @@ function IntroPage() {
         assistantSignature={<AssistantMark />}
         introductionTarget={candidate.id ?? undefined}
       />
+      {evidence && evidence.source !== "selection" && !maleHasRequest ? (
+        <div className="mt-5">
+          <IntroPrioritySetting priority={priority} onSaved={setPriority} />
+        </div>
+      ) : null}
       {candidate.id && meeting?.confirmed_at && !meeting.cancelled_at ? (
         <Link
           to="/conversation-prep"
@@ -806,8 +812,12 @@ function TeaserCard({
           evidence={teaser.evidence}
           priority={priority}
           onSaved={onSaved}
+          next="back"
           detailsOnly
         />
+      ) : null}
+      {teaser.reason && teaser.evidence && teaser.evidence.source !== "selection" ? (
+        <IntroPrioritySetting priority={priority} onSaved={onSaved} />
       ) : null}
       <p className="text-xs text-muted-foreground">열면 이름·사진·소개글을 볼 수 있어요.</p>
     </div>

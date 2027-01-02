@@ -384,7 +384,9 @@ sql(`insert into meet_places (hub_id, name, station, kind, note, map_url) values
   ('gangnam', '예시 식당 선릉', '선릉', 'restaurant', '칸막이 자리', null),
   ('gangnam', '예시 와인바 강남', '강남', 'bar', null, null);`);
 
-const as = (id) => `set local "request.jwt.claims" to '{"sub":"${id}","role":"authenticated"}';`;
+/* 운영자 RPC 는 2단계 인증(aal2)을 마친 세션만 받는다. 회원 RPC 는 aal 을 보지 않는다. */
+const as = (id) =>
+  `set local "request.jwt.claims" to '{"sub":"${id}","role":"authenticated","aal":"aal2"}';`;
 const give = (who, kind) => {
   const price = kind === "intro" ? 3000 : 30000;
   sql(

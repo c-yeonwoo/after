@@ -105,7 +105,7 @@ function Landing() {
             <br />
             <span className="text-primary-strong">설레는 시작.</span>
           </h1>
-          <p className="mt-4 text-[0.9375rem] leading-relaxed text-muted-foreground">
+          <p className="mt-4 break-keep text-lg leading-relaxed text-foreground">
             한 번에 한 사람씩 소개하고,
             <br />
             만날 약속을 정하는 일까지 도와요.

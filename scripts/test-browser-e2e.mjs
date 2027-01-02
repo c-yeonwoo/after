@@ -178,7 +178,8 @@ async function login(page, person, destination) {
     true,
     `login form did not hydrate: ${pageErrors.join(" | ") || "no page error"}`,
   );
-  await submit.click();
+  // 비밀번호를 다 친 사람은 엔터를 누른다. 버튼과 같은 길을 타야 한다.
+  await page.getByLabel("비밀번호").press("Enter");
   if (destination) await page.waitForURL(baseUrl + destination);
   else await waitForHome(page);
 }

@@ -120,11 +120,11 @@ const ACCOUNT_READY = 21;
 const ORDER = carrierIdentityEnabled
   ? [CONSENT, PHONE, 4, 2, CONDITIONS, Q_FIRST]
   : [CONSENT, 1, 4, PHONE, 2, CONDITIONS, Q_FIRST];
+/** 계정 확인 뒤, 초안을 저장하며 이어 쓰는 단계. */
 const PROFILE_ORDER = [2, CONDITIONS, Q_FIRST];
-const ACCOUNT_ORDER = ORDER.filter((id) => !PROFILE_ORDER.includes(id));
-/** 화면에 보이는 단계 번호. */
-const shown = (id: number) =>
-  (PROFILE_ORDER.includes(id) ? PROFILE_ORDER : ACCOUNT_ORDER).indexOf(id) + 1;
+const TOTAL = ORDER.length;
+/** 화면에 보이는 단계 번호. 계정 확인과 프로필 준비를 이어서 센다. */
+const shown = (id: number) => ORDER.indexOf(id) + 1;
 type Gender = "female" | "male";
 
 function resumeStep(me: Profile) {
@@ -140,7 +140,6 @@ function Onboarding() {
   const { prepare, wave: fromInvite } = Route.useSearch();
   const { me, ready, refresh, setMe } = useMe();
   const [step, setStep] = useState(CONSENT);
-  const TOTAL = PROFILE_ORDER.includes(step) ? PROFILE_ORDER.length : ACCOUNT_ORDER.length;
   const [gender, setGender] = useState<Gender | null>(null);
   // 만남 지역은 가입 뒤 프로필 준비에서 본인이 고른다.
   const [hubId, setHubId] = useState("");

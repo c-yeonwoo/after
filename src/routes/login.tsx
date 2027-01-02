@@ -248,6 +248,42 @@ function LoginPage() {
 
   const onCode = mode === "code";
   const allowPhone = (carrierIdentityEnabled || method === "phone") && !onCode;
+  const canSubmit =
+    ready &&
+    !busy &&
+    (!onCode
+      ? (emailValid || Boolean(allowPhone && loginPhone(email))) &&
+        password.length >= PASSWORD_MIN_LENGTH
+      : codeSent
+        ? code.length >= OTP_MIN_LENGTH
+        : emailValid);
+
+  // 버튼과 엔터 키가 같은 길을 탄다. 엔터는 버튼이 꺼져 있을 때 제출되지 않는다.
+  async function submit() {
+    if (!canSubmit) return;
+    setError(null);
+    setBusy(true);
+    try {
+      if (!onCode) {
+        await land(await signInWithPassword(email, password), next, Boolean(loginPhone(email)));
+      } else if (codeSent) {
+        await land(await signInExisting(email, code));
+      } else {
+        await requestEmailCode(email);
+        setCodeSent(true);
+        toast.success("인증 코드를 보냈습니다.");
+        const dev = await devFetchLatestOtp(email);
+        if (dev) {
+          setCode(dev);
+          setAutoFilled(true);
+        }
+      }
+    } catch (err) {
+      setError(authErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <div className="app-screen flex h-full flex-col overflow-hidden bg-background px-6">
@@ -256,247 +292,212 @@ function LoginPage() {
       </header>
 
       <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-12 [@media(max-height:680px)]:pt-3">
-        <h1 className="headline text-3xl">다시 오셨네요</h1>
-        {!codeSent ? (
-          <p
-            className={`mt-3 text-sm leading-relaxed text-muted-foreground ${!next && !onCode ? "[@media(max-height:625px)]:hidden" : ""}`}
-          >
-            {next === "/invite"
-              ? "로그인 후 이 계정으로 초대에 참여할 수 있어요."
-              : next
-                ? "로그인하면 알림에서 열었던 화면으로 돌아가요."
-                : onCode
-                  ? "가입할 때 인증한 이메일로 코드를 보내드립니다."
-                  : "가입할 때 정하신 비밀번호로 들어오세요."}
-          </p>
-        ) : null}
+        <form
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
+        >
+          <h1 className="headline text-3xl">다시 오셨네요</h1>
+          {!codeSent ? (
+            <p
+              className={`mt-3 text-sm leading-relaxed text-muted-foreground ${!next && !onCode ? "[@media(max-height:625px)]:hidden" : ""}`}
+            >
+              {next === "/invite"
+                ? "로그인 후 이 계정으로 초대에 참여할 수 있어요."
+                : next
+                  ? "로그인하면 알림에서 열었던 화면으로 돌아가요."
+                  : onCode
+                    ? "가입할 때 인증한 이메일로 코드를 보내드립니다."
+                    : "가입할 때 정하신 비밀번호로 들어오세요."}
+            </p>
+          ) : null}
 
-        {/*
+          {/*
           코드를 보낸 뒤에는 입력칸 대신 보낸 주소를 한 줄로 적는다 — 비활성
           입력칸이 라벨·필드로 70px 넘게 차지해서 버튼이 키보드 밖으로 밀렸다.
           "…으로" 가 아니라 "주소로" 라고 쓴다: 조사는 앞 글자의 받침에 따라
           갈리는데 이메일 끝은 무엇이든 올 수 있다.
         */}
-        {codeSent ? (
-          <p className="mt-6 text-sm text-muted-foreground">
-            <span className="font-semibold text-foreground">{email}</span> 주소로 코드를 보냈습니다.
-          </p>
-        ) : (
-          <div className="mt-8 [@media(max-height:680px)]:mt-4">
-            <label className="text-sm font-semibold" htmlFor="login-email">
-              {allowPhone ? "휴대폰 번호 또는 기존 이메일" : "가입한 이메일"}
-            </label>
-            <Input
-              id="login-email"
-              disabled={!ready}
-              type={allowPhone ? "text" : "email"}
-              autoComplete={allowPhone ? "username" : "email"}
-              className="mt-2"
-              placeholder={allowPhone ? "010-0000-0000 또는 이메일" : "name@example.com"}
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setError(null);
-              }}
-            />
-          </div>
-        )}
-
-        {!onCode ? (
-          <div className="mt-6 [@media(max-height:625px)]:mt-3">
-            <label className="text-sm font-semibold" htmlFor="login-password">
-              비밀번호
-            </label>
-            <Input
-              id="login-password"
-              disabled={!ready}
-              type="password"
-              autoComplete="current-password"
-              className="mt-2"
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                setError(null);
-              }}
-            />
-          </div>
-        ) : null}
-
-        {onCode && codeSent ? (
-          <div className="mt-6">
-            <label className="text-sm font-semibold" htmlFor="login-code">
-              인증 코드
-            </label>
-            <Input
-              id="login-code"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={OTP_MAX_LENGTH}
-              className="mt-2 tracking-[0.4em]"
-              placeholder="000000"
-              value={code}
-              onChange={(e) => {
-                setCode(e.target.value.replace(/\D/g, "").slice(0, OTP_MAX_LENGTH));
-                setError(null);
-              }}
-            />
-            <p className="mt-2 text-sm text-muted-foreground">
-              {autoFilled
-                ? "개발환경이라 방금 발송된 코드를 자동으로 채웠습니다."
-                : "메일로 받은 숫자를 입력해 주세요."}
+          {codeSent ? (
+            <p className="mt-6 text-sm text-muted-foreground">
+              <span className="font-semibold text-foreground">{email}</span> 주소로 코드를
+              보냈습니다.
             </p>
-          </div>
-        ) : null}
+          ) : (
+            <div className="mt-8 [@media(max-height:680px)]:mt-4">
+              <label className="text-sm font-semibold" htmlFor="login-email">
+                {allowPhone ? "휴대폰 번호 또는 기존 이메일" : "가입한 이메일"}
+              </label>
+              <Input
+                id="login-email"
+                disabled={!ready}
+                type={allowPhone ? "text" : "email"}
+                autoComplete={allowPhone ? "username" : "email"}
+                className="mt-2"
+                placeholder={allowPhone ? "010-0000-0000 또는 이메일" : "name@example.com"}
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setError(null);
+                }}
+              />
+            </div>
+          )}
 
-        {error ? (
-          <p
-            role="alert"
-            className="mt-4 flex items-start gap-1.5 text-sm font-medium text-destructive"
-          >
-            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <span>{error}</span>
-          </p>
-        ) : null}
+          {!onCode ? (
+            <div className="mt-6 [@media(max-height:625px)]:mt-3">
+              <label className="text-sm font-semibold" htmlFor="login-password">
+                비밀번호
+              </label>
+              <Input
+                id="login-password"
+                disabled={!ready}
+                type="password"
+                autoComplete="current-password"
+                className="mt-2"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setError(null);
+                }}
+              />
+            </div>
+          ) : null}
 
-        {/*
+          {onCode && codeSent ? (
+            <div className="mt-6">
+              <label className="text-sm font-semibold" htmlFor="login-code">
+                인증 코드
+              </label>
+              <Input
+                id="login-code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={OTP_MAX_LENGTH}
+                className="mt-2 tracking-[0.4em]"
+                placeholder="000000"
+                value={code}
+                onChange={(e) => {
+                  setCode(e.target.value.replace(/\D/g, "").slice(0, OTP_MAX_LENGTH));
+                  setError(null);
+                }}
+              />
+              <p className="mt-2 text-sm text-muted-foreground">
+                {autoFilled
+                  ? "개발환경이라 방금 발송된 코드를 자동으로 채웠습니다."
+                  : "메일로 받은 숫자를 입력해 주세요."}
+              </p>
+            </div>
+          ) : null}
+
+          {error ? (
+            <p
+              role="alert"
+              className="mt-4 flex items-start gap-1.5 text-sm font-medium text-destructive"
+            >
+              <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>{error}</span>
+            </p>
+          ) : null}
+
+          {/*
           코드 단계에서는 이 묶음을 화면 안으로 끌어온다(위 useEffect). 키보드가
           올라오면 본문이 짧아져 버튼이 스크롤 아래로 밀리는데, 숫자 키패드에는
           완료 키가 없어서 "다 입력했는데 누를 것이 없는" 상태가 된다.
         */}
-        <div ref={actionsRef} className="mt-8 [@media(max-height:680px)]:mt-4">
-          {!onCode ? (
-            <Button
-              className="w-full"
-              size="lg"
-              aria-busy={busy}
-              disabled={
-                (!emailValid && !(allowPhone && loginPhone(email))) ||
-                password.length < PASSWORD_MIN_LENGTH ||
-                busy
-              }
-              onClick={async () => {
-                setError(null);
-                setBusy(true);
-                try {
-                  await land(
-                    await signInWithPassword(email, password),
-                    next,
-                    Boolean(loginPhone(email)),
-                  );
-                } catch (err) {
-                  setError(authErrorMessage(err));
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              {busy ? "확인 중…" : "로그인"}
-            </Button>
-          ) : codeSent ? (
-            <Button
-              className="w-full"
-              size="lg"
-              aria-busy={busy}
-              disabled={code.length < OTP_MIN_LENGTH || busy}
-              onClick={async () => {
-                setError(null);
-                setBusy(true);
-                try {
-                  await land(await signInExisting(email, code));
-                } catch (err) {
-                  setError(authErrorMessage(err));
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              {busy ? "확인 중…" : "로그인"}
-            </Button>
-          ) : (
-            <Button
-              className="w-full"
-              size="lg"
-              aria-busy={busy}
-              disabled={!emailValid || busy}
-              onClick={async () => {
-                setError(null);
-                setBusy(true);
-                try {
-                  await requestEmailCode(email);
-                  setCodeSent(true);
-                  toast.success("인증 코드를 보냈습니다.");
-                  const dev = await devFetchLatestOtp(email);
-                  if (dev) {
-                    setCode(dev);
-                    setAutoFilled(true);
-                  }
-                } catch (err) {
-                  setError(authErrorMessage(err));
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              {busy ? "보내는 중…" : "인증 코드 받기"}
-            </Button>
-          )}
-
-          {!codeSent && !APP_BUILD ? (
-            <>
-              <div
-                className="mt-6 flex items-center gap-3 [@media(max-height:625px)]:hidden"
-                aria-hidden="true"
+          <div ref={actionsRef} className="mt-8 [@media(max-height:680px)]:mt-4">
+            {!onCode ? (
+              <Button
+                className="w-full"
+                size="lg"
+                aria-busy={busy}
+                type="submit"
+                disabled={!canSubmit}
               >
-                <span className="h-px flex-1 bg-border" />
-                <span className="text-2xs text-muted-foreground">또는</span>
-                <span className="h-px flex-1 bg-border" />
-              </div>
-
-              <button
-                type="button"
-                disabled={busy || oauthBusy}
-                onClick={startKakao}
-                className="mt-4 flex min-h-13 [@media(max-height:625px)]:mt-2 w-full items-center justify-center gap-2 rounded-control bg-[#FEE500] text-sm font-semibold text-[#191600] transition-opacity focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60"
+                {busy ? "확인 중…" : "로그인"}
+              </Button>
+            ) : codeSent ? (
+              <Button
+                className="w-full"
+                size="lg"
+                aria-busy={busy}
+                type="submit"
+                disabled={!canSubmit}
               >
-                <KakaoMark />
-                {oauthBusy ? "카카오로 이동 중…" : "카카오로 로그인"}
-              </button>
-            </>
-          ) : null}
+                {busy ? "확인 중…" : "로그인"}
+              </Button>
+            ) : (
+              <Button
+                className="w-full"
+                size="lg"
+                aria-busy={busy}
+                type="submit"
+                disabled={!canSubmit}
+              >
+                {busy ? "보내는 중…" : "인증 코드 받기"}
+              </Button>
+            )}
 
-          {/*
+            {!codeSent && !APP_BUILD ? (
+              <>
+                <div
+                  className="mt-6 flex items-center gap-3 [@media(max-height:625px)]:hidden"
+                  aria-hidden="true"
+                >
+                  <span className="h-px flex-1 bg-border" />
+                  <span className="text-2xs text-muted-foreground">또는</span>
+                  <span className="h-px flex-1 bg-border" />
+                </div>
+
+                <button
+                  type="button"
+                  disabled={busy || oauthBusy}
+                  onClick={startKakao}
+                  className="mt-4 flex min-h-13 [@media(max-height:625px)]:mt-2 w-full items-center justify-center gap-2 rounded-control bg-[#FEE500] text-sm font-semibold text-[#191600] transition-opacity focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60"
+                >
+                  <KakaoMark />
+                  {oauthBusy ? "카카오로 이동 중…" : "카카오로 로그인"}
+                </button>
+              </>
+            ) : null}
+
+            {/*
             두 경로를 오가는 문. 비밀번호를 아직 안 만든 사람(이 기능 이전 가입자)과
             잊은 사람이 같은 문으로 들어온다 — 코드로 들어와서 설정에서 정하면 된다.
             그래서 별도의 재설정 흐름을 만들지 않았다.
           */}
-          <Button
-            variant="ghost"
-            className="mt-2 w-full [@media(max-height:625px)]:mt-0"
-            disabled={busy}
-            onClick={() => {
-              setError(null);
-              setCode("");
-              setPassword("");
-              setAutoFilled(false);
-              setCodeSent(false);
-              setMode(onCode ? "password" : "code");
-            }}
-          >
-            {onCode
-              ? "비밀번호로 로그인"
-              : carrierIdentityEnabled
-                ? "기존 이메일 계정으로 코드 받기"
-                : "비밀번호를 잊으셨나요? 코드로 로그인"}
-          </Button>
-          {allowPhone && loginPhone(email) ? (
-            <a
-              href={`mailto:${BUSINESS.contactEmail}?subject=휴대폰%20계정%20복구%20문의`}
-              className="block py-3 text-center text-sm text-primary-strong"
+            <Button
+              type="button"
+              variant="ghost"
+              className="mt-2 w-full [@media(max-height:625px)]:mt-0"
+              disabled={busy}
+              onClick={() => {
+                setError(null);
+                setCode("");
+                setPassword("");
+                setAutoFilled(false);
+                setCodeSent(false);
+                setMode(onCode ? "password" : "code");
+              }}
             >
-              휴대폰 계정 복구 문의
-            </a>
-          ) : null}
-        </div>
+              {onCode
+                ? "비밀번호로 로그인"
+                : carrierIdentityEnabled
+                  ? "기존 이메일 계정으로 코드 받기"
+                  : "비밀번호를 잊으셨나요? 코드로 로그인"}
+            </Button>
+            {allowPhone && loginPhone(email) ? (
+              <a
+                href={`mailto:${BUSINESS.contactEmail}?subject=휴대폰%20계정%20복구%20문의`}
+                className="block py-3 text-center text-sm text-primary-strong"
+              >
+                휴대폰 계정 복구 문의
+              </a>
+            ) : null}
+          </div>
+        </form>
       </main>
 
       {/*

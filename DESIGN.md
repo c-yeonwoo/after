@@ -463,7 +463,7 @@ The home, introduction and meeting list roots offer 44px account access and a sh
 
 ### Assistant signature and conversations
 
-에피 uses the same [pink speech mark and white ft monogram](src/assets/concierge/after-voice.svg) for every member. Introduce “AI 연애 비서 에피” in body text at first contact and use “에피” in replies. Keep it out of large headings outside the 맞춤 상담 screens. 애프터 makes the introduction, so the home greeting and the introduction letter carry the ft mark at 26px with “애프터”. The default 에피 mark is 40px and the reply mark 32px. Beside a text label the mark is decorative. Keep the 애프터 운영팀 identity separate.
+에피 uses the same [pink speech mark with a white lowercase e](src/assets/concierge/after-voice.svg) for every member. The connected ft belongs to 애프터 alone, so the two names never share a mark. Shop, checkout and payment guidance speaks as 애프터 and carries no 에피 mark. Introduce “AI 연애 비서 에피” in body text at first contact and use “에피” in replies. Keep it out of large headings outside the 맞춤 상담 screens. 애프터 makes the introduction, so the home greeting and the introduction letter carry the ft mark at 26px with “애프터”. The default 에피 mark is 40px and the reply mark 32px. Beside a text label the mark is decorative. Keep the 애프터 운영팀 identity separate.
 
 After consent, the compact home heading links to the full conversation. The full conversation shows state-dependent quick actions and retains memory navigation. Deterministic quick help and the shared private conversation reflect actual member state. Home and full-page conversation reuse the same record and feature gates. The counterpart chat offers a separate personal-assistant link only when enabled. Private answers never become shared chat messages.
 
@@ -488,13 +488,13 @@ The shared question uses 14px strong ink at weight 700. In a counterpart profile
 
 - Don't expose a locked name or photo, including a blurred preview.
 - Don't use action fill for member messages or tab selection.
-- Don't substitute text for the approved logo or remove the ft monogram from the speech mark.
+- Don't substitute text for the approved logo or put the 애프터 ft monogram inside the 에피 speech mark.
 - Don't present private advice as the counterpart’s message or add a portrait to a confirmed appointment.
 - Don't add decorative labels above clear titles or nested cards around supporting evidence.
 
 ### Introduction workflow clarity — approved 2026-10-31
 
-The 2.0 portrait layout supersedes the earlier thumbnail and cover treatment. The evidence sheet retains full explanations and preference controls. All photo permissions remain in force. A man’s unopened paid teaser still hides the name and photo.
+The 2.0 portrait layout supersedes the earlier thumbnail and cover treatment. The evidence sheet explains only the person being introduced, and its primary action leads to that profile. Preferences for the next introduction open in their own sheet. All photo permissions remain in force. A man’s unopened paid teaser still hides the name and photo.
 
 The introduction workflow is female interest → curated male queue → male profile
 opening → male date/place request → female acceptance → confirmed appointment.

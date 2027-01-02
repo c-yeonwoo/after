@@ -1,4 +1,4 @@
-import { TICKET_RETURN } from "@/lib/ticketTerms";
+import { TicketReturnNote } from "@/components/app/TicketReturnNote";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { MapPin, X } from "lucide-react";
@@ -291,7 +291,7 @@ export function MeetRequestForm({
         ) : places.length > 0 ? (
           <>
             <p className="mt-1 text-sm text-muted-foreground">
-              장소를 고르면 에피가 상대에게 전해요. 예약이 필요하면 직접 해주세요.
+              고른 장소를 상대에게 전해요. 예약이 필요하면 직접 해주세요.
             </p>
             <div className="mt-3 space-y-2" role="radiogroup" aria-label="장소">
               {places.map((p) => (
@@ -335,7 +335,7 @@ export function MeetRequestForm({
         ) : (
           <>
             <p className="mt-1 text-sm text-muted-foreground">
-              에피가 상대에게 전할 장소예요. 예약이 필요하면 직접 해주세요.
+              상대에게 전할 장소예요. 예약이 필요하면 직접 해주세요.
             </p>
             <Input
               className="mt-3"
@@ -349,11 +349,14 @@ export function MeetRequestForm({
         )}
       </section>
 
-      <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-        {beta
-          ? "상대가 거절하거나 24시간 안에 답하지 않으면 요청이 종료돼요. 상대가 요청을 아직 읽지 못했다면 운영자가 직접 알리고, 요청한 지 3일까지 기다려요."
-          : TICKET_RETURN.meeting}
-      </p>
+      {beta ? (
+        <p className="mt-5 break-keep text-sm leading-relaxed text-foreground">
+          상대가 거절하거나 24시간 안에 답하지 않으면 요청이 종료돼요. 지금은 무료라 차감되는 티켓이
+          없어요. 상대가 요청을 아직 읽지 못했다면 운영자가 직접 알리고, 요청한 지 3일까지 기다려요.
+        </p>
+      ) : (
+        <TicketReturnNote kind="meeting" className="mt-5" />
+      )}
     </AppScreen>
   );
 }
