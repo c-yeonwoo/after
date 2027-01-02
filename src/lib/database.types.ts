@@ -3540,7 +3540,9 @@ export type Database = {
       }
       admin_member_news: { Args: never; Returns: Json }
       admin_mark_member_news: { Args: { p_id: string; p_delivered: boolean }; Returns: undefined }
+      admin_member_sms_status: { Args: never; Returns: Json }
       admin_operator_sms_status: { Args: never; Returns: Json }
+      admin_set_member_sms: { Args: { p_enabled: boolean; p_note: string }; Returns: undefined }
       admin_set_operator_sms: { Args: { p_enabled: boolean; p_note: string }; Returns: undefined }
       admin_test_operator_sms: { Args: { p_target: string }; Returns: undefined }
       admin_notification_health: { Args: never; Returns: Json }
@@ -4540,6 +4542,8 @@ export type Database = {
       admin_complete_meeting_operation: { Args: { p_case_id: string; p_expected_version: number; p_note: string; p_request_id: string; p_both_confirmed?: boolean }; Returns: undefined }
       admin_meeting_contact_details: { Args: { p_case_id: string; p_expected_version: number; p_request_id: string }; Returns: Json }
       my_meeting_contact_preference: { Args: never; Returns: boolean }
+      my_sms_preference: { Args: never; Returns: Json }
+      set_my_sms_preference: { Args: { p_allowed: boolean; p_version: string }; Returns: boolean }
       set_meeting_contact_preference: { Args: { p_allowed: boolean; p_version: string }; Returns: boolean }
       meet_places_for_me: {
         Args: never

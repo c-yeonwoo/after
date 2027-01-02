@@ -15,6 +15,7 @@ import { checkPaymentScreens } from "./lib/payment-screen-checks.mjs";
 import { enrollLocalOperator } from "./lib/local-operator.mjs";
 import { checkAdminScreens } from "./lib/admin-screen-checks.mjs";
 import { checkAdminNews } from "./lib/admin-news-checks.mjs";
+import { checkMemberSms } from "./lib/member-sms-checks.mjs";
 import { checkAdminReviewScreens } from "./lib/admin-review-screen-checks.mjs";
 import { checkAssistantScreens } from "./lib/assistant-screen-checks.mjs";
 import { checkRegisteredIdentity } from "./lib/identity-return-checks.mjs";
@@ -2393,6 +2394,20 @@ try {
   await checkPage(adminPage, "admin system");
   if (screenshotDir)
     await adminPage.screenshot({ path: join(screenshotDir, "admin-system.png"), fullPage: true });
+  const smsMemberPage = await (
+    await browser.newContext({ ...koreanBrowser, viewport: { width: 390, height: 844 } })
+  ).newPage();
+  await login(smsMemberPage, male);
+  await checkMemberSms({
+    adminPage,
+    memberPage: smsMemberPage,
+    baseUrl,
+    checkPage,
+    screenshotDir,
+    sql,
+    member: male,
+  });
+  await smsMemberPage.context().close();
   await adminPage.close();
 
   // Exercise the beta path without pre-issuing tickets. Restore the local

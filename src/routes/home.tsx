@@ -625,7 +625,9 @@ function HomePage() {
         </div>
       ) : null}
 
-      {waitingForIntro && owner.role === "member" ? <WaitingGuide male={isMale} /> : null}
+      {waitingForIntro && owner.role === "member" ? (
+        <WaitingGuide male={isMale} owner={owner.id} />
+      ) : null}
 
       {waitingForIntro && needsPreferences ? (
         <IntroPreferencePrompt
